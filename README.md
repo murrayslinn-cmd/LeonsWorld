@@ -7,3 +7,12 @@ A little planet of games that Léon and his dad make together.
 
 Everything in `public/` is the website. Each page is one file of plain HTML, CSS and JavaScript, with no build step.
 Each file has a rules block near the top of its script that Léon can change.
+
+## Players and scores
+
+- `src/worker.js`: the little server. It answers anything starting with `/api/`.
+- `db/schema.sql`: the database tables (Cloudflare D1, database `leons-world`).
+- `wrangler.jsonc`: tells Cloudflare where the site, the server and the database are.
+
+Children join with a class code and a made-up nickname. There are no emails or passwords.
+To try it on your own computer: `npm install`, `npx wrangler d1 execute leons-world --local --file db/schema.sql`, then `npm run dev`.

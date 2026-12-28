@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Léon's World</title>
-<meta name="claude:search" content="Léon's World is a little planet of games for kids. Tap the mountain to play Léon's Winter Resort, a ski resort full of games. Tap the Joke Machine for a joke of the day with laugh and groan buttons, or the top hat for a number magic trick. It works in English and French. It looks like a cartoon globe in space, snowy on top and sunny underneath, with a yeti, a crocodile and a cookie moon.">
+<meta name="claude:search" content="Léon's World is a little planet of games for kids. Tap the mountain to play Léon's Winter Resort, a ski resort full of games. Tap the Joke Machine for a joke of the day with laugh and groan buttons, or the top hat for a number magic trick. It works in English and French, and friends who share a class code can compare scores. It looks like a cartoon globe in space, snowy on top and sunny underneath, with a yeti, a crocodile and a cookie moon.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;900&display=swap">
 <style>
@@ -34,6 +34,8 @@ a:focus-visible,button:focus-visible{outline:4px solid var(--sun);outline-offset
 .place:focus-visible .tag{stroke:var(--sun);stroke-width:5}
 #moon{animation:bob 5s ease-in-out infinite alternate}
 #yeti{animation:peek 4s ease-in-out infinite alternate;transform-origin:400px 590px}
+#who{position:absolute;top:12px;left:12px;max-width:calc(100% - 150px);display:inline-flex;align-items:center;min-height:52px;padding:0 16px;border-radius:16px;background:var(--sun);color:var(--ink);font-family:var(--show);font-size:19px;text-decoration:none;box-shadow:0 4px 0 #0004;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#grown{position:absolute;left:50%;bottom:max(10px,1.5vh);transform:translateX(-50%);color:#bfe3ff;font-size:14px;padding:10px 14px;white-space:nowrap}
 #lang{position:absolute;top:12px;right:12px;display:flex;background:#fff;border-radius:16px;padding:4px;gap:2px;box-shadow:0 4px 0 #0004}
 #lang button{font-family:var(--show);font-size:19px;min-width:50px;min-height:44px;border-radius:12px;background:none;color:var(--ink)}
 #lang [aria-pressed=true]{background:var(--orange);color:#fff}
@@ -102,6 +104,8 @@ a:focus-visible,button:focus-visible{outline:4px solid var(--sun);outline-offset
     <text class="nm" y="746" font-size="23" fill="#12275a" data-t="summer">Summer Resort</text><rect class="pill" y="723" height="28" rx="14" fill="#12275a"/><text class="sn" y="744" font-size="17" fill="#ffd21f" data-t="soon">SOON</text></g>
   <text x="400" y="872" font-size="22" fill="#bfe3ff" data-t="tap">Tap a place to go there</text>
 </svg>
+<a id="who" href="#me" hidden></a>
+<a id="grown" href="#parents" data-t="parents">For parents</a>
 <div id="lang" role="group" aria-label="Language / Langue"><button data-lang="en" aria-pressed="true">EN</button><button data-lang="fr" aria-pressed="false">FR</button></div>
 </main>
 
@@ -118,6 +122,8 @@ a:focus-visible,button:focus-visible{outline:4px solid var(--sun);outline-offset
 .pick{font-family:var(--show);font-size:24px;min-height:58px;border-radius:16px;box-shadow:0 5px 0 #060f2b;background:var(--ink);color:#fff}
 .pick:disabled{opacity:.45;cursor:default}
 .small{font-size:16px}
+.field{font:900 20px var(--talk);min-height:58px;border-radius:16px;border:4px solid #9db4e6;background:#fff;color:var(--ink);padding:0 12px;text-align:center;width:100%}
+.linky{background:none;text-decoration:underline;min-height:44px;font-size:16px}
 </style>
 
 <style>
@@ -156,7 +162,7 @@ a:focus-visible,button:focus-visible{outline:4px solid var(--sun);outline-offset
 #secretbtn{background:none;color:#c9a8ff;text-decoration:underline;min-height:44px;font-size:16px}
 #pad{display:grid;gap:10px}
 #magic .pick{background:#6a35c9;box-shadow:0 5px 0 #2c1166;font-size:21px}
-#magicword{font:900 20px var(--talk);min-height:58px;border-radius:16px;border:4px solid #c9a8ff;background:#fff;color:var(--ink);padding:0 12px;text-align:center;width:100%}
+#magicword{border-color:#c9a8ff}
 #secret{text-align:left;background:#fff;color:var(--ink);border-radius:16px;padding:14px 16px;display:grid;gap:8px;font-size:17px}
 #secret h2{font-size:24px;color:var(--curtain)}
 #secret b{color:var(--orange)}
@@ -170,10 +176,58 @@ a:focus-visible,button:focus-visible{outline:4px solid var(--sun);outline-offset
     <button id="secretbtn" data-t="secretAsk">Secret code: how does the trick work?</button>
     <form id="pad" hidden>
       <label for="magicword" class="small" id="padsay"></label>
-      <div class="row"><input id="magicword" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="24"><button class="pick" data-t="ok">OK</button></div>
+      <div class="row"><input id="magicword" class="field" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="24"><button class="pick" data-t="ok">OK</button></div>
     </form>
     <div id="secret" hidden></div>
   </div>
+</section>
+
+<style>
+#me{background:#1769e0;color:var(--ink)}
+#me .card{background:#fff;box-shadow:0 8px 0 #0b3f96}
+#me h1{color:#1769e0;overflow-wrap:anywhere}
+#joinf,#keyrow{display:grid;gap:10px}
+#joinf label{font-weight:900;text-align:left}
+#joinerr{color:#c2182b;font-weight:900;min-height:1.4em}
+#keybox{background:var(--snow);border-radius:16px;padding:12px 14px;display:grid;gap:4px}
+#keybox b{font-family:var(--show);font-weight:400;font-size:26px;color:#1769e0;letter-spacing:.03em}
+#board{display:grid;gap:14px;text-align:left}
+#board h2{font-size:21px;color:var(--ink)}
+#board ol{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:4px}
+#board li{display:flex;gap:10px;align-items:baseline;background:var(--snow);border-radius:10px;padding:6px 10px;font-variant-numeric:tabular-nums}
+#board li.me{background:var(--sun)}
+#board li i{font-style:normal;font-family:var(--show);min-width:1.6em;color:#5b78c7}
+#board li span{flex:1;overflow-wrap:anywhere}
+#mine{display:grid;gap:14px}
+#parents{background:var(--snow);color:var(--ink)}
+#parents .card{background:#fff;box-shadow:0 8px 0 #c9d9f2;text-align:left;width:min(560px,100%)}
+#parents h1{font-size:clamp(32px,8vw,42px);color:#1769e0}
+#parents h2{font-size:21px;margin-top:6px}
+#parents p{font-weight:700;font-size:16px}
+</style>
+<section id="me" class="room" hidden>
+  <a class="back" href="#world" data-t="back">Back to Léon's World</a>
+  <div class="card">
+    <h1 id="meh"></h1>
+    <form id="joinf">
+      <p class="small" id="joinsay"></p>
+      <label for="classcode" data-t="lblClass">Class code</label><input id="classcode" class="field" type="text" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="20">
+      <label for="nick" data-t="lblNick">Your nickname</label><input id="nick" class="field" type="text" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="16">
+      <div id="keyrow" hidden><label for="playerkey" data-t="lblKey">Your player key</label><input id="playerkey" class="field" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="40"></div>
+      <button class="go" id="joingo"></button>
+      <p id="joinerr" aria-live="polite"></p>
+      <button type="button" class="linky" id="swap"></button>
+    </form>
+    <div id="mine" hidden>
+      <div id="keybox"></div>
+      <div id="board" aria-live="polite"></div>
+      <button class="linky" id="leave"></button>
+    </div>
+  </div>
+</section>
+<section id="parents" class="room" hidden>
+  <a class="back" href="#world" data-t="back">Back to Léon's World</a>
+  <div class="card" id="parentstext"></div>
 </section>
 
 <style>
@@ -234,6 +288,25 @@ const WORDS = {
     line: 'Winter Resort', lineAria: "Play Léon's Winter Resort", summer: 'Summer Resort',
     jokes: 'Joke Machine', jokesAria: 'Open the Joke Machine', magic: 'Magic Show', magicAria: 'Open the Magic Show',
     challenge: 'Weekly Challenge', ideas: 'Ideas Box', soon: 'SOON', tap: 'Tap a place to go there', back: "Back to Léon's World",
+    parents: 'For parents', friends: 'Play with friends', lblClass: 'Class code', lblNick: 'Your nickname', lblKey: 'Your player key',
+    joinSay: 'Ask a grown-up for the class code. Then choose a nickname. Do not use your real name!', backSay: 'Type your class code, your nickname and your player key.',
+    join: 'Join!', comeIn: 'Come in!', haveKey: 'I already have a player key', amNew: 'I am new here',
+    keyTitle: 'Your player key', keyHelp: 'Keep it safe! It brings your scores back on another tablet or phone.',
+    boardTitle: code => 'Scoreboard for ' + code, noScores: 'No scores yet. Go and play in the Winter Resort!', loading: 'Looking for scores...', you: 'you',
+    leave: 'Change player on this tablet', leaveSure: 'Sure? Tap again. Your scores stay safe.', onlyLive: 'Scores only work at leonsworld.app.',
+    err: { 'no-class': 'That class code does not exist. Check it with a grown-up.', 'nick-length': 'A nickname needs 2 to 16 letters.', 'nick-letters': 'Use only letters, numbers and spaces.',
+      'nick-rude': 'Not that one! Choose a friendly nickname.', 'nick-taken': 'Somebody already has that nickname. Try another one.', 'class-full': 'This class is full. Tell a grown-up.',
+      'no-player': 'I cannot find that player in that class.', 'wrong-key': 'That is not the right player key.', locked: 'Too many wrong tries. Ask a grown-up to unlock it.', server: 'Something went wrong. Try again in a minute.' },
+    areas: { avalanche: 'Avalanche', park: 'Snow Park', forest: 'Tree Run', bob: 'Bobsleigh', heli: 'Helicopter', loon: 'Balloons', truck: 'Monster Truck', wake: 'Wakeboard', swim: 'Swimming race', splash: 'Big splash',
+      ducks: 'Ducks', sled: 'Snowmobile race', rescue: 'Rescue', target: 'Target landing', rings: '12 rings', conga: 'Conga line', bowl: 'Penguin bowling', funi: 'Funicular', glide: 'Glider' },
+    subs: { beginner: 'Beginner', easy: 'Easy', intermediate: 'Intermediate', extreme: 'Extreme', night: 'night', race: 'race', kids: 'kids', gifts: 'gifts', blue: 'blue', red: 'red', green: 'green', black: 'black', croc: 'crocodile', yeti: 'yeti', pizza: 'pizza', rainbow: 'rainbow' },
+    parentsHtml: '<h1>For parents</h1>' +
+      '<h2>What this is</h2><p>Léon\'s World is a small family project: games made by a child and his dad, for friends and family. There are no adverts, no purchases and no chat. Children cannot send each other messages.</p>' +
+      '<h2>What is kept</h2><p>Nothing, unless your child joins a class scoreboard. Then we keep a made-up nickname, the class code, their best scores and a scrambled copy of their player key. The tablet or phone itself remembers the language, the jokes heard and the best scores.</p>' +
+      '<h2>What is never asked for</h2><p>No real names, email addresses, photos, birthdays or locations. Please help your child choose a nickname that is not their real name.</p>' +
+      '<h2>Who can see it</h2><p>Only people who have the same class code can see that class\'s nicknames and scores.</p>' +
+      '<h2>Removing a player</h2><p>Ask the parent who gave you the class code. The player and all their scores will be deleted.</p>' +
+      '<h2>Where it lives</h2><p>The site and its database are hosted by Cloudflare. The database was set up in Western Europe.</p>',
     jokeDay: 'Joke of the day', jokeN: (n, all) => 'Joke ' + n + ' of ' + all, tell: 'Tell me!', next: 'Next joke', ha: 'HA HA!', groan: 'GROAN...',
     giggle: 'The machine giggles so much a bolt falls off.', sorry: 'The machine goes bright red and hides.',
     heard: (n, all) => 'You have heard ' + n + ' of ' + all + ' jokes.', beat: 'You beat Robo-Yeti!',
@@ -253,6 +326,25 @@ const WORDS = {
     line: 'Station d\'Hiver', lineAria: 'Jouer à la Station d\'Hiver de Léon', summer: 'Station d\'Été',
     jokes: 'Machine à Blagues', jokesAria: 'Ouvrir la Machine à Blagues', magic: 'Spectacle de Magie', magicAria: 'Ouvrir le Spectacle de Magie',
     challenge: 'Défi de la Semaine', ideas: 'Boîte à Idées', soon: 'BIENTÔT', tap: 'Touche un endroit pour y aller', back: 'Retour au Monde de Léon',
+    parents: 'Pour les parents', friends: 'Jouer avec les copains', lblClass: 'Code de la classe', lblNick: 'Ton surnom', lblKey: 'Ta clé de joueur',
+    joinSay: 'Demande le code de la classe à un adulte. Puis choisis un surnom. Pas ton vrai nom !', backSay: 'Tape le code de la classe, ton surnom et ta clé de joueur.',
+    join: 'C\'est parti !', comeIn: 'Entrer !', haveKey: 'J\'ai déjà une clé de joueur', amNew: 'Je suis nouveau',
+    keyTitle: 'Ta clé de joueur', keyHelp: 'Garde-la bien ! Elle te rend tes scores sur une autre tablette ou un autre téléphone.',
+    boardTitle: code => 'Classement de ' + code, noScores: 'Pas encore de scores. Va jouer à la Station d\'Hiver !', loading: 'Je cherche les scores...', you: 'toi',
+    leave: 'Changer de joueur sur cette tablette', leaveSure: 'Sûr ? Touche encore. Tes scores restent en sécurité.', onlyLive: 'Les scores marchent seulement sur leonsworld.app.',
+    err: { 'no-class': 'Ce code de classe n\'existe pas. Vérifie avec un adulte.', 'nick-length': 'Un surnom fait entre 2 et 16 lettres.', 'nick-letters': 'Seulement des lettres, des chiffres et des espaces.',
+      'nick-rude': 'Pas celui-là ! Choisis un surnom sympa.', 'nick-taken': 'Quelqu\'un a déjà ce surnom. Essaie un autre.', 'class-full': 'Cette classe est pleine. Préviens un adulte.',
+      'no-player': 'Je ne trouve pas ce joueur dans cette classe.', 'wrong-key': 'Ce n\'est pas la bonne clé de joueur.', locked: 'Trop d\'essais ratés. Demande à un adulte de débloquer.', server: 'Il y a eu un souci. Réessaie dans une minute.' },
+    areas: { avalanche: 'Avalanche', park: 'Snow Park', forest: 'Forêt', bob: 'Bobsleigh', heli: 'Hélicoptère', loon: 'Montgolfières', truck: 'Monster Truck', wake: 'Wakeboard', swim: 'Course de natation', splash: 'Grand plouf',
+      ducks: 'Canards', sled: 'Course de motoneige', rescue: 'Sauvetage', target: 'Atterrissage sur la cible', rings: '12 anneaux', conga: 'Chenille', bowl: 'Bowling des pingouins', funi: 'Funiculaire', glide: 'Planeur' },
+    subs: { beginner: 'Débutant', easy: 'Facile', intermediate: 'Moyen', extreme: 'Extrême', night: 'nuit', race: 'course', kids: 'enfants', gifts: 'cadeaux', blue: 'bleu', red: 'rouge', green: 'vert', black: 'noir', croc: 'crocodile', yeti: 'yéti', pizza: 'pizza', rainbow: 'arc-en-ciel' },
+    parentsHtml: '<h1>Pour les parents</h1>' +
+      '<h2>C\'est quoi ?</h2><p>Le Monde de Léon est un petit projet de famille : des jeux créés par un enfant et son papa, pour les amis et la famille. Il n\'y a ni publicité, ni achat, ni messagerie. Les enfants ne peuvent pas s\'envoyer de messages.</p>' +
+      '<h2>Ce qui est conservé</h2><p>Rien, sauf si votre enfant rejoint le classement d\'une classe. Dans ce cas, nous gardons un surnom inventé, le code de la classe, ses meilleurs scores et une copie brouillée de sa clé de joueur. La tablette ou le téléphone retient la langue, les blagues écoutées et les meilleurs scores.</p>' +
+      '<h2>Ce qui n\'est jamais demandé</h2><p>Ni vrai nom, ni adresse e-mail, ni photo, ni date de naissance, ni position. Aidez votre enfant à choisir un surnom qui n\'est pas son vrai nom.</p>' +
+      '<h2>Qui peut voir</h2><p>Seules les personnes qui ont le même code de classe voient les surnoms et les scores de cette classe.</p>' +
+      '<h2>Supprimer un joueur</h2><p>Demandez au parent qui vous a donné le code de la classe. Le joueur et tous ses scores seront supprimés.</p>' +
+      '<h2>Hébergement</h2><p>Le site et sa base de données sont hébergés par Cloudflare. La base de données a été créée en Europe de l\'Ouest.</p>',
     jokeDay: 'Blague du jour', jokeN: (n, all) => 'Blague ' + n + ' sur ' + all, tell: 'Raconte !', next: 'Blague suivante', ha: 'HA HA !', groan: 'BOUH...',
     giggle: 'La machine rigole tellement qu\'elle perd un boulon.', sorry: 'La machine devient toute rouge et se cache.',
     heard: (n, all) => 'Tu as écouté ' + n + ' blague' + (n > 1 ? 's' : '') + ' sur ' + all + '.', beat: 'Tu as battu Robo-Yéti !',
@@ -317,20 +409,21 @@ function speak() {   // put every word on the page into the chosen language
   for (const e of document.querySelectorAll('[data-ta]')) e.setAttribute('aria-label', T[e.dataset.ta]);
   for (const b of document.querySelectorAll('#lang button')) b.setAttribute('aria-pressed', b.dataset.lang === lang);
   $('title').setAttribute('font-size', T.titleSize); $('game').title = T.line; $('padsay').textContent = T.padsay;
-  fitSigns(); jokeStart(); magicDraw();
+  fitSigns(); jokeStart(); magicDraw(); $('parentstext').innerHTML = T.parentsHtml; meDraw(); boardDraw();
   if (!$('secret').hidden) $('secret').innerHTML = T.secret(add, answer, 3);
 }
 for (const b of document.querySelectorAll('#lang button')) b.onclick = () => { lang = b.dataset.lang; put('lang', lang); sound.pop(); speak() };
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitSigns);
 
 // ----- going from place to place -----
-const rooms = { jokes: $('jokes'), magic: $('magic'), resort: $('line') };
+const rooms = { jokes: $('jokes'), magic: $('magic'), resort: $('line'), me: $('me'), parents: $('parents') };
 function show() {
   const name = location.hash.slice(1), room = rooms[name];
   $('world').hidden = !!room;
   for (const k in rooms) rooms[k].hidden = rooms[k] !== room;
   if (name === 'resort') { const g = $('game'); if (!g.getAttribute('src')) g.src = 'leons-resort.html'; g.focus() }
   if (name === 'magic') magicStart();
+  if (name === 'me') meOpen(); else sync();
   fitSigns();
 }
 addEventListener('hashchange', show);
@@ -381,6 +474,95 @@ $('pad').onsubmit = e => {
   else { $('magicword').value = ''; $('padsay').textContent = T.nope; sound.oops(); $('magicword').focus() }
 };
 
+// ----- Players and scores: only on leonsworld.app, where the little server lives -----
+let player = null, online = false, comeback = false, board = null, sent = '', sureLeave = false;
+try { player = JSON.parse(get('player')) } catch {}
+async function call(path, body) {
+  const headers = {}; if (body) headers['content-type'] = 'application/json'; if (player) headers.authorization = 'Bearer ' + player.token;
+  let r, d;
+  try { r = await fetch(path, { method: body ? 'POST' : 'GET', headers, body: body ? JSON.stringify(body) : undefined }); d = await r.json() } catch { throw new Error('server') }
+  if (r.status === 401 && player) { player = null; try { localStorage.removeItem('leons-world-player') } catch {} meDraw() }
+  if (!r.ok) throw new Error(d.error || 'server');
+  return d;
+}
+function myScores() {   // the best scores this tablet remembers from the Winter Resort
+  const out = {};
+  try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith('leons-line-best-') && +localStorage.getItem(k) > 0) out[k.slice(16)] = +localStorage.getItem(k) } } catch {}
+  return out;
+}
+async function sync() {
+  if (!online || !player) return;
+  const scores = myScores(), now = player.id + JSON.stringify(scores);
+  if (now === sent || !Object.keys(scores).length) return;
+  try { await call('/api/scores', { scores }); sent = now } catch {}
+}
+function gameName(id) {
+  const parts = id.split('-'), level = T.subs[parts[0]] && !T.areas[parts[0]];
+  const area = level ? T.areas.avalanche : (T.areas[parts[0]] || parts[0]), rest = (level ? parts : parts.slice(1)).map(p => T.subs[p] || p);
+  return area + (rest.length ? ' (' + rest.join(', ') + ')' : '');
+}
+function meDraw() {
+  $('who').hidden = !online; $('who').textContent = player ? player.nickname : T.friends;
+  $('meh').textContent = player ? player.nickname : T.friends;
+  $('joinf').hidden = !!player; $('mine').hidden = !player;
+  $('keyrow').hidden = !comeback; $('joinsay').textContent = online ? (comeback ? T.backSay : T.joinSay) : T.onlyLive;
+  $('joingo').textContent = comeback ? T.comeIn : T.join; $('swap').textContent = comeback ? T.amNew : T.haveKey;
+  $('joingo').disabled = !online; $('leave').textContent = sureLeave ? T.leaveSure : T.leave;
+  if (player) {
+    const box = $('keybox'); box.textContent = '';
+    const a = document.createElement('span'), b = document.createElement('b'), c = document.createElement('span');
+    a.textContent = T.keyTitle; b.textContent = player.key || '...'; c.className = 'small'; c.textContent = T.keyHelp; box.append(a, b, c);
+  }
+}
+function boardDraw() {
+  const el = $('board'); el.textContent = '';
+  if (!player) return;
+  const h = document.createElement('h2'); h.textContent = T.boardTitle(player.classCode); el.append(h);
+  const say = t => { const p = document.createElement('p'); p.className = 'small'; p.textContent = t; el.append(p) };
+  if (!board) return say(T.loading);
+  const ids = Object.keys(board.games).sort((a, b) => gameName(a).localeCompare(gameName(b)));
+  if (!ids.length) return say(T.noScores);
+  for (const id of ids) {
+    const low = board.lowerIsBetter.includes(id), rows = board.games[id], sec = document.createElement('section'), h3 = document.createElement('h2'), ol = document.createElement('ol');
+    h3.textContent = gameName(id); sec.append(h3, ol);
+    rows.forEach((r, i) => {
+      if (i >= 5 && !r.me) return;
+      const li = document.createElement('li'), n = document.createElement('i'), who = document.createElement('span'), sc = document.createElement('b');
+      n.textContent = i + 1; who.textContent = r.nickname + (r.me ? ' (' + T.you + ')' : ''); sc.textContent = low ? r.score.toFixed(1) + ' s' : Math.round(r.score);
+      if (r.me) li.className = 'me'; li.append(n, who, sc); ol.append(li);
+    });
+    el.append(sec);
+  }
+}
+async function meOpen() {
+  sureLeave = false; $('joinerr').textContent = ''; meDraw(); boardDraw();
+  if (!online || !player) return;
+  await sync();
+  try { board = await call('/api/board') } catch { board = board || { games: {}, lowerIsBetter: [] } }
+  boardDraw();
+}
+$('swap').onclick = () => { comeback = !comeback; $('joinerr').textContent = ''; meDraw() };
+$('joinf').onsubmit = async e => {
+  e.preventDefault(); if (!online) return;
+  $('joinerr').textContent = ''; $('joingo').disabled = true;
+  try {
+    const body = { code: $('classcode').value, nickname: $('nick').value };
+    if (comeback) body.key = $('playerkey').value;
+    const d = await call(comeback ? '/api/comeback' : '/api/join', body);
+    player = { ...d.player, token: d.token, key: d.key || $('playerkey').value.trim().toLowerCase() }; put('player', JSON.stringify(player));
+    $('joinf').reset(); comeback = false; board = null; sent = ''; sound.magic(); meOpen();
+  } catch (err) { $('joinerr').textContent = T.err[err.message] || T.err.server; sound.oops() }
+  $('joingo').disabled = false;
+};
+$('leave').onclick = async () => {
+  if (!sureLeave) { sureLeave = true; return meDraw() }
+  try { await call('/api/leave', {}) } catch {}
+  player = null; board = null; sent = ''; sureLeave = false; try { localStorage.removeItem('leons-world-player') } catch {}
+  meDraw(); boardDraw();
+};
+fetch('/api/ping').then(r => r.ok ? r.json() : 0).then(d => { if (d && d.ok) { online = true; meDraw(); location.hash === '#me' ? meOpen() : sync() } }).catch(() => {});
+
 speak(); show();
+
 </script>
 </body></html>

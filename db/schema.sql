@@ -1,0 +1,31 @@
+-- Léon's World: players and scores. One row per player from day one, so anything can be attached to a player later.
+CREATE TABLE IF NOT EXISTS classes (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  code TEXT NOT NULL UNIQUE,          -- the door code a group shares, like MARMOTTE73
+  name TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS players (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  class_id INTEGER NOT NULL REFERENCES classes(id),
+  nickname TEXT NOT NULL,
+  nick_key TEXT NOT NULL,             -- the nickname in small letters without accents, to stop look-alikes
+  key_hash TEXT NOT NULL,             -- the player key, scrambled. The key itself is never stored
+  key_fails INTEGER NOT NULL DEFAULT 0,
+  hidden INTEGER NOT NULL DEFAULT 0,  -- 1 hides the player from scoreboards
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE (class_id, nick_key)
+);
+CREATE TABLE IF NOT EXISTS devices (
+  token_hash TEXT PRIMARY KEY,        -- one row per tablet, phone or computer a player uses
+  player_id INTEGER NOT NULL REFERENCES players(id),
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS scores (
+  player_id INTEGER NOT NULL REFERENCES players(id),
+  game TEXT NOT NULL,
+  score REAL NOT NULL,
+  updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (player_id, game)
+);
+CREATE INDEX IF NOT EXISTS devices_player ON devices(player_id);

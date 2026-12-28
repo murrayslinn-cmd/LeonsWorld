@@ -1,8 +1,14 @@
 {
-	// Cloudflare settings for Léon's World. Everything in ./public is the website.
+	// Cloudflare settings for Léon's World.
+	// Everything in ./public is the website. src/worker.js answers /api/ (players and scores). The database is D1.
 	"name": "leonsworld",
+	"main": "src/worker.js",
 	"compatibility_date": "2026-12-28",
 	"assets": {
-		"directory": "./public"
-	}
+		"directory": "./public",
+		"binding": "ASSETS"
+	},
+	"d1_databases": [
+		{ "binding": "DB", "database_name": "leons-world", "database_id": "bd4bebb8-fb82-4434-b452-323c2ff6d766" }
+	]
 }

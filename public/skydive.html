@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Léon's Skydiving</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;900&display=swap">
+<style>
+:root{color-scheme:light;--ink:#12275a;--orange:#ff7a1a;--sun:#ffd21f;--snow:#eef6ff}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden;background:#58b368;color:var(--ink);font:700 17px/1.4 Nunito,system-ui,sans-serif;overscroll-behavior:none}
+body{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+h1,.big{font-family:"Lilita One",Impact,sans-serif;font-weight:400;line-height:1.05;margin:0}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:none}
+button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#hud{position:fixed;inset:12px 14px auto;display:flex;gap:10px;align-items:flex-start;pointer-events:none}
+#hud .stat{background:var(--ink);color:#fff;border-radius:14px;padding:8px 14px;white-space:nowrap}
+#hud .big{font-size:26px;font-variant-numeric:tabular-nums}
+#hud .sp{flex:1}
+#hud button{pointer-events:auto;background:#fff;border-radius:14px;min-width:48px;height:48px;padding:0 12px;box-shadow:0 3px 0 #b9cdea;white-space:nowrap}
+#turbo{position:fixed;right:16px;bottom:22px;width:112px;height:112px;border-radius:50%;background:#9be04a;box-shadow:0 6px 0 #5c9a1b;font:400 24px "Lilita One",Impact,sans-serif;color:var(--ink);display:none}
+#turbo.down{transform:translateY(4px);box-shadow:0 2px 0 #5c9a1b}
+.touch #turbo.on{display:block}
+.panel{position:fixed;inset:0;display:grid;place-items:center;padding:16px;overflow-y:auto;touch-action:pan-y}
+.card{background:var(--orange);color:#2a1000;border-radius:28px;padding:22px 22px 24px;width:min(440px,100%);text-align:center;box-shadow:0 8px 0 #b94a00;display:grid;gap:12px}
+.card h1{font-size:clamp(40px,11vw,54px);color:#fff;text-shadow:0 4px 0 #a23f00}
+.card p{margin:0}
+.go{font:400 28px "Lilita One",Impact,sans-serif;background:var(--ink);color:#fff;border-radius:18px;padding:12px 30px;box-shadow:0 5px 0 #060f2b;min-height:60px}
+.go:active{transform:translateY(4px);box-shadow:0 1px 0 #060f2b}
+.alt{background:#fff;border-radius:14px;min-height:46px;padding:8px 18px;color:var(--ink);font-weight:900}
+.small{font-size:15px}
+.pill{justify-self:center;background:#2a1000;color:#ffd9b8;border-radius:14px;padding:8px 14px}
+#endbig{font:400 64px "Lilita One",Impact,sans-serif;color:#fff;text-shadow:0 5px 0 #a23f00;line-height:1}
+kbd{font:inherit;background:#fff;border-radius:6px;padding:1px 8px}
+</style>
+</head><body>
+<canvas id="c"></canvas>
+<div id="hud" hidden>
+  <div class="stat"><div class="big" id="alt"></div><div id="made"></div></div>
+  <span class="sp"></span>
+  <button id="snd"></button><button id="quit"></button>
+</div>
+<button id="turbo"></button>
+<div class="panel" id="menu"><div class="card">
+  <h1 id="mTitle"></h1>
+  <p id="mText"></p>
+  <p class="small" id="mHow"></p>
+  <p class="pill small" id="mBest"></p>
+  <button class="go" id="jump"></button>
+  <button class="alt" id="home"></button>
+</div></div>
+<div class="panel" id="end" hidden><div class="card">
+  <h1 id="eTitle"></h1>
+  <div id="endbig"></div>
+  <p id="eText"></p>
+  <button class="go" id="again"></button>
+  <button class="alt" id="toMenu"></button>
+</div></div>
+
+<script>
+{
+/* ===== LÉON'S SKYDIVING RULES: change these to change the jump ===== */
+const RULES = {
+  jumpHeight: 4000,     // metres up when you jump
+  openHeight: 1000,     // time to open the parachute
+  fallSpeed: 38,        // metres you fall every second
+  diveSpeed: 22,        // extra metres every second while you dive
+  holdSeconds: 0.7,     // how long you must stay in your place to link up
+  robot: 900            // Robo-Diver's score to beat
+};
+// The formations, in order. Each pair of numbers is where one skydiver goes: across, then down.
+// Add your own! The game picks one of the places for you.
+const SHAPES = [
+  { name: ['Line', 'Ligne'],            spots: [[-1.5, 0], [-.5, 0], [.5, 0], [1.5, 0]] },
+  { name: ['Diamond', 'Losange'],       spots: [[0, -1.1], [1.1, 0], [0, 1.1], [-1.1, 0]] },
+  { name: ['Circle', 'Cercle'],         spots: [[0, -1.4], [1.2, -.7], [1.2, .7], [0, 1.4], [-1.2, .7], [-1.2, -.7]] },
+  { name: ['Star', 'Étoile'],           spots: [[0, 0], [0, -1.6], [1.5, -.5], [.95, 1.3], [-.95, 1.3], [-1.5, -.5]] },
+  { name: ['L for Léon', 'L comme Léon'], spots: [[-.6, -1.5], [-.6, -.5], [-.6, .5], [-.6, 1.5], [.4, 1.5], [1.4, 1.5]] },
+  { name: ['Smiley face', 'Smiley'],    spots: [[-.8, -1], [.8, -1], [-1.6, .3], [-.85, 1], [0, 1.3], [.85, 1], [1.6, .3]] }
+];
+/* =================================================================== */
+
+const WORDS = {
+  en: { title: 'Skydiving', text: 'Jump out of the plane, fly into your place and build formations with your team. Then land on the target!',
+    howK: 'Move the mouse or use the arrow keys to fly. Hold <kbd>Space</kbd> or the mouse button to dive down. Let go to float back up.',
+    howT: 'Drag your finger to fly. Hold DIVE to drop down. Let go to float back up.', jump: 'Jump!', home: 'Summer Resort', dive: 'DIVE', open: 'OPEN!', sound: 'Sound', muted: 'Muted', quit: 'Stop',
+    best: n => 'Your best: ' + n, robot: n => 'Robo-Diver scored ' + n + '. Can you beat it?', beat: 'You beat Robo-Diver!', made: n => 'Formations: ' + n, m: n => n + ' m', go: 'JUMP!', you: 'YOU',
+    high: 'You are too high. Hold DIVE!', low: 'You are too low. Let go and float up!', hold: 'Hold still...', done: ['LINKED UP!', 'PERFECT!', 'WHAT A TEAM!'], next: 'Next: ',
+    pull: 'OPEN YOUR PARACHUTE!', pullK: 'Press Space', auto: 'It opened by itself. Phew!', steer: 'Steer onto the target!', wind: 'WIND',
+    bull: 'BULLSEYE! Score x2', inner: 'Great landing! Score x1.5', on: 'On the target! Score x1.2', off: ['You landed in the hay. Soft!', 'You landed in the pond. Splash!', 'A cow is looking at you.'],
+    endT: 'What a jump!', endLine: (n, land) => n + (n === 1 ? ' formation. ' : ' formations. ') + land, record: 'New record!', again: 'Jump again', menu: 'Back' },
+  fr: { title: 'Parachutisme', text: 'Saute de l\'avion, vole jusqu\'à ta place et construis des figures avec ton équipe. Puis atterris sur la cible !',
+    howK: 'Bouge la souris ou utilise les flèches pour voler. Garde <kbd>Espace</kbd> ou le bouton de la souris appuyé pour piquer. Lâche pour remonter.',
+    howT: 'Glisse ton doigt pour voler. Garde PIQUE appuyé pour descendre. Lâche pour remonter.', jump: 'Saute !', home: 'Station d\'Été', dive: 'PIQUE', open: 'OUVRE !', sound: 'Son', muted: 'Son coupé', quit: 'Arrêter',
+    best: n => 'Ton record : ' + n, robot: n => 'Robo-Para a fait ' + n + '. Peux-tu le battre ?', beat: 'Tu as battu Robo-Para !', made: n => 'Figures : ' + n, m: n => n + ' m', go: 'SAUTE !', you: 'TOI',
+    high: 'Tu es trop haut. Garde PIQUE appuyé !', low: 'Tu es trop bas. Lâche pour remonter !', hold: 'Ne bouge plus...', done: ['ACCROCHÉS !', 'PARFAIT !', 'QUELLE ÉQUIPE !'], next: 'Ensuite : ',
+    pull: 'OUVRE TON PARACHUTE !', pullK: 'Appuie sur Espace', auto: 'Il s\'est ouvert tout seul. Ouf !', steer: 'Dirige-toi vers la cible !', wind: 'VENT',
+    bull: 'EN PLEIN CENTRE ! Score x2', inner: 'Super atterrissage ! Score x1,5', on: 'Sur la cible ! Score x1,2', off: ['Tu as atterri dans la paille. Tout doux !', 'Tu as atterri dans la mare. Plouf !', 'Une vache te regarde.'],
+    endT: 'Quel saut !', endLine: (n, land) => n + (n === 1 ? ' figure. ' : ' figures. ') + land, record: 'Nouveau record !', again: 'Sauter encore', menu: 'Retour' }
+};
+
+const $ = i => document.getElementById(i), cv = $('c'), g = cv.getContext('2d'), TAU = Math.PI * 2;
+const get = k => { try { return localStorage.getItem(k) } catch {} }, put = (k, v) => { try { localStorage.setItem(k, v) } catch {} };
+const lang = get('leons-world-lang') || ((navigator.language || 'en').toLowerCase().startsWith('fr') ? 'fr' : 'en'), T = WORDS[lang] || WORDS.en, LN = lang === 'fr' ? 1 : 0;
+document.documentElement.lang = lang; document.title = T.title;
+const BEST = 'leons-line-best-skydive';   // saved like the resort's scores, so it reaches the class scoreboard
+const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, rnd = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const hash = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v) };
+const SUITS = ['#e6304b', '#1fa7e0', '#8a3fd1', '#12a150', '#ffc81f', '#ff5da2'], GAP = 74;
+
+let W = 400, H = 760, S = 1;
+function size() { const d = Math.min(devicePixelRatio || 1, 2); cv.width = innerWidth * d; cv.height = innerHeight * d; S = innerHeight / 760; W = innerWidth / S; if (W < 340) { S = innerWidth / 340; W = 340 } H = innerHeight / S; S *= d }
+addEventListener('resize', size); size();
+
+let ac, mute = false, wind = null;
+function wake() { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume() } catch {} }
+function tone(type, f1, f2, d, vol = .2, wait = 0) {
+  if (!ac || mute) return;
+  try { const t = ac.currentTime + wait, o = ac.createOscillator(), a = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(f2, t + d);
+    a.gain.setValueAtTime(vol, t); a.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(a).connect(ac.destination); o.start(t); o.stop(t + d) } catch {}
+}
+const sfx = { link: () => [520, 660, 780, 1040].forEach((f, i) => tone('triangle', f, f * 1.02, .2, .16, i * .08)), tick: () => tone('triangle', 700, 900, .06, .1), whoosh: () => tone('triangle', 260, 760, .3, .2),
+  chute: () => tone('sawtooth', 500, 90, .5, .2), land: () => tone('square', 160, 60, .25, .3), splash: () => tone('triangle', 900, 200, .4, .2) };
+
+let mode = 'menu', s = null, last = 0, words = [];
+const key = { l: 0, r: 0, u: 0, d: 0, turbo: 0 }, mouse = { on: 0, x: 0, y: 0 };
+const say = (t, c = '#12275a', big = 0) => { words.push({ t, c, big, age: 0 }); if (words.length > 3) words.shift() };
+
+function nextShape() {   // send everyone to their place in the next formation
+  const sh = SHAPES[s.made % SHAPES.length], lap = Math.floor(s.made / SHAPES.length);
+  s.shape = sh; s.mine = Math.floor(rnd(0, sh.spots.length)); s.spin = lap ? (s.made % 2 ? 1 : -1) * Math.min(.5, .18 * lap) : 0; s.rot = 0; s.hold = 0; s.age = 0;
+  let n = 0;
+  for (let i = 0; i < sh.spots.length; i++) { if (i === s.mine) continue; const p = s.team[n++]; p.fx = p.x; p.fy = p.y; p.spot = i; p.away = 0 }
+  for (; n < s.team.length; n++) { const p = s.team[n], a = n * 1.3 + s.made; p.fx = p.x; p.fy = p.y; p.spot = -1; p.ax = Math.cos(a) * 3.6; p.ay = Math.sin(a) * 3.2 }
+  s.z = s.made % 2 ? -190 : 270; s.move = 0;
+  if (s.made) say(T.next + sh.name[LN], '#12275a');
+}
+function begin() {
+  mode = 'play'; words = [];
+  s = { ph: 'plane', t: 0, alt: RULES.jumpHeight, made: 0, score: 0, x: W / 2, y: 470, z: 270, tuck: 0, team: SUITS.map((c, i) => ({ c, x: rnd(-3, 3), y: rnd(-3, 3), fx: 0, fy: 0, spot: -1, ax: 0, ay: 0 })),
+    clouds: Array.from({ length: 9 }, (_, i) => ({ a: rnd(0, TAU), d: rnd(20, 500), r: rnd(40, 90) })), chute: null, wait: 1.6 };
+  nextShape(); words = [];
+  $('menu').hidden = $('end').hidden = true; $('hud').hidden = false; $('turbo').classList.add('on'); $('turbo').textContent = T.dive; hud();
+}
+function hud() { $('alt').textContent = T.m(Math.max(0, Math.round(s.alt / 10) * 10)); $('made').textContent = T.made(s.made) }
+const centre = () => ({ x: W / 2 + Math.sin(s.t * .4) * 14, y: 360 + Math.sin(s.t * .31) * 10 });
+const depth = () => s.z > 0 ? 1 / (1 + s.z / 420) : 1 - s.z / 420;   // the team looks small when you are above it and big when you are below
+function spotAt(u, v) { const c = centre(), k = depth() * GAP, ca = Math.cos(s.rot), sa = Math.sin(s.rot); return { x: c.x + (u * ca - v * sa) * k, y: c.y + (u * sa + v * ca) * k } }
+
+function openChute(auto) {
+  if (s.ph !== 'pull') return;
+  const a = rnd(0, TAU), wa = rnd(0, TAU);
+  s.ph = 'chute'; s.chute = { x: 0, y: 0, tx: Math.cos(a) * 170, ty: Math.sin(a) * 150, wx: Math.cos(wa) * 20, wy: Math.sin(wa) * 20, start: s.alt }; sfx.chute();
+  say(auto ? T.auto : T.steer, auto ? '#8a3fd1' : '#12275a', 1); $('turbo').classList.remove('on');
+}
+function touchDown() {
+  const c = s.chute, d = Math.hypot(c.tx - c.x, c.ty - c.y); let k = 1, line;
+  if (d < 14) { k = 2; line = T.bull } else if (d < 35) { k = 1.5; line = T.inner } else if (d < 65) { k = 1.2; line = T.on } else line = T.off[s.made % 3];
+  k > 1 ? sfx.link() : line === T.off[1] ? sfx.splash() : sfx.land();
+  s.score = Math.round(s.score * k); mode = 'end'; $('hud').hidden = true; $('end').hidden = false;
+  const best = +get(BEST) || 0, rec = s.score > best; if (rec) put(BEST, s.score);
+  $('eTitle').textContent = T.endT; $('endbig').textContent = s.score;
+  $('eText').textContent = T.endLine(s.made, line) + ' ' + (rec ? T.record : T.best(best)) + ' ' + (s.score > RULES.robot ? T.beat : T.robot(RULES.robot));
+}
+function step(dt) {
+  s.t += dt; for (const w of words) w.age += dt; words = words.filter(w => w.age < 2.2);
+  const turbo = key.turbo && (s.ph === 'fall' || s.ph === 'plane');
+  // flying about
+  const sp = 300 * dt; let mx = (key.r - key.l) * sp, my = (key.d - key.u) * sp;
+  if (mouse.on && s.ph !== 'chute') { const dx = mouse.x - s.x, dy = mouse.y - s.y, d = Math.hypot(dx, dy); if (d > 4) { const q = Math.min(d, sp * 1.3) / d; mx += dx * q; my += dy * q } }
+  if (s.ph === 'chute') {
+    const c = s.chute; let ix = key.r - key.l, iy = key.d - key.u;
+    if (mouse.on) { const dx = mouse.x - W / 2, dy = mouse.y - 380, d = Math.hypot(dx, dy); if (d > 30) { ix += dx / d; iy += dy / d } }
+    if (s.dragV) { ix += s.dragV.x; iy += s.dragV.y }
+    const n = Math.hypot(ix, iy) || 1, q = Math.min(1, Math.hypot(ix, iy));
+    c.x += (ix / n * q * 80 + c.wx) * dt; c.y += (iy / n * q * 80 + c.wy) * dt;
+    s.alt -= 1000 / 14 * dt; hud(); if (s.alt <= 0) { s.alt = 0; touchDown() } return;
+  }
+  s.x = clamp(s.x + mx, 30, W - 30); s.y = clamp(s.y + my, 110, H - 150);
+  s.tuck += ((turbo ? 1 : 0) - s.tuck) * Math.min(1, dt * 8);
+  for (const c of s.clouds) { c.d += (c.d * (turbo ? 1.5 : .9) + 40) * dt; if (c.d > Math.max(W, H) * .8) { c.d = rnd(10, 60); c.a = rnd(0, TAU); c.r = rnd(40, 90) } }
+  if (s.ph === 'plane') { s.wait -= dt; if (s.wait <= 0) { s.ph = 'fall'; say(T.go, '#d3213e', 1); sfx.whoosh() } return }
+  s.alt -= (RULES.fallSpeed + (turbo ? RULES.diveSpeed : 0)) * dt;
+  if (Math.round(s.alt / 10) !== s.shown) { s.shown = Math.round(s.alt / 10); hud() }
+  if (s.ph === 'pull') { if (s.alt <= 650) openChute(true); return }
+  if (s.alt <= RULES.openHeight) { s.ph = 'pull'; $('turbo').textContent = T.open; say(T.pull, '#d3213e', 1); tone('square', 880, 880, .15, .2); tone('square', 880, 880, .15, .2, .25); return }
+  // the team flies to its places
+  s.age += dt; s.move = Math.min(1, s.move + dt / 1.4); s.rot += s.spin * dt;
+  const e = s.move * s.move * (3 - 2 * s.move);
+  for (const p of s.team) { const to = p.spot < 0 ? [p.ax, p.ay] : s.shape.spots[p.spot]; p.x = p.fx + (to[0] - p.fx) * e; p.y = p.fy + (to[1] - p.fy) * e }
+  // up and down next to the team
+  s.z = clamp(s.z + (turbo ? -150 : 70) * dt, -260, 340);
+  const me = s.shape.spots[s.mine], q = spotAt(me[0], me[1]), near = Math.hypot(q.x - s.x, q.y - s.y) < 28, level = Math.abs(s.z) < 38;
+  s.near = near; s.level = level;
+  if (near && level && s.move >= 1) { const was = s.hold; s.hold += dt; if (Math.floor(was * 6) !== Math.floor(s.hold * 6)) sfx.tick() } else s.hold = Math.max(0, s.hold - dt * 2);
+  if (near && !level && s.age > 3 && Math.floor(s.t * .5) !== s.told) { s.told = Math.floor(s.t * .5); say(s.z > 0 ? T.high : T.low, '#8a3fd1') }
+  if (s.hold >= RULES.holdSeconds) {
+    const bonus = Math.max(0, Math.round(100 - s.age * 6)); s.made++; s.score += 100 + bonus; s.flash = 1;
+    say(T.done[s.made % 3] + ' +' + (100 + bonus), '#0b7a4b', 1); sfx.link(); hud(); nextShape();
+  }
+  s.flash = Math.max(0, (s.flash || 0) - dt * 1.5);
+}
+
+// ----- drawing -----
+const el = (x, y, rx, ry, c) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, TAU); g.fill() };
+const line = (c, w, x1, y1, x2, y2) => { g.strokeStyle = c; g.lineWidth = w; g.lineCap = 'round'; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke() };
+const box = (x, y, w, h, r, c) => { g.fillStyle = c; g.beginPath(); g.roundRect(x, y, w, h, r); g.fill() };
+const text = (t, x, y, px, c, stroke) => { g.font = px + 'px "Lilita One",Impact,sans-serif'; g.textAlign = 'center'; if (stroke) { g.lineWidth = px / 5; g.strokeStyle = stroke; g.lineJoin = 'round'; g.strokeText(t, x, y) } g.fillStyle = c; g.fillText(t, x, y) };
+function ground(k, ox, oy) {   // fields seen from the sky. k = how close we are
+  g.fillStyle = '#58b368'; g.fillRect(0, 0, W, H);
+  const cell = 200 * k, cx = W / 2 - ox * k, cy = 380 - oy * k, n = Math.ceil(Math.max(W, H) / cell / 2) + 2, bx = Math.round(ox / 200), by = Math.round(oy / 200);
+  const cols = ['#58b368', '#62bd6c', '#4fa862', '#5cb86a', '#6ac273', '#d9c66a', '#55ae66'];
+  for (let i = bx - n; i <= bx + n; i++) for (let j = by - n; j <= by + n; j++) { const h = hash(i, j); g.fillStyle = h > .96 ? '#4fb2ea' : cols[Math.floor(h * 7)]; g.fillRect(cx + i * cell - cell / 2, cy + j * cell - cell / 2, cell + 1, cell + 1);
+    if (h < .06) el(cx + i * cell, cy + j * cell, cell * .16, cell * .16, '#1f7a45'); if (h > .5 && h < .53) { box(cx + i * cell - cell * .12, cy + j * cell - cell * .1, cell * .24, cell * .2, 2, '#b5452c') } }
+  g.strokeStyle = '#f4e9c8'; g.lineWidth = Math.max(2, 7 * k); g.beginPath(); g.moveTo(cx - 4000 * k, cy + 190 * k); g.lineTo(cx + 4000 * k, cy - 260 * k); g.stroke();
+}
+function diver(x, y, k, c, tuck, wave, me) {
+  g.save(); g.translate(x, y); g.scale(k, k);
+  const arm = 30 - tuck * 14, leg = 34 - tuck * 14, w = wave ? Math.sin(s.t * 14) * 6 : 0;
+  line(c, 11, -8, -6, -arm, -18 + w); line(c, 11, 8, -6, arm, -18 - w); line(c, 12, -7, 12, -leg * .6, 12 + leg); line(c, 12, 7, 12, leg * .6, 12 + leg);
+  el(-arm, -18 + w, 6, 6, '#ffd9b8'); el(arm, -18 - w, 6, 6, '#ffd9b8');
+  box(-13, -14, 26, 34, 10, c); box(-9, -4, 18, 16, 5, me ? '#12275a' : '#00000033');
+  el(0, -22, 12, 12, me ? '#12275a' : '#f4f9ff'); el(0, -25, 7, 4, '#6fc4ff');
+  g.restore();
+}
+function drawFall() {
+  ground(.3 + (RULES.jumpHeight - s.alt) / (RULES.jumpHeight - RULES.openHeight) * .5 + (RULES.openHeight - Math.min(RULES.openHeight, s.alt)) / 1000, 0, 0);
+  g.fillStyle = 'rgba(223,244,255,' + (.3 * s.alt / RULES.jumpHeight).toFixed(3) + ')'; g.fillRect(0, 0, W, H);   // haze: the ground looks pale from high up
+  for (const c of s.clouds) { const x = W / 2 + Math.cos(c.a) * c.d, y = 380 + Math.sin(c.a) * c.d, k = .3 + c.d / 300; g.globalAlpha = clamp(1.1 - c.d / (Math.max(W, H) * .7), 0, .8); el(x, y, c.r * k, c.r * k * .6, '#fff'); el(x + c.r * k * .5, y + 6, c.r * k * .7, c.r * k * .45, '#fff'); g.globalAlpha = 1 }
+  if (s.ph === 'plane') { const u = 1 - s.wait / 1.6, x = W / 2 - 60 + u * (W * .7), y = 300 - u * 180; g.save(); g.translate(x, y); g.rotate(-.5); box(-70, -16, 140, 32, 16, '#f4f9ff'); box(-18, -90, 36, 180, 10, '#d3213e'); box(-78, -34, 20, 68, 6, '#d3213e'); el(52, 0, 12, 10, '#6fc4ff'); g.restore() }
+  const under = s.z < 0, k = depth(), team = () => {
+    g.globalAlpha = under ? .6 : 1;
+    if (s.ph === 'fall') { const me = s.shape.spots[s.mine], q = spotAt(me[0], me[1]), ok = s.near && s.level, r = 30 * k + Math.sin(s.t * 6) * 2;
+      g.setLineDash([9, 7]); g.lineWidth = 5; g.strokeStyle = ok ? '#0b7a4b' : s.near ? '#ffd21f' : '#fff'; g.beginPath(); g.arc(q.x, q.y, r, 0, TAU); g.stroke(); g.setLineDash([]);
+      if (s.hold > 0) { g.strokeStyle = '#0b7a4b'; g.lineWidth = 8; g.beginPath(); g.arc(q.x, q.y, r + 8, -Math.PI / 2, -Math.PI / 2 + TAU * Math.min(1, s.hold / RULES.holdSeconds)); g.stroke() }
+      text(T.you, q.x, q.y + 7 * k, 17 * k, ok ? '#0b7a4b' : '#fff', '#12275a') }
+    for (const p of s.team) { const q = spotAt(p.x, p.y); diver(q.x, q.y, k * .95, p.c, 0, s.flash > 0, 0) }
+    g.globalAlpha = 1;
+  };
+  if (!under) team();
+  diver(s.x, s.y, 1, '#ff7a1a', s.tuck, s.flash > 0, 1);
+  if (under) team();
+  if (s.ph === 'fall') {   // the gauge: are you level with the team?
+    const x = 30, y0 = 250, h = 240, m = y0 + h / 2 - clamp(s.z, -260, 340) / 600 * h;
+    box(x - 14, y0 - 8, 28, h + 16, 12, '#12275a'); box(x - 8, y0, 16, h, 6, '#3b5190'); box(x - 8, y0 + h / 2 - 16, 16, 32, 4, '#9be04a'); box(x - 12, m - 5, 24, 10, 4, '#fff');
+    text(s.shape.name[LN], W / 2, 116, 26, '#fff', '#12275a');
+  }
+  if (s.ph === 'pull' && !document.body.classList.contains('touch')) text(T.pullK, W / 2, 330, 24, '#fff', '#12275a');
+}
+function drawChute() {
+  const c = s.chute, k = .85 + (1 - s.alt / 1000) * 1.0; ground(k, c.x, c.y);
+  const tx = W / 2 + (c.tx - c.x) * k, ty = 380 + (c.ty - c.y) * k;
+  for (const [r, col] of [[65, '#f4f9ff'], [35, '#e6304b'], [14, '#ffd21f']]) el(tx, ty, r * k, r * k, col);
+  el(W / 2 + 6, 380 + 60 * (1 - k / 1.85) + 30, 26 * k * .5, 16 * k * .5, '#00000033');
+  diver(W / 2, 400, .55, '#ff7a1a', .4, 0, 1);
+  for (let i = -3; i <= 3; i++) line('#12275a', 1.5, W / 2 + i * 26, 352, W / 2 + i * 4, 396);
+  g.save(); g.translate(W / 2, 340); for (let i = 0; i < 7; i++) { g.fillStyle = i % 2 ? '#ffd21f' : '#ff7a1a'; g.beginPath(); g.roundRect(-98 + i * 28, -34, 29, 62, i === 0 || i === 6 ? 14 : 3); g.fill() } g.restore();
+  const wx = W / 2, wy = 130, a = Math.atan2(c.wy, c.wx); box(wx - 80, wy - 26, 160, 52, 16, '#ffffffdd'); text(T.wind, wx - 26, wy + 8, 22, '#12275a');
+  g.save(); g.translate(wx + 44, wy); g.rotate(a); line('#d3213e', 7, -16, 0, 10, 0); g.fillStyle = '#d3213e'; g.beginPath(); g.moveTo(20, 0); g.lineTo(6, -10); g.lineTo(6, 10); g.fill(); g.restore();
+  if (Math.abs(tx - W / 2) > W / 2 - 20 || ty < 60 || ty > H - 20) { const a2 = Math.atan2(ty - 380, tx - W / 2); g.save(); g.translate(W / 2 + Math.cos(a2) * 130, 380 + Math.sin(a2) * 130); g.rotate(a2); g.fillStyle = '#ffd21f'; g.strokeStyle = '#12275a'; g.lineWidth = 3; g.beginPath(); g.moveTo(26, 0); g.lineTo(-8, -16); g.lineTo(-8, 16); g.closePath(); g.fill(); g.stroke(); g.restore() }
+}
+function draw() {
+  g.setTransform(S, 0, 0, S, 0, 0);
+  if (mode === 'menu' || !s) { ground(.5, performance.now() / 60, 0); return }
+  s.ph === 'chute' ? drawChute() : drawFall();
+  words.forEach((w, i) => { g.globalAlpha = clamp(2.2 - w.age, 0, 1); text(w.t, W / 2, 196 + i * 36, w.big ? 34 : 23, w.c, '#fff'); g.globalAlpha = 1 });
+}
+function frame(now) { const dt = Math.min(.05, (now - last) / 1000 || 0); last = now; if (mode === 'play') step(dt); draw(); requestAnimationFrame(frame) }
+
+// ----- hands on -----
+let drag = null;
+const at = e => ({ x: e.clientX / innerWidth * W, y: e.clientY / innerHeight * H });
+const press = () => { wake(); if (mode !== 'play') return; if (s.ph === 'pull') openChute(false); else key.turbo = 1 }, release = () => { key.turbo = 0 };
+cv.addEventListener('pointerdown', e => { wake(); if (e.pointerType === 'mouse') { const p = at(e); mouse.on = 1; mouse.x = p.x; mouse.y = p.y; press() } else { document.body.classList.add('touch'); drag = { id: e.pointerId, x: e.clientX, y: e.clientY, ox: e.clientX, oy: e.clientY } } });
+addEventListener('pointermove', e => {
+  if (e.pointerType === 'mouse') { const p = at(e); mouse.on = 1; mouse.x = p.x; mouse.y = p.y }
+  else if (drag && drag.id === e.pointerId && mode === 'play') {
+    const k = 760 / innerHeight * 1.2;
+    if (s.ph === 'chute') { const dx = e.clientX - drag.ox, dy = e.clientY - drag.oy, d = Math.hypot(dx, dy); s.dragV = d > 12 ? { x: dx / Math.max(d, 70), y: dy / Math.max(d, 70) } : null }
+    else { s.x = clamp(s.x + (e.clientX - drag.x) * k, 30, W - 30); s.y = clamp(s.y + (e.clientY - drag.y) * k, 110, H - 150) }
+    drag.x = e.clientX; drag.y = e.clientY;
+  }
+});
+addEventListener('pointerup', e => { if (e.pointerType === 'mouse') release(); else if (drag && drag.id === e.pointerId) { drag = null; if (s) s.dragV = null } });
+addEventListener('pointercancel', () => { drag = null; if (s) s.dragV = null });
+const tb = $('turbo');
+tb.addEventListener('pointerdown', e => { e.preventDefault(); document.body.classList.add('touch'); tb.classList.add('down'); press() });
+for (const v of ['pointerup', 'pointercancel', 'pointerleave']) tb.addEventListener(v, () => { tb.classList.remove('down'); release() });
+const KEY = { ArrowLeft: 'l', ArrowRight: 'r', ArrowUp: 'u', ArrowDown: 'd' };
+addEventListener('keydown', e => { if (KEY[e.key]) { key[KEY[e.key]] = 1; mouse.on = 0; e.preventDefault() } if (e.key === ' ' && !e.repeat) { e.preventDefault(); press() } });
+addEventListener('keyup', e => { if (KEY[e.key]) key[KEY[e.key]] = 0; if (e.key === ' ') release() });
+
+// ----- menus -----
+function menu() {
+  mode = 'menu'; $('menu').hidden = false; $('end').hidden = true; $('hud').hidden = true; $('turbo').classList.remove('on');
+  const best = +get(BEST) || 0;
+  $('mTitle').textContent = T.title; $('mText').textContent = T.text; $('mHow').innerHTML = document.body.classList.contains('touch') ? T.howT : T.howK;
+  $('mBest').textContent = (best ? T.best(best) + ' ' : '') + (best > RULES.robot ? T.beat : T.robot(RULES.robot));
+}
+$('jump').textContent = T.jump; $('again').textContent = T.again; $('toMenu').textContent = T.menu; $('home').textContent = T.home; $('quit').textContent = T.quit; $('snd').textContent = T.sound;
+$('jump').onclick = () => { wake(); begin() }; $('again').onclick = () => begin(); $('toMenu').onclick = menu; $('quit').onclick = menu;
+$('snd').onclick = () => { mute = !mute; $('snd').textContent = mute ? T.muted : T.sound; $('snd').blur() };
+$('home').onclick = () => { location.href = 'leons-resort.html#summer' };
+if (matchMedia('(pointer:coarse)').matches) document.body.classList.add('touch');
+if (location.hash === '#test') window.__sky = { get s() { return s }, spotAt, size: () => [W, H] };   // for the robot that tests the game
+menu(); requestAnimationFrame(frame);
+}
+</script>
+</body></html>

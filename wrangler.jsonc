@@ -1,6 +1,6 @@
 {
 	// Cloudflare settings for Léon's World. Everything in ./public is the website.
-	"name": "leons-world",
+	"name": "leonsworld",
 	"compatibility_date": "2026-12-28",
 	"assets": {
 		"directory": "./public"

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Léon's World</title>
-<meta name="claude:search" content="Léon's World is a little planet of games for kids. Tap the mountain to play Léon's Winter Resort, a ski resort full of games. Tap the Joke Machine for a joke of the day with laugh and groan buttons, or the top hat for a number magic trick. It works in English and French, and friends who share a class code can compare scores. It looks like a cartoon globe in space, snowy on top and sunny underneath, with a yeti, a crocodile and a cookie moon.">
+<meta name="claude:search" content="Léon's World is a little planet of games for kids. Tap the mountain to play Léon's Winter Resort, a ski resort full of games, or the Summer Resort for wakeboarding. Tap the Joke Machine for a joke of the day with laugh and groan buttons, or the top hat for a number magic trick. It works in English and French, and friends who share a class code can compare scores. It looks like a cartoon globe in space, snowy on top and sunny underneath, with a yeti, a crocodile and a cookie moon.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;900&display=swap">
 <style>
@@ -100,8 +100,7 @@ a:focus-visible,button:focus-visible{outline:4px solid var(--sun);outline-offset
     <text class="nm" y="624" font-size="23" fill="#12275a" data-t="challenge">Weekly Challenge</text><rect class="pill" y="601" height="28" rx="14" fill="#12275a"/><text class="sn" y="622" font-size="17" fill="#ffd21f" data-t="soon">SOON</text></g>
   <g class="soon" data-cx="400" opacity=".95"><rect class="dash" y="646" height="50" rx="12" fill="#ffffffb0" stroke="#12275a" stroke-width="4" stroke-dasharray="9 8"/>
     <text class="nm" y="680" font-size="23" fill="#12275a" data-t="ideas">Ideas Box</text><rect class="pill" y="657" height="28" rx="14" fill="#12275a"/><text class="sn" y="678" font-size="17" fill="#ffd21f" data-t="soon">SOON</text></g>
-  <g class="soon" data-cx="400" opacity=".95"><rect class="dash" y="712" height="50" rx="12" fill="#ffffffb0" stroke="#12275a" stroke-width="4" stroke-dasharray="9 8"/>
-    <text class="nm" y="746" font-size="23" fill="#12275a" data-t="summer">Summer Resort</text><rect class="pill" y="723" height="28" rx="14" fill="#12275a"/><text class="sn" y="744" font-size="17" fill="#ffd21f" data-t="soon">SOON</text></g>
+  <a class="place sign" href="#summer" data-cx="400" data-ta="summerAria" aria-label="Play Léon's Summer Resort"><rect class="tag" y="706" height="52" rx="26" fill="#12275a"/><text y="742" font-size="28" fill="#fff" data-t="summer">Summer Resort</text></a>
   <text x="400" y="872" font-size="22" fill="#bfe3ff" data-t="tap">Tap a place to go there</text>
 </svg>
 <a id="who" href="#me" hidden></a>
@@ -285,7 +284,7 @@ const JOKES = {
 const WORDS = {
   en: {
     world: "Léon's World", worldAria: "Léon's World: a planet with places to play", titleSize: 90,
-    line: 'Winter Resort', lineAria: "Play Léon's Winter Resort", summer: 'Summer Resort',
+    line: 'Winter Resort', lineAria: "Play Léon's Winter Resort", summer: 'Summer Resort', summerAria: "Play Léon's Summer Resort",
     jokes: 'Joke Machine', jokesAria: 'Open the Joke Machine', magic: 'Magic Show', magicAria: 'Open the Magic Show',
     challenge: 'Weekly Challenge', ideas: 'Ideas Box', soon: 'SOON', tap: 'Tap a place to go there', back: "Back to Léon's World",
     parents: 'For parents', friends: 'Play with friends', lblClass: 'Class code', lblNick: 'Your nickname', lblKey: 'Your player key',
@@ -323,7 +322,7 @@ const WORDS = {
   },
   fr: {
     world: 'Le Monde de Léon', worldAria: 'Le Monde de Léon : une planète pleine d\'endroits pour jouer', titleSize: 62,
-    line: 'Station d\'Hiver', lineAria: 'Jouer à la Station d\'Hiver de Léon', summer: 'Station d\'Été',
+    line: 'Station d\'Hiver', lineAria: 'Jouer à la Station d\'Hiver de Léon', summer: 'Station d\'Été', summerAria: 'Jouer à la Station d\'Été de Léon',
     jokes: 'Machine à Blagues', jokesAria: 'Ouvrir la Machine à Blagues', magic: 'Spectacle de Magie', magicAria: 'Ouvrir le Spectacle de Magie',
     challenge: 'Défi de la Semaine', ideas: 'Boîte à Idées', soon: 'BIENTÔT', tap: 'Touche un endroit pour y aller', back: 'Retour au Monde de Léon',
     parents: 'Pour les parents', friends: 'Jouer avec les copains', lblClass: 'Code de la classe', lblNick: 'Ton surnom', lblKey: 'Ta clé de joueur',
@@ -416,12 +415,16 @@ for (const b of document.querySelectorAll('#lang button')) b.onclick = () => { l
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitSigns);
 
 // ----- going from place to place -----
-const rooms = { jokes: $('jokes'), magic: $('magic'), resort: $('line'), me: $('me'), parents: $('parents') };
+const rooms = { jokes: $('jokes'), magic: $('magic'), resort: $('line'), summer: $('line'), me: $('me'), parents: $('parents') };
 function show() {
   const name = location.hash.slice(1), room = rooms[name];
   $('world').hidden = !!room;
   for (const k in rooms) rooms[k].hidden = rooms[k] !== room;
-  if (name === 'resort') { const g = $('game'); if (!g.getAttribute('src')) g.src = 'leons-resort.html'; g.focus() }
+  if (name === 'resort' || name === 'summer') {   // one game file holds both resorts; #summer on the end opens the summer one
+    const g = $('game'), want = 'leons-resort.html' + (name === 'summer' ? '#summer' : '');
+    if (g.getAttribute('src') !== want) g.src = want;
+    g.title = name === 'summer' ? T.summer : T.line; g.focus();
+  }
   if (name === 'magic') magicStart();
   if (name === 'me') meOpen(); else sync();
   fitSigns();

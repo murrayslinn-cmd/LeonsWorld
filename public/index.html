@@ -412,7 +412,7 @@ function speak() {   // put every word on the page into the chosen language
   fitSigns(); jokeStart(); magicDraw(); $('parentstext').innerHTML = T.parentsHtml; meDraw(); boardDraw();
   if (!$('secret').hidden) $('secret').innerHTML = T.secret(add, answer, 3);
 }
-for (const b of document.querySelectorAll('#lang button')) b.onclick = () => { lang = b.dataset.lang; put('lang', lang); sound.pop(); speak() };
+for (const b of document.querySelectorAll('#lang button')) b.onclick = () => { lang = b.dataset.lang; put('lang', lang); sound.pop(); speak(); $('game').removeAttribute('src') };   // the game reads the language when it loads, so it loads again next time
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitSigns);
 
 // ----- going from place to place -----

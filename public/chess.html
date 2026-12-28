@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Léon's Chess</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;900&display=swap">
+<style>
+/* The Library's games table: warm wood, a cookie-coloured board, navy and white pieces. */
+:root{color-scheme:light;--ink:#12275a;--orange:#ff7a1a;--sun:#ffd21f;--wood:#6b3f1d;--light:#ffe9c2;--dark:#c98a4a}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;background:var(--wood);color:#fff;font:700 17px/1.35 Nunito,system-ui,sans-serif;overscroll-behavior:none}
+body{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;display:grid;grid-template-rows:auto auto 1fr auto;gap:8px;padding:10px 8px max(10px,2vh);justify-items:center;
+  background:repeating-linear-gradient(90deg,#6b3f1d 0 90px,#63391a 90px 180px)}
+h1,.big{font-family:"Lilita One",Impact,sans-serif;font-weight:400;line-height:1.05;margin:0}
+button{font:inherit;color:inherit;border:0;cursor:pointer}
+button:focus-visible{outline:4px solid var(--sun);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#top{width:min(100%,640px);display:flex;gap:8px;align-items:center}
+#top h1{flex:1;font-size:26px;text-align:center;color:var(--sun);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.alt{background:#fff;border-radius:14px;min-height:46px;padding:6px 14px;color:var(--ink);font-weight:900;box-shadow:0 3px 0 #0004;white-space:nowrap}
+.alt:disabled{opacity:.45;cursor:default}
+#say{width:min(100%,640px);min-height:46px;background:var(--ink);border-radius:14px;padding:8px 14px;text-align:center;display:grid;place-items:center;font-weight:900}
+#say.loud{background:var(--orange);color:#2a1000}
+#wrap{align-self:center;position:relative;width:min(100vw - 16px,100dvh - 236px,640px);aspect-ratio:1}
+#board{position:absolute;inset:0;display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);border-radius:12px;overflow:hidden;box-shadow:0 0 0 5px #3f2812,0 10px 0 5px #0003}
+#board button{position:relative;padding:0;background:var(--light);display:grid;place-items:center}
+#board button.d{background:var(--dark)}
+#board button.last{background:#f4dd6a}#board button.d.last{background:#d9b443}
+#board button.sel{background:#9be04a}
+#board button.chk{background:radial-gradient(circle,#ff5a4a 30%,#ff5a4a00 75%),var(--light)}
+#board button.d.chk{background:radial-gradient(circle,#ff5a4a 30%,#ff5a4a00 75%),var(--dark)}
+#board button.hint{box-shadow:inset 0 0 0 5px #1769e0}
+#board button.can::after{content:"";position:absolute;width:30%;height:30%;border-radius:50%;background:#12275a66}
+#board button.can.take::after{width:86%;height:86%;background:none;border:5px solid #c2182bcc}
+#board svg{width:88%;height:88%;pointer-events:none;display:block}
+#board i{position:absolute;font:900 11px Nunito,sans-serif;font-style:normal;color:#3f2812;opacity:.75;pointer-events:none}
+#board i.f{right:3px;bottom:1px}#board i.r{left:3px;top:1px}
+#bar{width:min(100%,640px);display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.panel{position:fixed;inset:0;display:grid;place-items:center;padding:16px;overflow-y:auto;background:#2a1608cc;z-index:3}
+.card{background:var(--orange);color:#2a1000;border-radius:28px;padding:20px 20px 22px;width:min(440px,100%);text-align:center;box-shadow:0 8px 0 #b94a00;display:grid;gap:10px}
+.card h1{font-size:clamp(38px,11vw,52px);color:#fff;text-shadow:0 4px 0 #a23f00}
+.card p{margin:0}
+.go{font:400 25px "Lilita One",Impact,sans-serif;background:var(--ink);color:#fff;border-radius:18px;padding:10px 24px;box-shadow:0 5px 0 #060f2b;min-height:56px}
+.go:active{transform:translateY(4px);box-shadow:0 1px 0 #060f2b}
+.small{font-size:15px}
+.pill{justify-self:center;background:#2a1000;color:#ffd9b8;border-radius:14px;padding:8px 14px}
+#promo{position:absolute;inset:0;display:grid;place-items:center;background:#2a160899;border-radius:12px;z-index:2}
+#promo div{background:#fff;color:var(--ink);border-radius:18px;padding:12px;display:grid;gap:8px;text-align:center}
+#promo span{display:flex;gap:8px}
+#promo button{width:min(17vw,84px);aspect-ratio:1;border-radius:14px;background:var(--dark);padding:4px}
+#promo svg{width:100%;height:100%}
+#endbig{font:400 44px "Lilita One",Impact,sans-serif;color:#fff;text-shadow:0 4px 0 #a23f00;line-height:1.05}
+</style>
+</head><body>
+<div id="top"><button class="alt" id="home"></button><h1 id="ttl"></h1><button class="alt" id="toMenu"></button></div>
+<div id="say" aria-live="polite"></div>
+<div id="wrap"><div id="board"></div><div id="promo" hidden><div><b id="pSay"></b><span id="pRow"></span></div></div></div>
+<div id="bar"><button class="alt" id="undo"></button><button class="alt" id="hint"></button><button class="alt" id="fresh"></button></div>
+
+<div class="panel" id="menu"><div class="card">
+  <h1 id="mTitle"></h1>
+  <p id="mText"></p>
+  <p class="pill small" id="mBest"></p>
+  <button class="go" data-level="1"></button>
+  <button class="go" data-level="2"></button>
+  <button class="go" data-level="3"></button>
+  <button class="alt" id="colour"></button>
+  <button class="go" data-level="0" style="background:#7a4a1c;box-shadow:0 5px 0 #3f2408"></button>
+  <button class="alt" id="home2"></button>
+</div></div>
+<div class="panel" id="end" hidden><div class="card">
+  <div id="endbig"></div>
+  <p id="eText"></p>
+  <button class="go" id="again"></button>
+  <button class="alt" id="look"></button>
+  <button class="alt" id="toMenu2"></button>
+</div></div>
+
+<script>
+{
+/* ===== LÉON'S CHESS RULES: change these to change how Robo-Yeti plays ===== */
+const RULES = {
+  easyWild: 0.4,       // on Easy, Robo-Yeti plays a silly random move this often. 0.4 = 4 moves in 10
+  mediumWild: 0.12,    // on Medium he sometimes picks his second-best move
+  hardThinkMs: 900,    // on Hard he thinks this long each move, in thousandths of a second. Longer = stronger
+  hints: 3             // how many hints you get in one game
+};
+/* ========================================================================== */
+
+/*ENGINE-START*/
+// The chess brain. It knows every rule: castling, en passant, promotion, check, checkmate and draws.
+// The board is 16 squares wide with only the left 8 used, so one step off the edge is easy to spot.
+const P = 1, N = 2, B = 3, R = 4, Q = 5, K = 6;
+const VAL = [0, 100, 320, 330, 500, 900, 0];
+const KN = [-33, -31, -18, -14, 14, 18, 31, 33], KG = [-17, -16, -15, -1, 1, 15, 16, 17], DIAG = [-17, -15, 15, 17], ORTH = [-16, -1, 1, 16];
+const MASK = new Int8Array(128).fill(15); MASK[0] = 13; MASK[7] = 14; MASK[4] = 12; MASK[112] = 7; MASK[119] = 11; MASK[116] = 3;
+const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+const PST = [null,
+ [0,0,0,0,0,0,0,0, 50,50,50,50,50,50,50,50, 10,10,20,30,30,20,10,10, 5,5,10,25,25,10,5,5, 0,0,0,20,20,0,0,0, 5,-5,-10,0,0,-10,-5,5, 5,10,10,-20,-20,10,10,5, 0,0,0,0,0,0,0,0],
+ [-50,-40,-30,-30,-30,-30,-40,-50, -40,-20,0,0,0,0,-20,-40, -30,0,10,15,15,10,0,-30, -30,5,15,20,20,15,5,-30, -30,0,15,20,20,15,0,-30, -30,5,10,15,15,10,5,-30, -40,-20,0,5,5,0,-20,-40, -50,-40,-30,-30,-30,-30,-40,-50],
+ [-20,-10,-10,-10,-10,-10,-10,-20, -10,0,0,0,0,0,0,-10, -10,0,5,10,10,5,0,-10, -10,5,5,10,10,5,5,-10, -10,0,10,10,10,10,0,-10, -10,10,10,10,10,10,10,-10, -10,5,0,0,0,0,5,-10, -20,-10,-10,-10,-10,-10,-10,-20],
+ [0,0,0,0,0,0,0,0, 5,10,10,10,10,10,10,5, -5,0,0,0,0,0,0,-5, -5,0,0,0,0,0,0,-5, -5,0,0,0,0,0,0,-5, -5,0,0,0,0,0,0,-5, -5,0,0,0,0,0,0,-5, 0,0,0,5,5,0,0,0],
+ [-20,-10,-10,-5,-5,-10,-10,-20, -10,0,0,0,0,0,0,-10, -10,0,5,5,5,5,0,-10, -5,0,5,5,5,5,0,-5, 0,0,5,5,5,5,0,-5, -10,5,5,5,5,5,0,-10, -10,0,5,0,0,0,0,-10, -20,-10,-10,-5,-5,-10,-10,-20],
+ [-30,-40,-40,-50,-50,-40,-40,-30, -30,-40,-40,-50,-50,-40,-40,-30, -30,-40,-40,-50,-50,-40,-40,-30, -30,-40,-40,-50,-50,-40,-40,-30, -20,-30,-30,-40,-40,-30,-30,-20, -10,-20,-20,-20,-20,-20,-20,-10, 20,20,0,0,0,0,20,20, 20,30,10,0,0,10,30,20]];
+const KEND = [-50,-40,-30,-20,-20,-30,-40,-50, -30,-20,-10,0,0,-10,-20,-30, -30,-10,20,30,30,20,-10,-30, -30,-10,30,40,40,30,-10,-30, -30,-10,30,40,40,30,-10,-30, -30,-10,20,30,30,20,-10,-30, -30,-30,0,0,0,0,-30,-30, -50,-30,-30,-30,-30,-30,-30,-50];
+
+function fromFen(fen) {
+  const G = { b: new Int8Array(128), side: 1, castle: 0, ep: -1, half: 0, king: [0, 0, 0], undo: [] }, part = fen.split(' ');
+  let r = 7, f = 0;
+  for (const c of part[0]) {
+    if (c === '/') { r--; f = 0 } else if (c >= '1' && c <= '8') f += +c;
+    else { const t = 'pnbrqk'.indexOf(c.toLowerCase()) + 1, s = c === c.toLowerCase() ? -1 : 1; G.b[r * 16 + f] = t * s; if (t === K) G.king[s + 1] = r * 16 + f; f++ }
+  }
+  G.side = part[1] === 'b' ? -1 : 1;
+  for (const c of part[2] || '') G.castle |= { K: 1, Q: 2, k: 4, q: 8 }[c] || 0;
+  if (part[3] && part[3] !== '-') G.ep = (part[3].charCodeAt(1) - 49) * 16 + part[3].charCodeAt(0) - 97;
+  G.half = +part[4] || 0;
+  return G;
+}
+function attacked(G, sq, by) {   // is this square attacked by that side?
+  const b = G.b; let t;
+  t = sq - 15 * by; if (!(t & 0x88) && b[t] === by * P) return true;
+  t = sq - 17 * by; if (!(t & 0x88) && b[t] === by * P) return true;
+  for (let i = 0; i < 8; i++) {
+    t = sq + KN[i]; if (!(t & 0x88) && b[t] === by * N) return true;
+    t = sq + KG[i]; if (!(t & 0x88) && b[t] === by * K) return true;
+  }
+  for (let i = 0; i < 4; i++) {
+    for (t = sq + DIAG[i]; !(t & 0x88); t += DIAG[i]) { const p = b[t]; if (p) { if (p === by * B || p === by * Q) return true; break } }
+    for (t = sq + ORTH[i]; !(t & 0x88); t += ORTH[i]) { const p = b[t]; if (p) { if (p === by * R || p === by * Q) return true; break } }
+  }
+  return false;
+}
+const inCheck = G => attacked(G, G.king[G.side + 1], -G.side);
+function gen(G, capsOnly) {   // every move the pieces could make, before checking the king is safe
+  const b = G.b, s = G.side, out = [];
+  const add = (from, to, piece, cap, promo, flag) => out.push({ from, to, piece, cap, promo, flag });
+  for (let sq = 0; sq < 120; sq++) {
+    if (sq & 0x88) { sq += 7; continue }
+    const p = b[sq]; if (p * s <= 0) continue;
+    const t = p * s;
+    if (t === P) {
+      const last = s === 1 ? 7 : 0, home = s === 1 ? 1 : 6, f = sq + 16 * s;
+      const pawn = (to, cap) => { if ((to >> 4) === last) { add(sq, to, p, cap, Q * s, 0); if (!capsOnly) { add(sq, to, p, cap, R * s, 0); add(sq, to, p, cap, B * s, 0); add(sq, to, p, cap, N * s, 0) } } else add(sq, to, p, cap, 0, 0) };
+      if (!(f & 0x88) && !b[f]) {
+        if (!capsOnly || (f >> 4) === last) pawn(f, 0);
+        if (!capsOnly && (sq >> 4) === home && !b[f + 16 * s]) add(sq, f + 16 * s, p, 0, 0, 2);
+      }
+      for (const d of [15, 17]) {
+        const to = sq + d * s; if (to & 0x88) continue;
+        if (b[to] * s < 0) pawn(to, b[to]); else if (to === G.ep) add(sq, to, p, -s * P, 0, 1);
+      }
+    } else if (t === N || t === K) {
+      const D = t === N ? KN : KG;
+      for (let i = 0; i < 8; i++) { const to = sq + D[i]; if (to & 0x88) continue; const c = b[to]; if (c * s > 0 || (capsOnly && !c)) continue; add(sq, to, p, c, 0, 0) }
+      if (t === K && !capsOnly) {
+        const kq = s === 1 ? 0 : 2, e = s === 1 ? 4 : 116;
+        if (sq === e && (G.castle >> kq & 1) && !b[e + 1] && !b[e + 2] && b[e + 3] === s * R && !attacked(G, e, -s) && !attacked(G, e + 1, -s) && !attacked(G, e + 2, -s)) add(sq, e + 2, p, 0, 0, 4);
+        if (sq === e && (G.castle >> kq + 1 & 1) && !b[e - 1] && !b[e - 2] && !b[e - 3] && b[e - 4] === s * R && !attacked(G, e, -s) && !attacked(G, e - 1, -s) && !attacked(G, e - 2, -s)) add(sq, e - 2, p, 0, 0, 8);
+      }
+    } else {
+      const from = t === R ? 4 : 0, to8 = t === B ? 4 : 8;
+      for (let i = from; i < to8; i++) {
+        const d = i < 4 ? DIAG[i] : ORTH[i - 4];
+        for (let to = sq + d; !(to & 0x88); to += d) { const c = b[to]; if (c * s > 0) break; if (!capsOnly || c) add(sq, to, p, c, 0, 0); if (c) break }
+      }
+    }
+  }
+  return out;
+}
+function make(G, m) {
+  const b = G.b, s = G.side;
+  G.undo.push(G.castle, G.ep, G.half);
+  b[m.from] = 0; b[m.to] = m.promo || m.piece;
+  if (m.flag === 1) b[m.to - 16 * s] = 0;
+  else if (m.flag === 4) { b[m.to + 1] = 0; b[m.to - 1] = s * R }
+  else if (m.flag === 8) { b[m.to - 2] = 0; b[m.to + 1] = s * R }
+  if (m.piece === s * K) G.king[s + 1] = m.to;
+  G.castle &= MASK[m.from] & MASK[m.to];
+  G.ep = m.flag === 2 ? m.from + 16 * s : -1;
+  G.half = (m.piece === s * P || m.cap) ? 0 : G.half + 1;
+  G.side = -s;
+}
+function unmake(G, m) {
+  const b = G.b, s = -G.side;
+  G.side = s; G.half = G.undo.pop(); G.ep = G.undo.pop(); G.castle = G.undo.pop();
+  b[m.from] = m.piece;
+  if (m.flag === 1) { b[m.to] = 0; b[m.to - 16 * s] = m.cap } else b[m.to] = m.cap;
+  if (m.flag === 4) { b[m.to - 1] = 0; b[m.to + 1] = s * R }
+  else if (m.flag === 8) { b[m.to + 1] = 0; b[m.to - 2] = s * R }
+  if (m.piece === s * K) G.king[s + 1] = m.from;
+}
+function legal(G) {   // only the moves that leave your own king safe
+  const s = G.side;
+  return gen(G, false).filter(m => { make(G, m); const ok = !attacked(G, G.king[s + 1], -s); unmake(G, m); return ok });
+}
+function perft(G, d) { if (!d) return 1; let n = 0; const s = G.side; for (const m of gen(G, false)) { make(G, m); if (!attacked(G, G.king[s + 1], -s)) n += perft(G, d - 1); unmake(G, m) } return n }
+function keyOf(G) { let k = ''; for (let r = 0; r < 8; r++) for (let f = 0; f < 8; f++) k += String.fromCharCode(77 + G.b[r * 16 + f]); return k + G.side + G.castle + ',' + G.ep }
+function tooFew(G) {   // not enough pieces left for anybody to checkmate
+  let minor = 0;
+  for (let sq = 0; sq < 120; sq++) { if (sq & 0x88) { sq += 7; continue } const t = Math.abs(G.b[sq]); if (t === P || t === R || t === Q) return false; if (t === N || t === B) minor++ }
+  return minor <= 1;
+}
+function evaluate(G) {   // how good is this position for the side to move? Counts pieces and where they stand
+  const b = G.b; let mat = [0, 0, 0], pos = 0, big = 0;
+  for (let sq = 0; sq < 120; sq++) {
+    if (sq & 0x88) { sq += 7; continue }
+    const p = b[sq]; if (!p) continue;
+    const s = p > 0 ? 1 : -1, t = p * s, r = sq >> 4, f = sq & 7;
+    mat[s + 1] += VAL[t]; if (t !== P && t !== K) big += VAL[t];
+    if (t !== K) pos += s * PST[t][(s === 1 ? 7 - r : r) * 8 + f];
+  }
+  const end = big <= 2600;
+  for (const s of [1, -1]) { const k = G.king[s + 1], r = k >> 4, f = k & 7; pos += s * (end ? KEND : PST[K])[(s === 1 ? 7 - r : r) * 8 + f] }
+  let score = mat[2] - mat[0] + pos;
+  const lead = mat[2] - mat[0];
+  if (end && Math.abs(lead) >= 400) {   // when far ahead with few pieces left, push the other king to the edge and bring your own king over
+    const w = lead > 0 ? 1 : -1, lk = G.king[-w + 1], wk = G.king[w + 1];
+    const edge = Math.max(Math.abs((lk >> 4) - 3.5), Math.abs((lk & 7) - 3.5)), apart = Math.abs((lk >> 4) - (wk >> 4)) + Math.abs((lk & 7) - (wk & 7));
+    score += w * (edge * 30 + (14 - apart) * 8);
+  }
+  return score * G.side;
+}
+const order = list => { for (const m of list) m.o = m.cap ? 10000 + 10 * VAL[Math.abs(m.cap)] - VAL[Math.abs(m.piece)] : m.promo ? 9000 : 0; return list.sort((a, b) => b.o - a.o) };
+function quiesce(G, alpha, beta, S) {   // keep looking until the swapping of pieces has finished
+  if ((++S.nodes & 1023) === 0 && Date.now() > S.end) S.stop = true;
+  if (S.stop) return 0;
+  const stand = evaluate(G); if (stand >= beta) return beta; if (stand > alpha) alpha = stand;
+  const s = G.side;
+  for (const m of order(gen(G, true))) {
+    make(G, m);
+    if (attacked(G, G.king[s + 1], -s)) { unmake(G, m); continue }
+    const v = -quiesce(G, -beta, -alpha, S); unmake(G, m);
+    if (S.stop) return 0;
+    if (v >= beta) return beta; if (v > alpha) alpha = v;
+  }
+  return alpha;
+}
+function search(G, depth, alpha, beta, ply, S) {   // look some moves ahead and pick the line that is best for both sides
+  if ((++S.nodes & 1023) === 0 && Date.now() > S.end) S.stop = true;
+  if (S.stop) return 0;
+  const chk = inCheck(G);
+  if (depth <= 0) { if (chk && ply < S.maxPly) depth = 1; else return S.quiet ? quiesce(G, alpha, beta, S) : evaluate(G) }
+  if (G.half >= 100) return 0;
+  const s = G.side; let any = false;
+  for (const m of order(gen(G, false))) {
+    make(G, m);
+    if (attacked(G, G.king[s + 1], -s)) { unmake(G, m); continue }
+    any = true;
+    const v = -search(G, depth - 1, -beta, -alpha, ply + 1, S); unmake(G, m);
+    if (S.stop) return 0;
+    if (v > alpha) { alpha = v; if (alpha >= beta) break }
+  }
+  if (!any) return chk ? -100000 + ply : 0;
+  return alpha;
+}
+// Robo-Yeti chooses a move. level 1 = Easy, 2 = Medium, 3 = Hard. seen = how many times each position has already come up.
+function think(G, level, seen, rules, rnd) {
+  rnd = rnd || Math.random; seen = seen || {};
+  const moves = order(legal(G)); if (!moves.length) return null;
+  if (level === 1 && rnd() < rules.easyWild) return moves[Math.floor(rnd() * moves.length)];
+  const S = { nodes: 0, stop: false, end: Date.now() + (level === 3 ? rules.hardThinkMs : 4000), quiet: level > 1, maxPly: 6 };
+  const score = (m, depth, alpha) => {
+    make(G, m);
+    const again = seen[keyOf(G)] || 0;
+    let v = again >= 2 ? 0 : -search(G, depth - 1, -100001, -alpha, 1, S) - (again ? 25 : 0);
+    unmake(G, m); return v;
+  };
+  if (level < 3) {
+    for (const m of moves) m.v = score(m, level, -100001) + (rnd() - .5) * (level === 1 ? 60 : 24);
+    moves.sort((a, b) => b.v - a.v);
+    if (level === 2 && moves.length > 1 && rnd() < rules.mediumWild && moves[0].v - moves[1].v < 150) return moves[1];
+    return moves[0];
+  }
+  let best = moves[0];
+  for (let depth = 1; depth <= 7; depth++) {
+    let alpha = -100001, top = null; S.maxPly = depth + 4;
+    for (const m of moves) { const v = score(m, depth, alpha); if (S.stop) break; m.v = v; if (v > alpha) { alpha = v; top = m } }
+    if (S.stop) { if (top && top !== best && top.v > best.v) best = top; break }
+    best = top || best;
+    moves.sort((a, b) => (b === best) - (a === best) || b.v - a.v);
+    if (Math.abs(alpha) > 90000) break;
+  }
+  return best;
+}
+/*ENGINE-END*/
+
+/* ===== THE WORDS, in English and in French ===== */
+const WORDS = {
+  en: { title: "Léon's Chess", short: 'Chess', text: 'Play against Robo-Yeti, or play a friend on the same tablet. Tap a piece, then tap where it goes.',
+    levels: ['Two players', 'Easy', 'Medium', 'Hard'], white: 'You play white (tap to change)', black: 'You play black (tap to change)',
+    none: 'Beat Robo-Yeti to win a medal!', bestWin: l => 'Hardest Robo-Yeti beaten: ' + l, library: 'Library', menu: 'Menu',
+    you: 'Your turn', think: 'Robo-Yeti is thinking...', turn: ['Black to play', '', 'White to play'], check: 'Check! ',
+    win: 'Checkmate! You win!', lose: 'Checkmate!', loseText: 'Robo-Yeti wins this one. Have another go!', winText: l => 'You beat Robo-Yeti on ' + l + '!',
+    sideWin: ['Black wins!', '', 'White wins!'], mate: 'Checkmate!', draw: 'Draw!',
+    stale: 'Stalemate: the player to move has no move left, so nobody wins.', rep: 'The same position came up three times.', fifty: '50 moves with no capture and no pawn move.', few: 'Not enough pieces left to checkmate.',
+    undo: 'Take back', hint: n => 'Hint (' + n + ')', fresh: 'New game', again: 'Play again', look: 'Look at the board', promo: 'Choose a piece',
+    names: ['', 'pawn', 'knight', 'bishop', 'rook', 'queen', 'king'], col: ['black', '', 'white'], empty: 'empty' },
+  fr: { title: 'Les Échecs de Léon', short: 'Échecs', text: 'Joue contre Robo-Yéti, ou contre un copain sur la même tablette. Touche une pièce, puis la case où elle va.',
+    levels: ['Deux joueurs', 'Facile', 'Moyen', 'Difficile'], white: 'Tu joues les blancs (touche pour changer)', black: 'Tu joues les noirs (touche pour changer)',
+    none: 'Bats Robo-Yéti pour gagner une médaille !', bestWin: l => 'Robo-Yéti le plus fort battu : ' + l, library: 'Bibliothèque', menu: 'Menu',
+    you: 'À toi de jouer', think: 'Robo-Yéti réfléchit...', turn: ['Aux noirs de jouer', '', 'Aux blancs de jouer'], check: 'Échec ! ',
+    win: 'Échec et mat ! Tu as gagné !', lose: 'Échec et mat !', loseText: 'Robo-Yéti gagne cette partie. Retente ta chance !', winText: l => 'Tu as battu Robo-Yéti en niveau ' + l + ' !',
+    sideWin: ['Les noirs gagnent !', '', 'Les blancs gagnent !'], mate: 'Échec et mat !', draw: 'Match nul !',
+    stale: 'Pat : le joueur qui doit jouer n\'a plus aucun coup, donc personne ne gagne.', rep: 'La même position est revenue trois fois.', fifty: '50 coups sans prise ni coup de pion.', few: 'Il ne reste pas assez de pièces pour faire mat.',
+    undo: 'Reprendre', hint: n => 'Indice (' + n + ')', fresh: 'Nouvelle partie', again: 'Rejouer', look: 'Regarder l\'échiquier', promo: 'Choisis une pièce',
+    names: ['', 'pion', 'cavalier', 'fou', 'tour', 'dame', 'roi'], col: ['noir', '', 'blanc'], empty: 'vide' }
+};
+/* =============================================== */
+
+const $ = i => document.getElementById(i);
+const get = k => { try { return localStorage.getItem(k) } catch {} }, put = (k, v) => { try { localStorage.setItem(k, v) } catch {} };
+const lang = get('leons-world-lang') || ((navigator.language || 'en').toLowerCase().startsWith('fr') ? 'fr' : 'en'), T = WORDS[lang] || WORDS.en;
+document.documentElement.lang = lang; document.title = T.title;
+const BEST = 'leons-line-best-chess';   // the hardest Robo-Yeti you have beaten: 1, 2 or 3. The class scoreboard reads it
+
+// ----- the pieces, drawn by hand so they look the same on every tablet -----
+const SHAPE = [null,
+  '<circle cx="50" cy="30" r="14"/><path d="M50 42c-10 0-16 8-13 18c2 7-8 14-13 22h52c-5-8-15-15-13-22c3-10-3-18-13-18z"/>',
+  '<path d="M26 82c0-22 4-32 16-42l-9 3c-4 7-11 9-15 4c-3-5 3-13 12-24c5-7 11-10 17-10l1-9l9 9c17 6 24 28 22 69z"/><circle cx="41" cy="27" r="3.5" class="e"/>',
+  '<circle cx="50" cy="11" r="6"/><path d="M50 16c-5 7-19 18-19 32c0 8 5 13 10 16l-8 18h34l-8-18c5-3 10-8 10-16c0-14-14-25-19-32z"/><path d="M57 30l-11 13" class="l"/>',
+  '<path d="M26 16h11v9h8v-9h10v9h8v-9h11v20l-9 7v24l9 15H26l9-15V43l-9-7z"/>',
+  '<path d="M24 82l-9-46l17 21l6-30l12 27l12-27l6 30l17-21l-9 46z"/><circle cx="15" cy="33" r="6"/><circle cx="38" cy="23" r="6"/><circle cx="62" cy="23" r="6"/><circle cx="85" cy="33" r="6"/>',
+  '<path d="M45 6h10v8h8v10h-8v12h-10V24h-8V14h8z"/><path d="M28 82c-10-15-13-34 3-38c7-2 14 1 19 8c5-7 12-10 19-8c16 4 13 23 3 38z"/>'];
+function art(p) {
+  const w = p > 0, fill = w ? '#ffffff' : '#12275a', line = w ? '#12275a' : '#eef6ff';
+  return '<svg viewBox="0 0 100 100" aria-hidden="true"><g fill="' + fill + '" stroke="' + line + '" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">' +
+    '<style>.e{fill:' + line + ';stroke:none}.l{fill:none}</style>' + SHAPE[Math.abs(p)] + '<path d="M18 84h64v9H18z"/></g></svg>';
+}
+
+// ----- little sounds -----
+let ac;
+function wake() { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume() } catch {} }
+function tone(type, f1, f2, d, vol = .16, wait = 0) {
+  if (!ac) return;
+  try { const t = ac.currentTime + wait, o = ac.createOscillator(), a = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(f2, t + d);
+    a.gain.setValueAtTime(vol, t); a.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(a).connect(ac.destination); o.start(t); o.stop(t + d) } catch {}
+}
+const sfx = { move: () => tone('triangle', 300, 180, .09), take: () => { tone('square', 240, 120, .12, .1); tone('triangle', 500, 260, .1, .12, .03) }, check: () => tone('square', 700, 900, .18, .1),
+  win: () => [523, 659, 784, 1047].forEach((f, i) => tone('triangle', f, f * 1.01, .25, .16, i * .12)), lose: () => tone('triangle', 330, 140, .6, .18), tap: () => tone('triangle', 600, 700, .05, .08) };
+addEventListener('pointerdown', wake, true); addEventListener('keydown', wake, true);
+
+// ----- one game -----
+let G = fromFen(START), level = 1, human = 1, sel = -1, targets = [], played = [], seen = {}, over = null, busy = false, hints = RULES.hints, hintMove = null, wantWhite = true, waitPromo = null;
+const name = sq => 'abcdefgh'[sq & 7] + ((sq >> 4) + 1);
+const flipped = () => level > 0 && human === -1;
+function draw() {
+  const el = $('board'), last = played[played.length - 1], chk = !over || over.mate ? inCheck(G) : false; let h = '';
+  for (let i = 0; i < 64; i++) {
+    const r = flipped() ? i >> 3 : 7 - (i >> 3), f = flipped() ? 7 - (i & 7) : i & 7, sq = r * 16 + f, p = G.b[sq], t = targets.find(m => m.to === sq);
+    const cls = [(r + f) % 2 ? '' : 'd', last && (last.from === sq || last.to === sq) ? 'last' : '', sq === sel ? 'sel' : '', t ? 'can' + (t.cap ? ' take' : '') : '',
+      chk && p === G.side * K ? 'chk' : '', hintMove && (hintMove.from === sq || hintMove.to === sq) ? 'hint' : ''].join(' ');
+    h += '<button data-sq="' + sq + '" class="' + cls + '" aria-label="' + name(sq) + ' ' + (p ? T.col[Math.sign(p) + 1] + ' ' + T.names[Math.abs(p)] : T.empty) + '">' + (p ? art(p) : '') +
+      ((i & 7) === 0 ? '<i class="r">' + (r + 1) + '</i>' : '') + (i >> 3 === 7 ? '<i class="f">' + 'abcdefgh'[f] + '</i>' : '') + '</button>';
+  }
+  el.innerHTML = h;
+  const mine = level === 0 || G.side === human;
+  $('say').textContent = over ? over.title : (inCheck(G) ? T.check : '') + (busy ? T.think : level ? T.you : T.turn[G.side + 1]);
+  $('say').classList.toggle('loud', !!over || (inCheck(G) && mine));
+  $('undo').disabled = busy || !played.length || (level > 0 && played.length < (human === 1 ? 1 : 2));
+  $('hint').textContent = T.hint(hints); $('hint').disabled = busy || !!over || hints < 1 || !mine; $('hint').hidden = level === 0;
+}
+function fresh() {
+  G = fromFen(START); sel = -1; targets = []; played = []; seen = {}; over = null; busy = false; hints = RULES.hints; hintMove = null; waitPromo = null;
+  seen[keyOf(G)] = 1; $('promo').hidden = true; $('end').hidden = true; draw();
+  if (level > 0 && G.side !== human) robot();
+}
+function result() {   // is the game finished?
+  if (!legal(G).length) return inCheck(G) ? { mate: true, winner: -G.side } : { text: T.stale };
+  if (tooFew(G)) return { text: T.few };
+  if (seen[keyOf(G)] >= 3) return { text: T.rep };
+  if (G.half >= 100) return { text: T.fifty };
+  return null;
+}
+function play(m) {
+  make(G, m); played.push(m); const k = keyOf(G); seen[k] = (seen[k] || 0) + 1;
+  sel = -1; targets = []; hintMove = null;
+  const r = result();
+  if (r) {
+    over = r;
+    if (r.mate) {
+      if (level === 0) { r.title = T.mate; r.big = T.sideWin[r.winner + 1]; r.text = ''; sfx.win() }
+      else if (r.winner === human) { r.title = T.win; r.big = T.win; r.text = T.winText(T.levels[level]); sfx.win(); if (level > (+get(BEST) || 0)) put(BEST, level) }
+      else { r.title = T.lose; r.big = T.lose; r.text = T.loseText; sfx.lose() }
+    } else { r.title = T.draw + ' ' + r.text; r.big = T.draw; sfx.check() }
+    draw(); setTimeout(() => { if (over === r) { $('endbig').textContent = r.big; $('eText').textContent = r.text; $('end').hidden = false; $('again').focus() } }, 900);
+    return;
+  }
+  inCheck(G) ? sfx.check() : m.cap ? sfx.take() : sfx.move();
+  draw();
+  if (level > 0 && G.side !== human) robot();
+}
+function robot() {
+  busy = true; draw();
+  setTimeout(() => { const g = G, m = think(G, level, seen, RULES); if (g !== G || over) return; busy = false; if (m) play(m); else draw() }, 350);
+}
+$('board').onclick = e => {
+  const btn = e.target.closest('button'); if (!btn || over || busy || waitPromo) return;
+  if (level > 0 && G.side !== human) return;
+  const sq = +btn.dataset.sq, hit = targets.filter(m => m.to === sq);
+  if (hit.length > 1) { waitPromo = hit; $('pRow').innerHTML = hit.map((m, i) => '<button data-i="' + i + '" aria-label="' + T.names[Math.abs(m.promo)] + '">' + art(m.promo) + '</button>').join(''); $('promo').hidden = false; $('pRow').firstChild.focus(); return }
+  if (hit.length) return play(hit[0]);
+  if (G.b[sq] * G.side > 0 && sq !== sel) { sel = sq; targets = legal(G).filter(m => m.from === sq); sfx.tap() } else { sel = -1; targets = [] }
+  draw(); const again = $('board').querySelector('[data-sq="' + sq + '"]'); if (again && e.detail === 0) again.focus();
+};
+$('pRow').onclick = e => { const b = e.target.closest('button'); if (!b || !waitPromo) return; const m = waitPromo[+b.dataset.i]; waitPromo = null; $('promo').hidden = true; play(m) };
+$('undo').onclick = () => {
+  if (busy || !played.length) return;
+  const back = () => { const m = played.pop(); const k = keyOf(G); seen[k]--; unmake(G, m) };
+  back(); if (level > 0 && G.side !== human && played.length) back();
+  over = null; sel = -1; targets = []; hintMove = null; $('end').hidden = true; draw();
+  if (level > 0 && G.side !== human) robot();
+};
+$('hint').onclick = () => {
+  if (busy || over || hints < 1) return;
+  hints--; hintMove = think(G, 3, seen, { hardThinkMs: 500 }); sel = -1; targets = []; sfx.tap(); draw();
+};
+$('fresh').onclick = fresh;
+
+// ----- the menu -----
+function menu() {
+  $('ttl').textContent = T.short; $('mTitle').textContent = T.title; $('mText').textContent = T.text;
+  const best = +get(BEST) || 0; $('mBest').textContent = best ? T.bestWin(T.levels[Math.min(best, 3)]) : T.none;
+  for (const b of document.querySelectorAll('[data-level]')) b.textContent = T.levels[+b.dataset.level];
+  $('colour').textContent = wantWhite ? T.white : T.black;
+  $('home').textContent = $('home2').textContent = T.library; $('toMenu').textContent = $('toMenu2').textContent = T.menu;
+  $('undo').textContent = T.undo; $('fresh').textContent = T.fresh; $('again').textContent = T.again; $('look').textContent = T.look; $('pSay').textContent = T.promo;
+  $('end').hidden = true; $('menu').hidden = false;
+}
+for (const b of document.querySelectorAll('[data-level]')) b.onclick = () => { level = +b.dataset.level; human = level && !wantWhite ? -1 : 1; $('menu').hidden = true; fresh() };
+$('colour').onclick = () => { wantWhite = !wantWhite; $('colour').textContent = wantWhite ? T.white : T.black };
+$('toMenu').onclick = $('toMenu2').onclick = () => { over = over || { title: '' }; busy = false; G = fromFen(START); menu() };
+$('again').onclick = fresh; $('look').onclick = () => { $('end').hidden = true };
+const goHome = () => { if (parent !== window) parent.postMessage('leons-world-library', '*'); else location.href = './#library' };
+$('home').onclick = $('home2').onclick = goHome;
+if (location.hash === '#test') window.__chess = { state: () => ({ G, level, human, over, busy, played: played.length }), legal: () => legal(G), name, think: l => think(G, l, seen, RULES) };
+menu(); draw();
+}
+</script>
+</body></html>

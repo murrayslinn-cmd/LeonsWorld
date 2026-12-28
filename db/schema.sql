@@ -3,7 +3,11 @@ CREATE TABLE IF NOT EXISTS classes (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   code TEXT NOT NULL UNIQUE,          -- the door code a group shares, like MARMOTTE73
   name TEXT NOT NULL DEFAULT '',
-  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  parent_hash TEXT NOT NULL DEFAULT '',   -- the class parent's password, scrambled. Empty until a parent chooses one
+  parent_salt TEXT NOT NULL DEFAULT '',
+  parent_fails INTEGER NOT NULL DEFAULT 0,
+  parent_fail_at INTEGER NOT NULL DEFAULT 0
 );
 CREATE TABLE IF NOT EXISTS players (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -29,3 +33,14 @@ CREATE TABLE IF NOT EXISTS scores (
   PRIMARY KEY (player_id, game)
 );
 CREATE INDEX IF NOT EXISTS devices_player ON devices(player_id);
+CREATE TABLE IF NOT EXISTS stories (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  class_id INTEGER NOT NULL REFERENCES classes(id),
+  player_id INTEGER NOT NULL REFERENCES players(id),
+  lang TEXT NOT NULL DEFAULT 'en',
+  title TEXT NOT NULL,
+  body TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'waiting',   -- 'waiting' until the class parent approves it, then 'ok'
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS stories_class ON stories(class_id, status);

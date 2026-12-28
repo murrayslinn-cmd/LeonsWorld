@@ -2,11 +2,13 @@
 // Pages and pictures come from ./public. Anything starting with /api/ comes here.
 
 /* ===== RULES ===== */
-const LOWER_IS_BETTER = /^(swim|sled|rescue|rings|mx|golf|bob-|loon-)/;   // these scores are times, so the smallest wins
+const LOWER_IS_BETTER = /^(swim|sled|rescue|rings|mx|golf|bob-|loon-)/;   // these scores are times or golf shots, so the smallest wins
 const NOT_ON_BOARD = /^mypark/;                                   // everyone's own park is different, so no board
 const GAME_NAME = /^[a-z0-9]+(-[a-z0-9]+){0,3}$/;
 const MAX_PLAYERS_PER_CLASS = 60;
 const MAX_KEY_FAILS = 10;
+const STORY = { titleMax: 60, bodyMin: 20, bodyMax: 4000, waitingEach: 3, perClass: 300 };   // stories children write for the Library. A parent reads each one first
+const PARENT = { passwordMin: 8, tries: 8, lockSeconds: 900 };   // 8 wrong parent passwords locks the parents' page for 15 minutes
 const RUDE = ['fuck', 'shit', 'bitch', 'cunt', 'dick', 'cock', 'pussy', 'nigg', 'fag', 'whore', 'slut', 'bastard', 'wank', 'penis', 'vagin', 'sex', 'porn', 'nazi', 'hitler', 'rape', 'kill',
   'merde', 'putain', 'pute', 'salope', 'salaud', 'connard', 'connasse', 'encul', 'nique', 'couille', 'batard', 'bordel', 'zizi', 'viol', 'tuer'];
 const KEY_WORDS = ['yeti', 'cookie', 'croco', 'marmotte', 'flocon', 'luge', 'igloo', 'pingouin', 'turbo', 'banane', 'pizza', 'robot', 'fusee', 'dragon', 'tigre', 'panda',
@@ -50,6 +52,65 @@ async function whoIs(request, db) {
 }
 const card = p => ({ id: p.id, nickname: p.nickname, classCode: p.class_code });
 
+// ----- the parent who runs a class: one password per class, scrambled 100,000 times before it is stored -----
+async function scramble(password, saltHex) {
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveBits']);
+  const salt = new Uint8Array(saltHex.match(/../g).map(h => parseInt(h, 16)));
+  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: 100000 }, key, 256);
+  return [...new Uint8Array(bits)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+async function parentGate(db, body) {   // gives back the class when the parent password is right
+  const cls = await db.prepare('SELECT id, code, parent_hash, parent_salt, parent_fails, parent_fail_at FROM classes WHERE code = ?').bind(tidyCode(body.code)).first();
+  if (!cls) return { stop: fail('no-class', 404) };
+  if (!cls.parent_hash) return { stop: fail('no-parent-yet', 409) };
+  const now = Math.floor(Date.now() / 1000), recent = now - cls.parent_fail_at < PARENT.lockSeconds;
+  if (cls.parent_fails >= PARENT.tries && recent) return { stop: fail('locked', 423) };
+  if (await scramble(String(body.password || ''), cls.parent_salt) !== cls.parent_hash) {
+    await db.prepare('UPDATE classes SET parent_fails = ?, parent_fail_at = ? WHERE id = ?').bind(recent ? cls.parent_fails + 1 : 1, now, cls.id).run();
+    return { stop: fail('wrong-password', 403) };
+  }
+  if (cls.parent_fails) await db.prepare('UPDATE classes SET parent_fails = 0 WHERE id = ?').bind(cls.id).run();
+  return { cls };
+}
+async function parentApi(db, path, body) {
+  if (path === '/api/parent/claim') {   // the first time only: whoever runs the class chooses the password
+    const cls = await db.prepare('SELECT id, parent_hash FROM classes WHERE code = ?').bind(tidyCode(body.code)).first();
+    if (!cls) return fail('no-class', 404);
+    if (cls.parent_hash) return fail('already-set', 409);
+    const password = String(body.password || '');
+    if (password.length < PARENT.passwordMin || password.length > 100) return fail('short-password');
+    const salt = newToken().slice(0, 32);
+    const done = await db.prepare("UPDATE classes SET parent_hash = ?, parent_salt = ?, parent_fails = 0 WHERE id = ? AND parent_hash = ''").bind(await scramble(password, salt), salt, cls.id).run();
+    return done.meta.changes ? json({ ok: true }) : fail('already-set', 409);
+  }
+  const gate = await parentGate(db, body);
+  if (gate.stop) return gate.stop;
+  const cls = gate.cls, id = Number(body.id) || 0;
+  if (path === '/api/parent/list') {
+    const stories = await db.prepare('SELECT s.id, s.title, s.body, s.lang, s.status, s.created_at AS at, p.nickname FROM stories s JOIN players p ON p.id = s.player_id WHERE s.class_id = ? ORDER BY s.id DESC').bind(cls.id).all();
+    const players = await db.prepare('SELECT p.id, p.nickname, p.key_fails, p.created_at AS at, (SELECT count(*) FROM scores s WHERE s.player_id = p.id) AS scores FROM players p WHERE p.class_id = ? ORDER BY p.nick_key').bind(cls.id).all();
+    return json({ classCode: cls.code, waiting: stories.results.filter(s => s.status !== 'ok'), shelf: stories.results.filter(s => s.status === 'ok'),
+      players: players.results.map(p => ({ id: p.id, nickname: p.nickname, scores: p.scores, locked: p.key_fails >= MAX_KEY_FAILS, at: p.at })) });
+  }
+  if (path === '/api/parent/story') {
+    if (body.action === 'approve') await db.prepare("UPDATE stories SET status = 'ok' WHERE id = ? AND class_id = ?").bind(id, cls.id).run();
+    else if (body.action === 'delete') await db.prepare('DELETE FROM stories WHERE id = ? AND class_id = ?').bind(id, cls.id).run();
+    else return fail('bad-action');
+    return json({ ok: true });
+  }
+  if (path === '/api/parent/player') {
+    const p = await db.prepare('SELECT id FROM players WHERE id = ? AND class_id = ?').bind(id, cls.id).first();
+    if (!p) return fail('no-player', 404);
+    if (body.action === 'unlock') await db.prepare('UPDATE players SET key_fails = 0 WHERE id = ?').bind(id).run();
+    else if (body.action === 'remove') await db.batch(['scores', 'devices', 'stories'].map(t => db.prepare(`DELETE FROM ${t} WHERE player_id = ?`).bind(id)).concat(db.prepare('DELETE FROM players WHERE id = ?').bind(id)));
+    else return fail('bad-action');
+    return json({ ok: true });
+  }
+  return fail('not-found', 404);
+}
+const tidyLine = s => String(s || '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim();
+const tidyStory = s => String(s || '').replace(/\r\n?/g, '\n').replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, ' ').replace(/[ \t]+/g, ' ').replace(/ ?\n ?/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+
 async function api(request, env, path) {
   const db = env.DB, method = request.method;
   let body = {};
@@ -85,8 +146,26 @@ async function api(request, env, path) {
     return json({ player: card(p), token: await newDevice(db, p.id) });
   }
 
+  if (path.startsWith('/api/parent/')) return method === 'POST' ? parentApi(db, path, body) : fail('not-found', 404);
+
   const me = await whoIs(request, db);
   if (!me) return fail('who-are-you', 401);
+
+  if (path === '/api/stories' && method === 'GET') {   // the class's stories that a parent has approved, plus your own that are still waiting
+    const rows = await db.prepare("SELECT s.id, s.title, s.body, s.lang, s.status, s.player_id, p.nickname FROM stories s JOIN players p ON p.id = s.player_id WHERE s.class_id = ? AND (s.status = 'ok' OR s.player_id = ?) ORDER BY s.id").bind(me.class_id, me.id).all();
+    return json({ stories: rows.results.map(s => ({ id: s.id, title: s.title, body: s.body, lang: s.lang, author: s.nickname, mine: s.player_id === me.id, waiting: s.status !== 'ok' })) });
+  }
+  if (path === '/api/stories' && method === 'POST') {   // a new story always starts as waiting
+    const title = tidyLine(body.title), text = tidyStory(body.body), lang = body.lang === 'fr' ? 'fr' : 'en';
+    if (title.length < 2 || title.length > STORY.titleMax) return fail('story-title');
+    if (text.length < STORY.bodyMin) return fail('story-short');
+    if (text.length > STORY.bodyMax) return fail('story-long');
+    const n = await db.prepare("SELECT (SELECT count(*) FROM stories WHERE player_id = ? AND status != 'ok') AS mine, (SELECT count(*) FROM stories WHERE class_id = ?) AS everyone").bind(me.id, me.class_id).first();
+    if (n.mine >= STORY.waitingEach) return fail('story-wait', 429);
+    if (n.everyone >= STORY.perClass) return fail('story-full', 429);
+    await db.prepare('INSERT INTO stories (class_id, player_id, lang, title, body) VALUES (?, ?, ?, ?, ?)').bind(me.class_id, me.id, lang, title, text).run();
+    return json({ ok: true });
+  }
 
   if (path === '/api/me') return json({ player: card(me) });
 

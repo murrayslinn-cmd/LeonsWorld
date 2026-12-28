@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Four in a Row</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;900&display=swap">
+<style>
+/* The Library's games table: warm wood, a blue rack, orange and yellow counters. */
+:root{color-scheme:light;--ink:#12275a;--orange:#ff7a1a;--sun:#ffd21f;--wood:#6b3f1d;--rack:#1769e0}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;color:#fff;font:700 17px/1.35 Nunito,system-ui,sans-serif;overscroll-behavior:none}
+body{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;display:grid;grid-template-rows:auto auto 1fr auto;gap:8px;padding:10px 8px max(10px,2vh);justify-items:center;
+  background:repeating-linear-gradient(90deg,#6b3f1d 0 90px,#63391a 90px 180px)}
+h1,.big{font-family:"Lilita One",Impact,sans-serif;font-weight:400;line-height:1.05;margin:0}
+button{font:inherit;color:inherit;border:0;cursor:pointer}
+button:focus-visible{outline:4px solid var(--sun);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#top{width:min(100%,640px);display:flex;gap:8px;align-items:center}
+#top h1{flex:1;font-size:26px;text-align:center;color:var(--sun);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.alt{background:#fff;border-radius:14px;min-height:46px;padding:6px 14px;color:var(--ink);font-weight:900;box-shadow:0 3px 0 #0004;white-space:nowrap}
+.alt:disabled{opacity:.45;cursor:default}
+#say{width:min(100%,640px);min-height:46px;background:var(--ink);border-radius:14px;padding:8px 14px;text-align:center;display:flex;gap:10px;align-items:center;justify-content:center;font-weight:900}
+#say i{width:24px;height:24px;border-radius:50%;flex:none;border:3px solid #fff}
+#wrap{align-self:center;width:min(100vw - 16px,(100dvh - 236px)*7/6,640px);aspect-ratio:7/6;background:var(--rack);border-radius:18px;padding:1.6%;box-shadow:0 10px 0 #0b3f96,0 0 0 4px #0b3f96;display:grid;grid-template-columns:repeat(7,1fr);gap:0}
+.col{display:grid;grid-template-rows:repeat(6,1fr);background:none;padding:0;border-radius:12px}
+.col:hover:not(:disabled),.col:focus-visible{background:#ffffff26}
+.col:disabled{cursor:default}
+.col span{margin:7%;border-radius:50%;background:#0b2a66;box-shadow:inset 0 4px 0 #0005;position:relative;overflow:visible}
+.col span.a::after,.col span.b::after{content:"";position:absolute;inset:0;border-radius:50%;background:var(--orange);box-shadow:inset 0 -5px 0 #0003,inset 0 0 0 4px #fff5}
+.col span.b::after{background:var(--sun)}
+.col span.new::after{animation:drop .32s cubic-bezier(.5,0,.8,.5) both}
+.col span.won::after{animation:pulse .5s ease-in-out infinite alternate;box-shadow:inset 0 0 0 5px #fff}
+@keyframes drop{from{transform:translateY(calc(-110% * var(--fall)))}}
+@keyframes pulse{to{transform:scale(.8)}}
+#bar{width:min(100%,640px);display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.panel{position:fixed;inset:0;display:grid;place-items:center;padding:16px;overflow-y:auto;background:#2a1608cc;z-index:3}
+.card{background:var(--orange);color:#2a1000;border-radius:28px;padding:20px 20px 22px;width:min(440px,100%);text-align:center;box-shadow:0 8px 0 #b94a00;display:grid;gap:10px}
+.card h1{font-size:clamp(38px,11vw,52px);color:#fff;text-shadow:0 4px 0 #a23f00}
+.card p{margin:0}
+.go{font:400 25px "Lilita One",Impact,sans-serif;background:var(--ink);color:#fff;border-radius:18px;padding:10px 24px;box-shadow:0 5px 0 #060f2b;min-height:56px}
+.go:active{transform:translateY(4px);box-shadow:0 1px 0 #060f2b}
+.small{font-size:15px}
+.pill{justify-self:center;background:#2a1000;color:#ffd9b8;border-radius:14px;padding:8px 14px}
+#endbig{font:400 44px "Lilita One",Impact,sans-serif;color:#fff;text-shadow:0 4px 0 #a23f00;line-height:1.05}
+</style>
+</head><body>
+<div id="top"><button class="alt" id="home"></button><h1 id="ttl"></h1><button class="alt" id="toMenu"></button></div>
+<div id="say" aria-live="polite"><i id="dot"></i><span id="sayText"></span></div>
+<div id="wrap"></div>
+<div id="bar"><button class="alt" id="undo"></button><button class="alt" id="fresh"></button></div>
+
+<div class="panel" id="menu"><div class="card">
+  <h1 id="mTitle"></h1>
+  <p id="mText"></p>
+  <p class="pill small" id="mBest"></p>
+  <button class="go" data-level="1"></button>
+  <button class="go" data-level="2"></button>
+  <button class="go" data-level="3"></button>
+  <button class="go" data-level="0" style="background:#7a4a1c;box-shadow:0 5px 0 #3f2408"></button>
+  <button class="alt" id="home2"></button>
+</div></div>
+<div class="panel" id="end" hidden><div class="card">
+  <div id="endbig"></div>
+  <p id="eText"></p>
+  <button class="go" id="again"></button>
+  <button class="alt" id="look"></button>
+  <button class="alt" id="toMenu2"></button>
+</div></div>
+
+<script>
+{
+/* ===== FOUR IN A ROW RULES: change these to change how Robo-Yeti plays ===== */
+const RULES = {
+  easyWild: 0.35,     // on Easy, Robo-Yeti drops a counter anywhere this often. 0.35 = about 1 go in 3
+  mediumLook: 4,      // how many goes ahead he looks on Medium
+  hardLook: 9         // and on Hard. Bigger = stronger, but slower on an old tablet
+};
+/* =========================================================================== */
+
+/*ENGINE-START*/
+// The board is 7 columns of 6. b[column][row], row 0 at the bottom. 1 = first player, -1 = second, 0 = empty.
+const W = 7, H = 6, ORDER = [3, 2, 4, 1, 5, 0, 6];
+const newBoard = () => Array.from({ length: W }, () => [0, 0, 0, 0, 0, 0]);
+const height = (b, c) => { let h = 0; while (h < H && b[c][h]) h++; return h };
+function line(b, c, r) {   // the four counters in a row that go through this one, if there are four
+  const p = b[c][r]; if (!p) return null;
+  for (const [dc, dr] of [[1, 0], [0, 1], [1, 1], [1, -1]]) {
+    const cells = [[c, r]];
+    for (const s of [1, -1]) for (let k = 1; k < 4; k++) { const x = c + dc * k * s, y = r + dr * k * s; if (x < 0 || x >= W || y < 0 || y >= H || b[x][y] !== p) break; cells.push([x, y]) }
+    if (cells.length >= 4) return cells;
+  }
+  return null;
+}
+function score(b, me) {   // count the rows of two and three that could still become four
+  let v = 0;
+  for (let r = 0; r < H; r++) if (b[3][r]) v += b[3][r] * 3;
+  for (let c = 0; c < W; c++) for (let r = 0; r < H; r++) for (const [dc, dr] of [[1, 0], [0, 1], [1, 1], [1, -1]]) {
+    const ec = c + dc * 3, er = r + dr * 3; if (ec >= W || er < 0 || er >= H) continue;
+    let a = 0, o = 0; for (let k = 0; k < 4; k++) { const p = b[c + dc * k][r + dr * k]; if (p === 1) a++; else if (p === -1) o++ }
+    if (a && o) continue; const n = a || o, s = a ? 1 : -1; if (n === 2) v += s * 4; else if (n === 3) v += s * 18;
+  }
+  return v * me;
+}
+function look(b, side, depth, alpha, beta, S) {
+  S.nodes++; let any = false;
+  for (const c of ORDER) {
+    const r = height(b, c); if (r >= H) continue; any = true;
+    b[c][r] = side; let v;
+    if (line(b, c, r)) v = 10000 + depth; else if (depth <= 1) v = score(b, side); else v = -look(b, -side, depth - 1, -beta, -alpha, S);
+    b[c][r] = 0;
+    if (v > alpha) { alpha = v; if (alpha >= beta) break }
+  }
+  return any ? alpha : 0;
+}
+// Robo-Yeti chooses a column. level 1 = Easy, 2 = Medium, 3 = Hard.
+function think(b, side, level, rules, rnd) {
+  rnd = rnd || Math.random;
+  const open = ORDER.filter(c => height(b, c) < H); if (!open.length) return -1;
+  for (const s of [side, -side]) for (const c of open) { const r = height(b, c); b[c][r] = s; const w = line(b, c, r); b[c][r] = 0; if (w && (s === side || level > 1 || rnd() < .7)) return c }   // win now, or block a win
+  if (level === 1 && rnd() < rules.easyWild) return open[Math.floor(rnd() * open.length)];
+  const depth = level === 1 ? 2 : level === 2 ? rules.mediumLook : rules.hardLook, S = { nodes: 0 };
+  let best = open[0], top = -1e9;
+  for (const c of open) {
+    const r = height(b, c); b[c][r] = side;
+    const v = (depth <= 1 ? score(b, side) : -look(b, -side, depth - 1, -1e9, 1e9, S)) + (rnd() - .5) * (level === 3 ? 1 : 6);
+    b[c][r] = 0; if (v > top) { top = v; best = c }
+  }
+  return best;
+}
+/*ENGINE-END*/
+
+/* ===== THE WORDS, in English and in French ===== */
+const WORDS = {
+  en: { title: 'Four in a Row', short: 'Four in a Row', text: 'Drop your counters. Get four in a line before Robo-Yeti does: across, up or diagonally.',
+    levels: ['Two players', 'Easy', 'Medium', 'Hard'], none: 'Beat Robo-Yeti to win a medal!', bestWin: l => 'Hardest Robo-Yeti beaten: ' + l, library: 'Library', menu: 'Menu',
+    you: 'Your turn', think: 'Robo-Yeti is thinking...', turn: ['Yellow to play', '', 'Orange to play'], win: 'You win!', lose: 'Robo-Yeti wins!', loseText: 'So close. Have another go!', winText: l => 'You beat Robo-Yeti on ' + l + '!',
+    sideWin: ['Yellow wins!', '', 'Orange wins!'], draw: 'Draw!', drawText: 'The rack is full and nobody got four.', undo: 'Take back', fresh: 'New game', again: 'Play again', look: 'Look at the board', col: n => 'Column ' + n },
+  fr: { title: 'Puissance Quatre', short: 'Puissance Quatre', text: 'Lâche tes jetons. Alignes-en quatre avant Robo-Yéti : en ligne, en colonne ou en diagonale.',
+    levels: ['Deux joueurs', 'Facile', 'Moyen', 'Difficile'], none: 'Bats Robo-Yéti pour gagner une médaille !', bestWin: l => 'Robo-Yéti le plus fort battu : ' + l, library: 'Bibliothèque', menu: 'Menu',
+    you: 'À toi de jouer', think: 'Robo-Yéti réfléchit...', turn: ['Aux jaunes de jouer', '', 'Aux orange de jouer'], win: 'Tu as gagné !', lose: 'Robo-Yéti a gagné !', loseText: 'C\'était serré. Retente ta chance !', winText: l => 'Tu as battu Robo-Yéti en niveau ' + l + ' !',
+    sideWin: ['Les jaunes gagnent !', '', 'Les orange gagnent !'], draw: 'Match nul !', drawText: 'La grille est pleine et personne n\'a aligné quatre jetons.', undo: 'Reprendre', fresh: 'Nouvelle partie', again: 'Rejouer', look: 'Regarder la grille', col: n => 'Colonne ' + n }
+};
+/* =============================================== */
+
+const $ = i => document.getElementById(i);
+const get = k => { try { return localStorage.getItem(k) } catch {} }, put = (k, v) => { try { localStorage.setItem(k, v) } catch {} };
+const lang = get('leons-world-lang') || ((navigator.language || 'en').toLowerCase().startsWith('fr') ? 'fr' : 'en'), T = WORDS[lang] || WORDS.en;
+document.documentElement.lang = lang; document.title = T.title;
+const BEST = 'leons-line-best-four';   // the hardest Robo-Yeti you have beaten: 1, 2 or 3
+
+let ac;
+function wake() { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume() } catch {} }
+function tone(type, f1, f2, d, vol = .16, wait = 0) {
+  if (!ac) return;
+  try { const t = ac.currentTime + wait, o = ac.createOscillator(), a = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(f2, t + d);
+    a.gain.setValueAtTime(vol, t); a.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(a).connect(ac.destination); o.start(t); o.stop(t + d) } catch {}
+}
+const sfx = { drop: () => { tone('triangle', 520, 180, .22, .14); tone('square', 160, 110, .06, .1, .28) }, win: () => [523, 659, 784, 1047].forEach((f, i) => tone('triangle', f, f * 1.01, .25, .16, i * .12)), lose: () => tone('triangle', 330, 140, .6, .18) };
+addEventListener('pointerdown', wake, true); addEventListener('keydown', wake, true);
+
+let b = newBoard(), side = 1, level = 1, human = 1, moves = [], over = null, busy = false, games = 0, won = [], fresh1 = null;
+function draw() {
+  let h = '';
+  for (let c = 0; c < W; c++) {
+    h += '<button class="col" data-c="' + c + '" aria-label="' + T.col(c + 1) + '"' + (over || busy || height(b, c) >= H ? ' disabled' : '') + '>';
+    for (let r = H - 1; r >= 0; r--) h += '<span class="' + (b[c][r] === 1 ? 'a' : b[c][r] === -1 ? 'b' : '') + (fresh1 && fresh1[0] === c && fresh1[1] === r ? ' new' : '') + (won.some(w => w[0] === c && w[1] === r) ? ' won' : '') + '" style="--fall:' + (H - r) + '"></span>';
+    h += '</button>';
+  }
+  $('wrap').innerHTML = h; fresh1 = null;
+  $('sayText').textContent = over ? over.title : busy ? T.think : level ? T.you : T.turn[side + 1];
+  $('dot').style.background = side === 1 ? 'var(--orange)' : 'var(--sun)'; $('dot').hidden = !!over;
+  $('undo').disabled = busy || !moves.length || (level > 0 && moves.length < (human === 1 ? 1 : 2));
+}
+function start() {
+  b = newBoard(); side = 1; moves = []; over = null; busy = false; won = []; $('end').hidden = true;
+  human = level && games % 2 ? -1 : 1; games++;   // take turns to go first
+  draw(); if (level > 0 && side !== human) robot();
+}
+function drop(c) {
+  const r = height(b, c); if (r >= H || over) return;
+  b[c][r] = side; moves.push(c); fresh1 = [c, r]; sfx.drop();
+  const w = line(b, c, r), full = !w && ORDER.every(x => height(b, x) >= H);
+  if (w || full) {
+    const o = over = {}; won = w || [];
+    if (full) { o.title = o.big = T.draw; o.text = T.drawText }
+    else if (level === 0) { o.title = o.big = T.sideWin[side + 1]; o.text = ''; sfx.win() }
+    else if (side === human) { o.title = o.big = T.win; o.text = T.winText(T.levels[level]); sfx.win(); if (level > (+get(BEST) || 0)) put(BEST, level) }
+    else { o.title = o.big = T.lose; o.text = T.loseText; sfx.lose() }
+    draw(); setTimeout(() => { if (over === o) { $('endbig').textContent = o.big; $('eText').textContent = o.text; $('end').hidden = false; $('again').focus() } }, 1300);
+    return;
+  }
+  side = -side; draw();
+  if (level > 0 && side !== human) robot();
+}
+function robot() {
+  busy = true; draw(); const mine = b;
+  setTimeout(() => { if (mine !== b || over) return; const c = think(b, side, level, RULES); busy = false; if (c >= 0) drop(c) }, 550);
+}
+$('wrap').onclick = e => { const col = e.target.closest('.col'); if (!col || over || busy || (level > 0 && side !== human)) return; drop(+col.dataset.c) };
+$('undo').onclick = () => {
+  if (busy || !moves.length) return;
+  const back = () => { const c = moves.pop(); b[c][height(b, c) - 1] = 0; side = -side };
+  if (over) { over = null; won = []; $('end').hidden = true; const c = moves.pop(); b[c][height(b, c) - 1] = 0 } else back();
+  if (level > 0 && side !== human && moves.length) back();
+  draw(); if (level > 0 && side !== human) robot();
+};
+$('fresh').onclick = start;
+function menu() {
+  $('ttl').textContent = T.short; $('mTitle').textContent = T.title; $('mText').textContent = T.text;
+  const best = +get(BEST) || 0; $('mBest').textContent = best ? T.bestWin(T.levels[Math.min(best, 3)]) : T.none;
+  for (const x of document.querySelectorAll('[data-level]')) x.textContent = T.levels[+x.dataset.level];
+  $('home').textContent = $('home2').textContent = T.library; $('toMenu').textContent = $('toMenu2').textContent = T.menu;
+  $('undo').textContent = T.undo; $('fresh').textContent = T.fresh; $('again').textContent = T.again; $('look').textContent = T.look;
+  $('end').hidden = true; $('menu').hidden = false;
+}
+for (const x of document.querySelectorAll('[data-level]')) x.onclick = () => { level = +x.dataset.level; games = 0; $('menu').hidden = true; start() };
+$('toMenu').onclick = $('toMenu2').onclick = () => { b = newBoard(); over = over || { title: '' }; busy = false; menu() };
+$('again').onclick = start; $('look').onclick = () => { $('end').hidden = true };
+const goHome = () => { if (parent !== window) parent.postMessage('leons-world-library', '*'); else location.href = './#library' };
+$('home').onclick = $('home2').onclick = goHome;
+if (location.hash === '#test') window.__four = { state: () => ({ b, side, level, human, over, busy, moves: moves.length }), think: l => think(b, side, l, RULES) };
+menu(); draw();
+}
+</script>
+</body></html>

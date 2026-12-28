@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Léon's Mini Golf</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;900&display=swap">
+<style>
+:root{color-scheme:light;--ink:#12275a;--orange:#ff7a1a;--sun:#ffd21f}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden;background:#3f9a58;color:var(--ink);font:700 17px/1.4 Nunito,system-ui,sans-serif;overscroll-behavior:none}
+body{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+h1,.big{font-family:"Lilita One",Impact,sans-serif;font-weight:400;line-height:1.05;margin:0}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:none}
+button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#hud{position:fixed;inset:12px 14px auto;display:flex;gap:8px;align-items:flex-start;pointer-events:none}
+#hud .stat{background:var(--ink);color:#fff;border-radius:14px;padding:8px 14px;white-space:nowrap}
+#hud .big{font-size:22px}
+#hud .sp{flex:1}
+#hud button{pointer-events:auto;background:#fff;border-radius:14px;min-width:48px;height:48px;padding:0 12px;box-shadow:0 3px 0 #0003;white-space:nowrap}
+.panel{position:fixed;inset:0;display:grid;place-items:center;padding:16px;overflow-y:auto;touch-action:pan-y}
+.card{background:var(--orange);color:#2a1000;border-radius:28px;padding:22px 22px 24px;width:min(440px,100%);text-align:center;box-shadow:0 8px 0 #b94a00;display:grid;gap:12px}
+.card h1{font-size:clamp(40px,11vw,54px);color:#fff;text-shadow:0 4px 0 #a23f00}
+.card p{margin:0}
+.go{font:400 28px "Lilita One",Impact,sans-serif;background:var(--ink);color:#fff;border-radius:18px;padding:12px 30px;box-shadow:0 5px 0 #060f2b;min-height:60px}
+.go:active{transform:translateY(4px);box-shadow:0 1px 0 #060f2b}
+.alt{background:#fff;border-radius:14px;min-height:46px;padding:8px 18px;color:var(--ink);font-weight:900}
+.small{font-size:15px}
+.pill{justify-self:center;background:#2a1000;color:#ffd9b8;border-radius:14px;padding:8px 14px}
+#endbig{font:400 60px "Lilita One",Impact,sans-serif;color:#fff;text-shadow:0 5px 0 #a23f00;line-height:1}
+#card{display:grid;grid-template-columns:repeat(9,1fr);gap:3px;font-variant-numeric:tabular-nums}
+#card div{background:#fff;border-radius:8px;padding:3px 0;font-weight:900;color:var(--ink);line-height:1.2}
+#card div small{display:block;font-size:11px;color:#5b78c7}
+#card .under{background:#9be04a}#card .over{background:#ffd9b8}
+</style>
+</head><body>
+<canvas id="c"></canvas>
+<div id="hud" hidden>
+  <div class="stat"><div class="big" id="hole"></div><div id="strokes"></div></div>
+  <span class="sp"></span>
+  <button id="snd"></button><button id="quit"></button>
+</div>
+<div class="panel" id="menu"><div class="card">
+  <h1 id="mTitle"></h1>
+  <p id="mText"></p>
+  <p class="small" id="mHow"></p>
+  <p class="pill small" id="mBest"></p>
+  <button class="go" id="start"></button>
+  <button class="alt" id="home"></button>
+</div></div>
+<div class="panel" id="end" hidden><div class="card">
+  <h1 id="eTitle"></h1>
+  <div id="endbig"></div>
+  <div id="card"></div>
+  <p id="eText"></p>
+  <button class="go" id="again"></button>
+  <button class="alt" id="toMenu"></button>
+</div></div>
+
+<script>
+{
+/* ===== LÉON'S MINI GOLF RULES: change these to change the game ===== */
+const RULES = {
+  power: 780,        // how hard the hardest shot is
+  grass: 120,        // how quickly the grass slows the ball. Bigger = slower greens
+  sand: 760,         // how quickly sand slows the ball
+  bounce: 0.76,      // how bouncy the walls are. 1 = super bouncy
+  maxShots: 8,       // after this many shots you pick up the ball and move on
+  robot: 30          // Robo-Golfer's score to beat
+};
+// The nine holes. The course is 360 wide and 600 tall: across first, then down.
+// green = the outline of the grass (go round it corner by corner). You can have more than one green.
+// wall = extra walls. sand and water = [across, down, wide, tall]. slope = [across, down, wide, tall, push across, push down]
+// bump = [across, down, size]. mill = a windmill [across, down, blade length, speed]. block = a sliding block [across, down, wide, tall, slide across, slide down, seconds]
+// pipe = [in across, in down, out across, out down, shoot across, shoot down]
+const HOLES = [
+  { name: ['Warm-up', 'L\'échauffement'], par: 2, tee: [180, 500], cup: [180, 100], green: [[110, 40, 250, 40, 250, 560, 110, 560]] },
+  { name: ['The Corner', 'Le virage'], par: 2, tee: [120, 500], cup: [252, 100], green: [[60, 40, 300, 40, 300, 170, 180, 170, 180, 560, 60, 560]] },
+  { name: ['Sand Trap', 'Le bac à sable'], par: 3, tee: [180, 510], cup: [180, 95], green: [[60, 40, 300, 40, 300, 560, 60, 560]], wall: [[60, 300, 148, 300], [212, 300, 300, 300]], sand: [[76, 170, 86, 72], [198, 372, 86, 72]] },
+  { name: ['The Windmill', 'Le moulin'], par: 3, tee: [180, 515], cup: [180, 88], green: [[75, 40, 285, 40, 285, 560, 75, 560]], mill: [[180, 295, 84, 1]] },
+  { name: ['The Mountain', 'La montagne'], par: 3, tee: [180, 510], cup: [180, 95], green: [[60, 40, 300, 40, 300, 560, 60, 560]], slope: [[60, 210, 240, 170, 0, 250]], sand: [[60, 40, 60, 60], [240, 40, 60, 60]] },
+  { name: ['The Lake', 'Le lac'], par: 3, tee: [180, 510], cup: [256, 92], green: [[50, 40, 310, 40, 310, 560, 50, 560]], water: [[50, 235, 102, 130], [208, 235, 102, 130]], sand: [[60, 60, 80, 60]] },
+  { name: ['Pinball', 'Le flipper'], par: 3, tee: [180, 515], cup: [180, 88], green: [[105, 40, 255, 40, 320, 160, 320, 560, 40, 560, 40, 160]], bump: [[112, 262, 22], [248, 262, 22], [180, 352, 22], [180, 178, 18]] },
+  { name: ['The Marmot Tunnel', 'Le tunnel de la marmotte'], par: 3, tee: [130, 520], cup: [236, 86], green: [[70, 350, 290, 350, 290, 560, 70, 560], [70, 40, 290, 40, 290, 230, 70, 230]], pipe: [[226, 398, 118, 196, .45, -1]], wall: [[150, 440, 290, 440]] },
+  { name: ['The Big Finish', 'Le grand final'], par: 4, tee: [180, 515], cup: [180, 92], green: [[40, 40, 320, 40, 320, 560, 40, 560]], block: [[50, 400, 90, 18, 180, 0, 3.2], [220, 262, 90, 18, -180, 0, 2.6]], bump: [[180, 168, 18]], sand: [[40, 40, 70, 60], [250, 40, 70, 60]], water: [[40, 310, 60, 50], [260, 310, 60, 50]] }
+];
+/* ==================================================================== */
+
+const WORDS = {
+  en: { title: 'Mini Golf', text: 'Nine holes on the mountain: a windmill, a lake, a pinball green and a marmot tunnel. Fewest shots wins!',
+    how: 'Put your finger (or the mouse) anywhere, pull BACK like a catapult, and let go. Pull further for a harder shot.', start: 'Tee off!', home: 'Summer Resort', sound: 'Sound', muted: 'Muted', quit: 'Stop',
+    best: n => 'Your best: ' + n + ' shots', none: 'No round yet.', robot: n => 'Robo-Golfer: ' + n + ' shots. Can you beat it?', beat: 'You beat Robo-Golfer!', hole: (n, par) => 'Hole ' + n + ' of 9 · Par ' + par, shots: n => 'Shots: ' + n,
+    names: { ace: 'HOLE IN ONE!', '-2': 'EAGLE!', '-1': 'Birdie!', 0: 'Par. Nice!', 1: 'Bogey. So close!' }, over: n => n + ' over par', splash: 'SPLASH! +1 shot', sandy: 'In the sand!', lip: 'Too fast! It skipped over the hole.',
+    pick: 'Eight shots. Pick it up and try the next one!', tunnel: 'Whoosh! Through the tunnel!', bump: 'Boing!', pull: 'Pull back and let go', endT: 'Round finished!', shotsWord: 'shots', vs: (par, d) => 'Par is ' + par + '. ' + (d < 0 ? Math.abs(d) + ' under par!' : d > 0 ? d + ' over par.' : 'Level par!'),
+    record: 'New record!', again: 'Play again', menu: 'Back' },
+  fr: { title: 'Mini-golf', text: 'Neuf trous sur la montagne : un moulin, un lac, un flipper et un tunnel de marmotte. Le moins de coups gagne !',
+    how: 'Pose ton doigt (ou la souris) n\'importe où, tire EN ARRIÈRE comme une catapulte, puis lâche. Tire plus loin pour taper plus fort.', start: 'C\'est parti !', home: 'Station d\'Été', sound: 'Son', muted: 'Son coupé', quit: 'Arrêter',
+    best: n => 'Ton record : ' + n + ' coups', none: 'Pas encore de partie.', robot: n => 'Robo-Golfeur : ' + n + ' coups. Peux-tu le battre ?', beat: 'Tu as battu Robo-Golfeur !', hole: (n, par) => 'Trou ' + n + ' sur 9 · Par ' + par, shots: n => 'Coups : ' + n,
+    names: { ace: 'TROU EN UN !', '-2': 'EAGLE !', '-1': 'Birdie !', 0: 'Par. Bien joué !', 1: 'Bogey. Presque !' }, over: n => n + ' au-dessus du par', splash: 'PLOUF ! +1 coup', sandy: 'Dans le sable !', lip: 'Trop fort ! Elle a sauté le trou.',
+    pick: 'Huit coups. Ramasse la balle et essaie le suivant !', tunnel: 'Wouch ! Par le tunnel !', bump: 'Boing !', pull: 'Tire en arrière et lâche', endT: 'Partie terminée !', shotsWord: 'coups', vs: (par, d) => 'Le par est de ' + par + '. ' + (d < 0 ? Math.abs(d) + ' sous le par !' : d > 0 ? d + ' au-dessus du par.' : 'Pile dans le par !'),
+    record: 'Nouveau record !', again: 'Rejouer', menu: 'Retour' }
+};
+
+const $ = i => document.getElementById(i), cv = $('c'), g = cv.getContext('2d'), TAU = Math.PI * 2;
+const get = k => { try { return localStorage.getItem(k) } catch {} }, put = (k, v) => { try { localStorage.setItem(k, v) } catch {} };
+const lang = get('leons-world-lang') || ((navigator.language || 'en').toLowerCase().startsWith('fr') ? 'fr' : 'en'), T = WORDS[lang] || WORDS.en, LN = lang === 'fr' ? 1 : 0;
+document.documentElement.lang = lang; document.title = T.title;
+const BEST = 'leons-line-best-golf';   // fewest shots: the class scoreboard knows the smallest wins
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a), R = 9, CUP = 13;
+const inBox = (b, x, y) => x > b[0] && x < b[0] + b[2] && y > b[1] && y < b[1] + b[3];
+
+let W = 400, H = 760, S = 1, K = 1, OX = 0, OY = 0;
+function size() { const d = Math.min(devicePixelRatio || 1, 2); cv.width = innerWidth * d; cv.height = innerHeight * d; S = innerHeight / 760; W = innerWidth / S; if (W < 340) { S = innerWidth / 340; W = 340 } H = innerHeight / S; S *= d;
+  K = Math.min(W / 372, (H - 84) / 612); OX = (W - 360 * K) / 2; OY = 78 + (H - 84 - 600 * K) / 2 }
+addEventListener('resize', size); size();
+
+let ac, mute = false;
+function wake() { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume() } catch {} }
+function tone(type, f1, f2, d, vol = .2, wait = 0) { if (!ac || mute) return; try { const t = ac.currentTime + wait, o = ac.createOscillator(), a = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(f2, t + d); a.gain.setValueAtTime(vol, t); a.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(a).connect(ac.destination); o.start(t); o.stop(t + d) } catch {} }
+const sfx = { hit: p => tone('triangle', 500 + p * 300, 200, .08, .25), wall: () => tone('square', 260, 180, .04, .1), cup: () => { tone('triangle', 300, 200, .1, .2); [660, 880, 1100, 1320].forEach((f, i) => tone('triangle', f, f * 1.02, .2, .16, .12 + i * .08)) }, splash: () => tone('triangle', 900, 180, .4, .2), boing: () => tone('square', 300, 620, .1, .16), pipe: () => tone('triangle', 240, 900, .35, .16), sad: () => tone('triangle', 300, 150, .4, .15) };
+
+let mode = 'menu', n = 0, hole = null, ball = null, card = [], shots = 0, t = 0, last = 0, words = [], aim = null, wait = 0, keyAim = { a: -Math.PI / 2, p: .5, on: false }, flash = [];
+const say = (text, c = '#12275a', big = 0) => { words.push({ t: text, c, big, age: 0 }); if (words.length > 2) words.shift() };
+
+function segs() {   // every wall of this hole, right now (windmills and blocks move)
+  const out = [];
+  for (const p of hole.green) for (let i = 0; i < p.length; i += 2) out.push([p[i], p[i + 1], p[(i + 2) % p.length], p[(i + 3) % p.length], 0, 0, 0]);
+  for (const w of hole.wall || []) out.push([w[0], w[1], w[2], w[3], 0, 0, 3]);
+  for (const m of hole.mill || []) for (let k = 0; k < 4; k++) { const a = t * m[3] + k * Math.PI / 2; out.push([m[0], m[1], m[0] + Math.cos(a) * m[2], m[1] + Math.sin(a) * m[2], m[3], m, 4]) }
+  for (const b of hole.block || []) { const u = (Math.sin(t / b[6] * TAU) + 1) / 2, x = b[0] + b[4] * u, y = b[1] + b[5] * u, vx = b[4] * Math.cos(t / b[6] * TAU) * Math.PI / b[6], vy = b[5] * Math.cos(t / b[6] * TAU) * Math.PI / b[6];
+    for (const [x1, y1, x2, y2] of [[x, y, x + b[2], y], [x + b[2], y, x + b[2], y + b[3]], [x + b[2], y + b[3], x, y + b[3]], [x, y + b[3], x, y]]) out.push([x1, y1, x2, y2, 0, [vx, vy], 0]) }
+  return out;
+}
+function tee() {
+  hole = HOLES[n]; shots = 0; ball = { x: hole.tee[0], y: hole.tee[1], vx: 0, vy: 0, lx: hole.tee[0], ly: hole.tee[1], in: 0, hide: 0, sand: 0 }; aim = null; wait = 0; words = []; keyAim.on = false;
+  keyAim.a = Math.atan2(hole.cup[1] - hole.tee[1], hole.cup[0] - hole.tee[0]); hud(); say(hole.name[LN], '#fff', 1);
+}
+function begin() { mode = 'play'; n = 0; card = []; $('menu').hidden = $('end').hidden = true; $('hud').hidden = false; tee() }
+function hud() { $('hole').textContent = T.hole(n + 1, hole.par); $('strokes').textContent = T.shots(shots) }
+const still = () => ball && !ball.in && !ball.hide && Math.hypot(ball.vx, ball.vy) < 1;
+function shoot(a, p) { if (!still() || wait > 0 || p < .06) return; ball.lx = ball.x; ball.ly = ball.y; ball.vx = Math.cos(a) * p * RULES.power; ball.vy = Math.sin(a) * p * RULES.power; shots++; sfx.hit(p); hud() }
+function holeDone(picked) {
+  card.push(shots); const d = shots - hole.par;
+  if (picked) { say(T.pick, '#8a3fd1', 1); sfx.sad() } else say(shots === 1 ? T.names.ace : T.names[d] || T.over(d), d < 0 || shots === 1 ? '#ffd21f' : '#fff', 1);
+  wait = 2.1;
+}
+function finish() {
+  mode = 'end'; $('hud').hidden = true; $('end').hidden = false;
+  const total = card.reduce((a, b) => a + b, 0), par = HOLES.reduce((a, h) => a + h.par, 0), best = +get(BEST) || 0, rec = !best || total < best; if (rec) put(BEST, total);
+  $('eTitle').textContent = T.endT; $('endbig').textContent = total; const el = $('card'); el.textContent = '';
+  card.forEach((s, i) => { const c = document.createElement('div'), sm = document.createElement('small'); c.textContent = s; sm.textContent = (i + 1); c.prepend(sm); c.className = s < HOLES[i].par ? 'under' : s > HOLES[i].par ? 'over' : ''; el.append(c) });
+  $('eText').textContent = T.shotsWord + '. ' + T.vs(par, total - par) + ' ' + (rec ? T.record : T.best(best)) + ' ' + (total < RULES.robot ? T.beat : T.robot(RULES.robot));
+  if (rec) sfx.cup();
+}
+function physics(dt) {
+  const b = ball; let sp = Math.hypot(b.vx, b.vy);
+  if (sp < 1 && !(hole.slope || []).some(z => inBox(z, b.x, b.y))) { b.vx = b.vy = 0; return }
+  const inSand = (hole.sand || []).some(z => inBox(z, b.x, b.y)); if (inSand && !b.sand) { say(T.sandy, '#b9862a') } b.sand = inSand;
+  for (const z of hole.slope || []) if (inBox(z, b.x, b.y)) { b.vx += z[4] * dt; b.vy += z[5] * dt }
+  sp = Math.hypot(b.vx, b.vy); if (sp > 0) { const drop = ((inSand ? RULES.sand : RULES.grass) + sp * .9) * dt, k = Math.max(0, sp - drop) / sp; b.vx *= k; b.vy *= k }
+  b.x += b.vx * dt; b.y += b.vy * dt;
+  for (const s of segs()) {   // bounce off walls, windmill blades and sliding blocks
+    const dx = s[2] - s[0], dy = s[3] - s[1], L2 = dx * dx + dy * dy, u = clamp(((b.x - s[0]) * dx + (b.y - s[1]) * dy) / L2, 0, 1), px = s[0] + dx * u, py = s[1] + dy * u, ex = b.x - px, ey = b.y - py, d = Math.hypot(ex, ey), need = R + s[6];
+    if (d >= need || d === 0) continue;
+    const nx = ex / d, ny = ey / d; let wx = 0, wy = 0;
+    if (s[4]) { wx = -(py - s[5][1]) * s[4]; wy = (px - s[5][0]) * s[4] } else if (s[5]) { wx = s[5][0]; wy = s[5][1] }
+    b.x = px + nx * need; b.y = py + ny * need; const vn = (b.vx - wx) * nx + (b.vy - wy) * ny;
+    if (vn < 0) { b.vx -= (1 + RULES.bounce) * vn * nx; b.vy -= (1 + RULES.bounce) * vn * ny; if (-vn > 60) sfx.wall() }
+  }
+  for (const q of hole.bump || []) { const ex = b.x - q[0], ey = b.y - q[1], d = Math.hypot(ex, ey); if (d < R + q[2] && d > 0) { const nx = ex / d, ny = ey / d, vn = b.vx * nx + b.vy * ny; b.x = q[0] + nx * (R + q[2]); b.y = q[1] + ny * (R + q[2]);
+      if (vn < 0) { b.vx -= 2 * vn * nx; b.vy -= 2 * vn * ny; const v = Math.max(280, Math.hypot(b.vx, b.vy) * 1.05); const a = Math.atan2(b.vy, b.vx); b.vx = Math.cos(a) * v; b.vy = Math.sin(a) * v; flash.push({ q, t: .25 }); sfx.boing() } } }
+  for (const z of hole.water || []) if (inBox(z, b.x, b.y)) { b.x = b.lx; b.y = b.ly; b.vx = b.vy = 0; shots++; hud(); say(T.splash, '#1769e0', 1); sfx.splash(); return }
+  for (const p of hole.pipe || []) if (Math.hypot(b.x - p[0], b.y - p[1]) < 13 && Math.hypot(b.vx, b.vy) < 520) { b.hide = .55; b.px = p; b.vx = b.vy = 0; say(T.tunnel, '#fff'); sfx.pipe(); return }
+  const cx = hole.cup[0] - b.x, cy = hole.cup[1] - b.y, cd = Math.hypot(cx, cy); sp = Math.hypot(b.vx, b.vy);
+  if (cd < CUP + 4 && cd > 0) { b.vx += cx / cd * 520 * dt; b.vy += cy / cd * 520 * dt }
+  if (cd < CUP - 2) { if (sp < 330) { b.in = .01; b.vx = b.vy = 0; sfx.cup(); holeDone(false) } else if (!b.lip) { b.lip = 1; say(T.lip, '#8a3fd1') } } else if (cd > 30) b.lip = 0;
+  if (b.x < -40 || b.x > 400 || b.y < -40 || b.y > 640) { b.x = b.lx; b.y = b.ly; b.vx = b.vy = 0 }
+}
+function step(dt) {
+  t += dt; for (const w of words) w.age += dt; words = words.filter(w => w.age < 2.4); for (const f of flash) f.t -= dt; flash = flash.filter(f => f.t > 0);
+  const b = ball;
+  if (b.hide > 0) { b.hide -= dt; if (b.hide <= 0) { b.hide = 0; const p = b.px, L = Math.hypot(p[4], p[5]); b.x = p[2]; b.y = p[3]; b.vx = p[4] / L * 250; b.vy = p[5] / L * 250 } }
+  else if (b.in) b.in = Math.min(1, b.in + dt * 3);
+  else { for (let i = 0; i < 5; i++) physics(dt / 5); if (!b.in && !wait && still() && shots >= RULES.maxShots) holeDone(true) }
+  if (wait > 0) { wait -= dt; if (wait <= 0) { n++; if (n >= HOLES.length) finish(); else tee() } }
+}
+
+// ----- drawing -----
+const el = (x, y, rx, ry, c) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, TAU); g.fill() };
+const box = (x, y, w, h, r, c) => { g.fillStyle = c; g.beginPath(); g.roundRect(x, y, w, h, r); g.fill() };
+const line = (c, w, x1, y1, x2, y2) => { g.strokeStyle = c; g.lineWidth = w; g.lineCap = 'round'; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke() };
+const text = (s, x, y, px, c, stroke) => { g.font = px + 'px "Lilita One",Impact,sans-serif'; g.textAlign = 'center'; if (stroke) { g.lineWidth = px / 5; g.strokeStyle = stroke; g.lineJoin = 'round'; g.strokeText(s, x, y) } g.fillStyle = c; g.fillText(s, x, y) };
+const path = p => { g.beginPath(); for (let i = 0; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); g.closePath() };
+const hash = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v) };
+function scenery() {
+  g.fillStyle = '#3f9a58'; g.fillRect(0, 0, W, H);
+  for (let i = 0; i < 46; i++) { const x = hash(i, 1) * W, y = hash(i, 2) * H, k = hash(i, 3); if (k < .5) { el(x + 4, y + 5, 20, 17, '#0002'); el(x, y, 20, 20, '#1f7a45'); el(x - 4, y - 4, 12, 12, '#2a9a58') } else { for (let j = 0; j < 5; j++) el(x + Math.cos(j * 1.26) * 5, y + Math.sin(j * 1.26) * 5, 3.4, 3.4, ['#ffd21f', '#fff', '#ff8fb5'][i % 3]); el(x, y, 2.6, 2.6, '#ff7a1a') } }
+}
+function draw() {
+  g.setTransform(S, 0, 0, S, 0, 0); scenery();
+  const h = mode === 'menu' ? HOLES[3] : hole; if (!h) return;
+  g.save(); g.translate(OX, OY); g.scale(K, K);
+  for (const p of h.green) { path(p); g.lineJoin = 'round'; g.strokeStyle = '#0003'; g.lineWidth = 26; g.stroke(); g.strokeStyle = '#8a5a2b'; g.lineWidth = 20; g.stroke(); g.strokeStyle = '#f4e9c8'; g.lineWidth = 6; g.stroke(); g.fillStyle = '#6ad066'; g.fill();
+    g.save(); path(p); g.clip(); g.fillStyle = '#62c85f'; for (let y = 0; y < 600; y += 60) g.fillRect(0, y, 360, 30);
+    for (const z of h.sand || []) box(z[0], z[1], z[2], z[3], 22, '#f4d77a');
+    for (const z of h.water || []) { box(z[0], z[1], z[2], z[3], 16, '#36a9e8'); for (let i = 0; i < 3; i++) { const y = z[1] + 24 + i * 36, x = z[0] + 16 + Math.sin(t * 1.5 + i) * 6; line('#bfe8ff', 3, x, y, x + 26, y) } }
+    for (const z of h.slope || []) { g.fillStyle = '#4fb85a'; g.fillRect(z[0], z[1], z[2], z[3]); const a = Math.atan2(z[5], z[4]); for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) { const m = (t * 40) % 56, x = z[0] + (i + .5) * z[2] / 4 + Math.cos(a) * (m - 28), y = z[1] + (j + .5) * z[3] / 3 + Math.sin(a) * (m - 28);
+        if (!inBox(z, x, y)) continue; g.save(); g.translate(x, y); g.rotate(a); g.strokeStyle = '#ffffff99'; g.lineWidth = 4; g.lineCap = 'round'; g.beginPath(); g.moveTo(-7, -9); g.lineTo(5, 0); g.lineTo(-7, 9); g.stroke(); g.restore() } }
+    g.restore() }
+  box(h.tee[0] - 22, h.tee[1] - 12, 44, 24, 5, '#3f9a58'); el(h.tee[0] - 12, h.tee[1], 3, 3, '#fff'); el(h.tee[0] + 12, h.tee[1], 3, 3, '#fff');
+  for (const w of h.wall || []) { line('#8a5a2b', 12, w[0], w[1], w[2], w[3]); line('#f4e9c8', 3, w[0], w[1], w[2], w[3]) }
+  for (const p of h.pipe || []) { el(p[0], p[1], 16, 16, '#8a5a2b'); el(p[0], p[1], 12, 12, '#1b1b1b'); el(p[2], p[3], 16, 16, '#8a5a2b'); el(p[2], p[3], 12, 12, '#3b2a18'); el(p[0] + 26, p[1] - 4, 10, 8, '#8a6a3c'); el(p[0] + 26, p[1] - 15, 7, 7, '#a8824c'); el(p[0] + 23, p[1] - 17, 1.4, 1.4, '#111'); el(p[0] + 29, p[1] - 17, 1.4, 1.4, '#111') }
+  for (const q of h.bump || []) { const hot = flash.some(f => f.q === q); el(q[0] + 3, q[1] + 4, q[2], q[2], '#0003'); el(q[0], q[1], q[2] + (hot ? 4 : 0), q[2] + (hot ? 4 : 0), '#e6304b'); el(q[0], q[1], q[2] * .62, q[2] * .62, hot ? '#ffd21f' : '#fff'); el(q[0], q[1], q[2] * .3, q[2] * .3, '#e6304b') }
+  el(h.cup[0], h.cup[1], CUP + 2, CUP + 2, '#3f9a58'); el(h.cup[0], h.cup[1], CUP, CUP, '#16251b');
+  if (mode === 'play' && ball) {
+    const b = ball;
+    if (!b.hide) { const k = b.in ? 1 - b.in * .6 : 1, x = b.in ? b.x + (h.cup[0] - b.x) * b.in : b.x, y = b.in ? b.y + (h.cup[1] - b.y) * b.in : b.y; if (!b.in) el(x + 3, y + 4, R, R, '#0003'); el(x, y, R * k, R * k, b.in ? '#cfd8e6' : '#fff'); el(x - 3 * k, y - 3 * k, 3 * k, 3 * k, '#ffffffcc'); g.strokeStyle = '#0002'; g.lineWidth = 1; g.beginPath(); g.arc(x, y, R * k, 0, TAU); g.stroke() }
+    const A = aim && aim.p > .06 ? aim : keyAim.on ? keyAim : null;
+    if (A && still() && !wait) { const L = 40 + A.p * 150; g.setLineDash([3, 11]); line('#fff', 5, b.x + Math.cos(A.a) * 16, b.y + Math.sin(A.a) * 16, b.x + Math.cos(A.a) * L, b.y + Math.sin(A.a) * L); g.setLineDash([]);
+      g.save(); g.translate(b.x + Math.cos(A.a) * (L + 8), b.y + Math.sin(A.a) * (L + 8)); g.rotate(A.a); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(12, 0); g.lineTo(-6, -9); g.lineTo(-6, 9); g.fill(); g.restore();
+      if (aim) { line('#12275a66', 4, b.x, b.y, b.x - Math.cos(A.a) * A.p * 90, b.y - Math.sin(A.a) * A.p * 90); el(b.x - Math.cos(A.a) * A.p * 90, b.y - Math.sin(A.a) * A.p * 90, 8, 8, '#ff7a1a') } }
+  }
+  for (const b of h.block || []) { const u = (Math.sin(t / b[6] * TAU) + 1) / 2, x = b[0] + b[4] * u, y = b[1] + b[5] * u; box(x + 3, y + 4, b[2], b[3], 6, '#0003'); box(x, y, b[2], b[3], 6, '#ff7a1a'); for (let i = 10; i < b[2] - 6; i += 20) box(x + i, y + 4, 8, b[3] - 8, 2, '#12275a') }
+  for (const m of h.mill || []) { box(m[0] - 96, m[1] - 124, 30, 56, 6, '#f4f9ff'); g.fillStyle = '#d3213e'; g.beginPath(); g.moveTo(m[0] - 102, m[1] - 122); g.lineTo(m[0] - 81, m[1] - 150); g.lineTo(m[0] - 60, m[1] - 122); g.fill();
+    for (let k = 0; k < 4; k++) { const a = t * m[3] + k * Math.PI / 2, x = m[0] + Math.cos(a) * m[2], y = m[1] + Math.sin(a) * m[2]; line('#0003', 12, m[0] + 3, m[1] + 4, x + 3, y + 4); line('#8a5a2b', 10, m[0], m[1], x, y); line('#f4e9c8', 4, m[0] + Math.cos(a) * 16, m[1] + Math.sin(a) * 16, x, y) } el(m[0], m[1], 11, 11, '#d3213e'); el(m[0], m[1], 5, 5, '#ffd21f') }
+  { const x = h.cup[0], y = h.cup[1], near = mode === 'play' && ball && Math.hypot(ball.x - x, ball.y - y) < 46; g.globalAlpha = near ? .35 : 1; line('#f4f9ff', 3, x, y, x, y - 46); g.fillStyle = '#e6304b'; g.beginPath(); g.moveTo(x, y - 46); g.quadraticCurveTo(x + 14, y - 44 + Math.sin(t * 5) * 3, x + 26, y - 38); g.lineTo(x, y - 30); g.fill(); g.globalAlpha = 1 }
+  g.restore();
+  if (mode === 'play') {
+    if (aim && aim.p > .06) { const bx = W / 2 - 100, by = H - 34; box(bx - 4, by - 4, 208, 22, 11, '#12275a'); box(bx, by, 200 * aim.p, 14, 7, aim.p > .85 ? '#e6304b' : aim.p > .5 ? '#ffd21f' : '#9be04a') }
+    else if (still() && !wait && shots === 0 && n === 0) text(T.pull, W / 2, H - 22, 22, '#fff', '#12275a');
+    words.forEach((w, i) => { g.globalAlpha = clamp(2.4 - w.age, 0, 1); text(w.t, W / 2, H * .42 + i * 40, w.big ? (W < 600 ? 30 : 40) : 22, w.c, '#12275a'); g.globalAlpha = 1 });
+  }
+}
+function frame(now) { const dt = Math.min(.033, (now - last) / 1000 || 0); last = now; if (mode === 'play') step(dt); else t += dt; draw(); requestAnimationFrame(frame) }
+
+// ----- hands on: pull back like a catapult -----
+let drag = null;
+cv.addEventListener('pointerdown', e => { wake(); if (mode !== 'play' || !still() || wait > 0) return; drag = { id: e.pointerId, x: e.clientX, y: e.clientY }; aim = { a: 0, p: 0 }; keyAim.on = false });
+addEventListener('pointermove', e => { if (!drag || drag.id !== e.pointerId) return; const k = 760 / innerHeight / K, dx = (drag.x - e.clientX) * k, dy = (drag.y - e.clientY) * k, d = Math.hypot(dx, dy); aim = { a: Math.atan2(dy, dx), p: clamp(d / 150, 0, 1) } });
+addEventListener('pointerup', e => { if (!drag || drag.id !== e.pointerId) return; drag = null; const a = aim; aim = null; if (a) shoot(a.a, a.p) });
+addEventListener('pointercancel', () => { drag = null; aim = null });
+addEventListener('keydown', e => { if (mode !== 'play') return; const k = e.key; if (k.startsWith('Arrow') || k === ' ') e.preventDefault(); wake();
+  if (k === 'ArrowLeft') { keyAim.a -= e.shiftKey ? .01 : .04; keyAim.on = true } if (k === 'ArrowRight') { keyAim.a += e.shiftKey ? .01 : .04; keyAim.on = true }
+  if (k === 'ArrowUp') { keyAim.p = clamp(keyAim.p + .04, .08, 1); keyAim.on = true } if (k === 'ArrowDown') { keyAim.p = clamp(keyAim.p - .04, .08, 1); keyAim.on = true }
+  if (k === ' ' && !e.repeat) { if (keyAim.on) shoot(keyAim.a, keyAim.p); else keyAim.on = true } });
+
+// ----- menus -----
+function menu() {
+  mode = 'menu'; $('menu').hidden = false; $('end').hidden = true; $('hud').hidden = true; const best = +get(BEST) || 0;
+  $('mTitle').textContent = T.title; $('mText').textContent = T.text; $('mHow').textContent = T.how; $('mBest').textContent = (best ? T.best(best) : T.none) + ' ' + (best && best < RULES.robot ? T.beat : T.robot(RULES.robot));
+}
+$('start').textContent = T.start; $('again').textContent = T.again; $('toMenu').textContent = T.menu; $('home').textContent = T.home; $('quit').textContent = T.quit; $('snd').textContent = T.sound;
+$('start').onclick = () => { wake(); begin() }; $('again').onclick = () => begin(); $('toMenu').onclick = menu; $('quit').onclick = menu;
+$('snd').onclick = () => { mute = !mute; $('snd').textContent = mute ? T.muted : T.sound; $('snd').blur() };
+$('home').onclick = () => { location.href = 'leons-resort.html#summer' };
+if (location.hash === '#test') window.__golf = { get ball() { return ball }, get hole() { return hole }, get n() { return n }, get shots() { return shots }, get wait() { return wait }, get card() { return card }, shoot, still, HOLES, RULES, goto: i => { n = i; tee() } };
+menu(); requestAnimationFrame(frame);
+}
+</script>
+</body></html>

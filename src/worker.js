@@ -2,7 +2,7 @@
 // Pages and pictures come from ./public. Anything starting with /api/ comes here.
 
 /* ===== RULES ===== */
-const LOWER_IS_BETTER = /^(swim|sled|rescue|rings|mx|bob-|loon-)/;   // these scores are times, so the smallest wins
+const LOWER_IS_BETTER = /^(swim|sled|rescue|rings|mx|golf|bob-|loon-)/;   // these scores are times, so the smallest wins
 const NOT_ON_BOARD = /^mypark/;                                   // everyone's own park is different, so no board
 const GAME_NAME = /^[a-z0-9]+(-[a-z0-9]+){0,3}$/;
 const MAX_PLAYERS_PER_CLASS = 60;

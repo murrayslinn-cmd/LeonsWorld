@@ -3,6 +3,7 @@
 A little planet of games that Léon and his dad make together.
 
 - `public/index.html`: the front page, the Joke Machine and the Magic Show
+- `public/minigolf.html`: Mini Golf, nine holes, also in its own file
 - `public/flyover.html`: the Summer Resort from the sky, as an eagle or a camera drone, also in its own file
 - `public/dirtbike.html`: Dirt Bikes, a race down the mountain, also in its own file
 - `public/skydive.html`: Skydiving, in the Summer Resort, also in its own file

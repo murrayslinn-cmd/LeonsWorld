@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Léon's Boxing</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;900&display=swap">
+<style>
+:root{color-scheme:light;--ink:#12275a;--orange:#ff7a1a;--sun:#ffd21f}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden;background:#38a8f0;color:var(--ink);font:700 17px/1.4 Nunito,system-ui,sans-serif;overscroll-behavior:none}
+body{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+h1,.big{font-family:"Lilita One",Impact,sans-serif;font-weight:400;line-height:1.05;margin:0}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:none}
+button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#quit{position:fixed;top:12px;right:14px;background:#fff;border-radius:14px;height:48px;padding:0 14px;box-shadow:0 3px 0 #0003;font-weight:900}
+#pad{position:fixed;inset:auto 0 max(14px,2.5vh);display:flex;gap:10px;padding:0 12px;align-items:flex-end;justify-content:center;pointer-events:none}
+#pad button{pointer-events:auto;font:400 26px "Lilita One",Impact,sans-serif;color:#fff;border-radius:22px;height:92px;box-shadow:0 6px 0 #0005}
+#pad button:active,#pad button.on{transform:translateY(5px);box-shadow:0 1px 0 #0005}
+#L,#R{width:92px;background:var(--ink);font-size:40px}
+#P{flex:0 1 230px;background:#c8102e;font-size:32px}
+.sp{flex:1;max-width:60px}
+.panel{position:fixed;inset:0;display:grid;place-items:center;padding:16px;overflow-y:auto;touch-action:pan-y}
+.card{background:var(--orange);color:#2a1000;border-radius:28px;padding:22px 22px 24px;width:min(440px,100%);text-align:center;box-shadow:0 8px 0 #b94a00;display:grid;gap:12px}
+.card h1{font-size:clamp(40px,11vw,54px);color:#fff;text-shadow:0 4px 0 #a23f00}
+.card p{margin:0}
+.go{font:400 28px "Lilita One",Impact,sans-serif;background:var(--ink);color:#fff;border-radius:18px;padding:12px 30px;box-shadow:0 5px 0 #060f2b;min-height:60px}
+.go:active{transform:translateY(4px);box-shadow:0 1px 0 #060f2b}
+.alt{background:#fff;border-radius:14px;min-height:46px;padding:8px 18px;color:var(--ink);font-weight:900}
+.small{font-size:15px}
+.pill{justify-self:center;background:#2a1000;color:#ffd9b8;border-radius:14px;padding:8px 14px}
+#endbig{font:400 60px "Lilita One",Impact,sans-serif;color:#fff;text-shadow:0 5px 0 #a23f00;line-height:1}
+</style>
+</head><body>
+<canvas id="c"></canvas>
+<button id="quit" hidden></button>
+<div id="pad" hidden><button id="L" aria-label="Dodge left">◀</button><button id="R" aria-label="Dodge right">▶</button><span class="sp"></span><button id="P"></button></div>
+<div class="panel" id="menu"><div class="card">
+  <h1 id="mTitle"></h1>
+  <p id="mText"></p>
+  <p class="small" id="mHow"></p>
+  <p class="pill small" id="mBest"></p>
+  <button class="go" id="start"></button>
+  <button class="alt" id="home"></button>
+</div></div>
+<div class="panel" id="end" hidden><div class="card">
+  <h1 id="eTitle"></h1>
+  <div id="endbig"></div>
+  <p id="eText"></p>
+  <button class="go" id="again"></button>
+  <button class="alt" id="toMenu"></button>
+</div></div>
+
+<script>
+{
+/* ===== LÉON'S BOXING RULES: change these to change the fight ===== */
+const RULES = {
+  yourHealth: 100,     // how much health you start with
+  yetiHit: 20,         // how much one yeti punch takes off you
+  yetiSmash: 30,       // and his two-handed SMASH
+  yourPunch: 8,        // how much one of your punches takes off the yeti, when he is off balance
+  dodgeTime: 0.5,      // how long one dodge lasts, in seconds
+  restBetween: 40,     // health you get back between rounds
+  showArrows: 1,       // in rounds up to this number, a big arrow shows which way to dodge. 0 = never, 3 = always
+  robot: 8000          // Robo-Boxer's score to beat
+};
+// The three rounds. health = the yeti's health. windUp = seconds of warning before each punch (smaller = harder).
+// offBalance = seconds he wobbles after you dodge: that is when you punch! wait = shortest and longest rest between his punches.
+// smash = how often he does the two-handed SMASH (0.25 = 1 time in 4). trick = how often he pretends one side then swaps.
+const ROUNDS = [
+  { health: 100, windUp: 0.8, offBalance: 1.3, wait: [0.9, 1.6], smash: 0, trick: 0 },
+  { health: 130, windUp: 0.62, offBalance: 1.15, wait: [0.6, 1.3], smash: 0.25, trick: 0 },
+  { health: 160, windUp: 0.5, offBalance: 1.0, wait: [0.45, 1.0], smash: 0.25, trick: 0.3 }
+];
+/* ================================================================== */
+
+/* ===== THE WORDS, in English and in French ===== */
+const WORDS = {
+  en: { title: "Léon's Boxing", text: 'Three rounds against the Yeti, with big soft gloves. Knock him over in every round to be champion!',
+    how: 'When the Yeti pulls a glove back, DODGE away from it with ◀ or ▶. He wobbles: now PUNCH! Keys: arrows and Space.',
+    best: b => 'Your best: ' + b + '   Robo-Boxer: ' + RULES.robot, none: 'Robo-Boxer scored ' + RULES.robot + '. Can you beat that?', start: 'Fight!', home: 'Summer Resort', quit: 'Stop', punch: 'PUNCH',
+    round: n => 'ROUND ' + n, dodged: 'DODGED!', now: 'PUNCH NOW!', bop: ['BOP!', 'BONK!', 'POW!', 'BIFF!'], blocked: 'Blocked', ouch: 'OUCH!', smash: 'SMASH!', combo: n => n + ' in a row!', down: 'The Yeti is down!',
+    you: 'YOU', yeti: 'YETI', score: 'Score', win: 'CHAMPION!', winText: 'You knocked the Yeti over three times. He shakes your glove and asks for a rematch.', lose: 'The Yeti wins', loseText: n => 'He got you in round ' + n + '. He helps you up and says: good fight!',
+    record: 'New record!', beat: 'You beat Robo-Boxer!', again: 'Fight again', menu: 'Menu', dodgeL: 'Dodge left', dodgeR: 'Dodge right' },
+  fr: { title: 'La Boxe de Léon', text: 'Trois rounds contre le Yéti, avec de gros gants tout mous. Fais-le tomber à chaque round pour devenir champion !',
+    how: 'Quand le Yéti arme un gant, ESQUIVE de l\'autre côté avec ◀ ou ▶. Il perd l\'équilibre : FRAPPE ! Clavier : flèches et Espace.',
+    best: b => 'Ton record : ' + b + '   Robo-Boxeur : ' + RULES.robot, none: 'Robo-Boxeur a fait ' + RULES.robot + '. Tu peux faire mieux ?', start: 'Au combat !', home: 'Station d\'Été', quit: 'Arrêter', punch: 'FRAPPE',
+    round: n => 'ROUND ' + n, dodged: 'ESQUIVÉ !', now: 'FRAPPE !', bop: ['BOUM !', 'PAF !', 'BING !', 'POUF !'], blocked: 'Bloqué', ouch: 'AÏE !', smash: 'BADABOUM !', combo: n => n + ' d\'affilée !', down: 'Le Yéti est à terre !',
+    you: 'TOI', yeti: 'YÉTI', score: 'Score', win: 'CHAMPION !', winText: 'Tu as fait tomber le Yéti trois fois. Il te serre le gant et demande la revanche.', lose: 'Le Yéti a gagné', loseText: n => 'Il t\'a eu au round ' + n + '. Il t\'aide à te relever et dit : beau combat !',
+    record: 'Nouveau record !', beat: 'Tu as battu Robo-Boxeur !', again: 'Rejouer', menu: 'Menu', dodgeL: 'Esquive à gauche', dodgeR: 'Esquive à droite' }
+};
+/* =============================================== */
+
+const $ = i => document.getElementById(i);
+const get = k => { try { return localStorage.getItem(k) } catch {} }, put = (k, v) => { try { localStorage.setItem(k, v) } catch {} };
+const lang = get('leons-world-lang') || ((navigator.language || 'en').toLowerCase().startsWith('fr') ? 'fr' : 'en'), T = WORDS[lang] || WORDS.en;
+document.documentElement.lang = lang; document.title = T.title;
+const BEST = 'leons-line-best-boxing';
+const cv = $('c'), g = cv.getContext('2d');
+let W = 400, H = 760, S = 1;
+function size() { const d = Math.min(devicePixelRatio || 1, 2); cv.width = innerWidth * d; cv.height = innerHeight * d; S = innerHeight / 760; W = innerWidth / S; if (W < 340) { S = innerWidth / 340; W = 340 } H = innerHeight / S; S *= d }
+addEventListener('resize', size); size();
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * clamp(t, 0, 1), ease = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t) };
+
+let ac;
+function wake() { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume() } catch {} }
+function tone(type, f1, f2, d, vol = .18, wait = 0) {
+  if (!ac || simming) return;
+  try { const t = ac.currentTime + wait, o = ac.createOscillator(), a = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(f2, t + d);
+    a.gain.setValueAtTime(vol, t); a.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(a).connect(ac.destination); o.start(t); o.stop(t + d) } catch {}
+}
+const sfx = { bop: () => { tone('square', 220, 90, .12, .16); tone('triangle', 520, 240, .1, .14, .02) }, block: () => tone('triangle', 200, 170, .08, .12), whoosh: () => tone('triangle', 300, 760, .22, .14), ouch: () => tone('sawtooth', 240, 80, .3, .16),
+  warn: () => tone('square', 660, 700, .09, .08), bell: () => [0, .22, .44].forEach(w => tone('triangle', 1320, 1300, .35, .16, w)), fall: () => tone('triangle', 400, 60, .7, .2), win: () => [523, 659, 784, 1047, 1319].forEach((f, i) => tone('triangle', f, f * 1.01, .28, .16, i * .12)) };
+addEventListener('pointerdown', wake, true); addEventListener('keydown', wake, true);
+
+// ----- the fight -----
+let st = null, simming = false, rnd = Math.random;
+function newFight() {
+  st = { on: true, round: 0, score: 0, t: 0, p: { hp: RULES.yourHealth, dir: 0, dodge: 0, rest: 0, off: 0, punch: 0, hand: 1, hurt: 0 },
+    y: { state: 'intro', t: 0, hp: 1, max: 1, side: 1, swap: false, swapped: false, wait: 1, blocks: 0, hit: 0, chain: 0 }, pops: [], hits: 0, dodges: 0, result: null };
+  nextRound();
+}
+function nextRound() {
+  const R = ROUNDS[st.round], y = st.y;
+  y.hp = y.max = R.health; y.state = 'intro'; y.t = 0; y.blocks = 0; y.chain = 0;
+  if (st.round) st.p.hp = Math.min(RULES.yourHealth, st.p.hp + RULES.restBetween);
+  sfx.bell();
+}
+const pop = (text, x, yy, col, big) => st.pops.push({ text, x, y: yy, col: col || '#fff', big: big || 44, t: 0 });
+function yetiGo(state) { st.y.state = state; st.y.t = 0 }
+function dodge(dir) {
+  const p = st.p; if (!st.on || (p.dodge > 0 && p.dir === dir) || p.rest > 0 || st.y.state === 'intro') return;   // you can swap sides in the middle of a dodge
+  p.dir = dir; p.dodge = RULES.dodgeTime; sfx.whoosh();
+}
+function punch() {
+  const p = st.p, y = st.y; if (!st.on || p.punch > 0.06 || p.dodge > RULES.dodgeTime - 0.2 || y.state === 'intro' || y.state === 'down') return;
+  p.punch = 0.3; p.hand = -p.hand;
+  if (y.state === 'open') {
+    y.hp -= RULES.yourPunch; y.hit = 0.22; y.chain++; st.hits++; st.score += 100 + (y.chain > 2 ? 50 : 0); sfx.bop();
+    pop(T.bop[Math.floor(rnd() * T.bop.length)], W / 2 + (rnd() - .5) * 160, 250 + rnd() * 60, '#ffd21f', 58);
+    if (y.chain === 3 && y.hp > RULES.yourPunch) pop(T.combo(3), W / 2, 160, '#fff', 40);
+    if (y.hp <= 0) { y.hp = 0; yetiGo('down'); st.score += 500 * (st.round + 1) + Math.round(p.hp) * 5; pop(T.down, W / 2, 190, '#fff', 46); sfx.fall() }
+  } else { y.blocks++; sfx.block(); pop(T.blocked, W / 2, 300, '#bfe3ff', 34) }
+}
+function step(dt) {
+  if (!st || !st.on) return;
+  const p = st.p, y = st.y, R = ROUNDS[st.round]; st.t += dt; y.t += dt;
+  if (p.dodge > 0) { if (y.state !== 'wind') p.dodge -= dt;   // a dodge made while he winds up holds until the punch arrives, so being quick is never punished
+    if (p.dodge <= 0) { p.rest = 0.14; p.dodge = 0 } } else if (p.rest > 0) p.rest -= dt;
+  p.off = lerp(p.off, p.dodge > 0 ? p.dir : 0, dt * 16); p.punch = Math.max(0, p.punch - dt); p.hurt = Math.max(0, p.hurt - dt); y.hit = Math.max(0, y.hit - dt);
+  for (const o of st.pops) o.t += dt; st.pops = st.pops.filter(o => o.t < 1);
+  if (y.state === 'intro') { if (y.t > 1.6) { yetiGo('idle'); y.wait = 1 } }
+  else if (y.state === 'idle') {
+    if (y.t > y.wait || y.blocks >= 3) {   // three punches into his guard and he swings straight back
+      y.blocks = 0; y.side = rnd() < R.smash ? 0 : rnd() < .5 ? -1 : 1; y.swap = y.side !== 0 && rnd() < R.trick; y.swapped = false; yetiGo('wind'); sfx.warn();
+    }
+  } else if (y.state === 'wind') {
+    const len = R.windUp * (y.swap ? 1.45 : 1);
+    if (y.swap && !y.swapped && y.t > len * .5) { y.side = -y.side; y.swapped = true; sfx.warn() }
+    if (y.t >= len) {
+      yetiGo('punch');
+      const safe = p.dodge > 0 && (y.side === 0 || p.dir === -y.side);
+      if (safe) { y.safe = true; st.dodges++; st.score += 50; pop(T.dodged, W / 2, 380, '#9be04a', 46) }
+      else { y.safe = false; p.hp -= y.side ? RULES.yetiHit : RULES.yetiSmash; p.hurt = 0.5; sfx.ouch(); pop(y.side ? T.ouch : T.smash, W / 2, 430, '#ff5a4a', 60);
+        if (p.hp <= 0) { p.hp = 0; finish(false) } }
+    }
+  } else if (y.state === 'punch') { if (y.t > 0.22) { if (y.safe) { yetiGo('open'); y.chain = 0; pop(T.now, W / 2, 205, '#ffd21f', 50) } else { yetiGo('idle'); y.wait = 0.7 + rnd() * 0.5 } } }
+  else if (y.state === 'open') { if (y.t > R.offBalance) { yetiGo('idle'); y.wait = R.wait[0] + rnd() * (R.wait[1] - R.wait[0]) } }
+  else if (y.state === 'down') { if (y.t > 3) { if (st.round >= ROUNDS.length - 1) finish(true); else { st.round++; nextRound() } } }
+}
+function finish(won) {
+  st.on = false; st.result = won; const score = st.score, old = +get(BEST) || 0;
+  if (score > old) put(BEST, score);
+  if (simming) return;
+  won ? sfx.win() : sfx.fall();
+  setTimeout(() => { $('pad').hidden = $('quit').hidden = true; $('eTitle').textContent = won ? T.win : T.lose; $('endbig').textContent = score;
+    $('eText').textContent = (won ? T.winText : T.loseText(st.round + 1)) + (score > old && old ? ' ' + T.record : '') + (score > RULES.robot ? ' ' + T.beat : ''); $('end').hidden = false; $('again').focus() }, won ? 1600 : 1300);
+}
+
+// ----- drawing -----
+const rr = (x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath() };
+const circ = (x, y, r, c) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, Math.max(0, r), 0, 7); g.fill() };
+const oval = (x, y, rx, ry, c) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 7); g.fill() };
+function words(text, x, y, size, col, edge) { g.font = '400 ' + size + 'px "Lilita One",Impact,sans-serif'; g.textAlign = 'center'; g.lineJoin = 'round'; if (edge !== 0) { g.lineWidth = size / 5; g.strokeStyle = edge || '#12275a'; g.strokeText(text, x, y) } g.fillStyle = col; g.fillText(text, x, y) }
+function glove(x, y, r, col, glow) {
+  if (glow) { g.globalAlpha = .35 + .25 * Math.sin(st.t * 30); circ(x, y, r * 1.45, '#ffd21f'); g.globalAlpha = 1 }
+  circ(x, y, r, col); circ(x - r * .55, y + r * .35, r * .42, col); circ(x - r * .3, y - r * .35, r * .25, '#ffffff55');
+  g.strokeStyle = '#fff'; g.lineWidth = r * .18; g.beginPath(); g.arc(x, y + r * 1.05, r * .6, Math.PI * 1.15, Math.PI * 1.85); g.stroke();
+}
+function scene() {
+  const sky = g.createLinearGradient(0, 0, 0, 420); sky.addColorStop(0, '#38a8f0'); sky.addColorStop(1, '#e2f6ff'); g.fillStyle = sky; g.fillRect(0, 0, W, 470);
+  circ(W - 70, 78, 44, '#ffd21f');
+  g.fillStyle = '#7fa8d8'; g.beginPath(); g.moveTo(-20, 330); g.lineTo(W * .22, 130); g.lineTo(W * .42, 300); g.lineTo(W * .66, 100); g.lineTo(W + 20, 330); g.fill();
+  g.fillStyle = '#fff'; g.beginPath(); g.moveTo(W * .66, 100); g.lineTo(W * .66 - 34, 150); g.lineTo(W * .66, 138); g.lineTo(W * .66 + 36, 152); g.fill();
+  g.fillStyle = '#4fae5c'; g.beginPath(); g.moveTo(-20, 360); g.quadraticCurveTo(W * .3, 280, W * .6, 340); g.quadraticCurveTo(W * .85, 300, W + 20, 350); g.lineTo(W + 20, 480); g.lineTo(-20, 480); g.fill();
+  for (let i = 0; i < W / 26; i++) {   // the crowd: marmots and friends bobbing behind the ropes
+    const x = 13 + i * 26, bob = Math.sin(st.t * 5 + i * 1.7) * (st.y.state === 'down' || st.y.state === 'open' ? 7 : 2.5);
+    circ(x, 392 + (i % 2) * 14 + bob, 13, ['#c98a4a', '#ff7a1a', '#8b4be8', '#fff', '#3fae4a', '#ffd21f'][i % 6]);
+  }
+  g.fillStyle = '#e9d9b8'; g.beginPath(); g.moveTo(-40, 760); g.lineTo(W * .12, 455); g.lineTo(W * .88, 455); g.lineTo(W + 40, 760); g.fill();   // the ring floor
+  g.fillStyle = '#d7c39a'; g.beginPath(); g.moveTo(W * .12, 455); g.lineTo(W * .88, 455); g.lineTo(W * .9, 475); g.lineTo(W * .1, 475); g.fill();
+  for (const x of [W * .1, W * .9]) { g.fillStyle = '#12275a'; g.fillRect(x - 9, 250, 18, 215); circ(x, 250, 13, '#c8102e') }
+  for (let i = 0; i < 3; i++) { g.strokeStyle = ['#c8102e', '#fff', '#1769e0'][i]; g.lineWidth = 7; g.beginPath(); g.moveTo(W * .1, 285 + i * 55); g.quadraticCurveTo(W / 2, 297 + i * 55, W * .9, 285 + i * 55); g.stroke() }
+}
+function yeti() {
+  const y = st.y, R = ROUNDS[st.round], x = W / 2, B = 585, t = y.t;
+  const len = R.windUp * (y.swap ? 1.45 : 1), wind = y.state === 'wind' ? ease(t / Math.min(.3, len)) : 0, hitK = y.state === 'punch' ? ease(t / .12) : 0;
+  let lean = 0, tilt = 0, drop = 0, mood = 'calm';
+  if (y.state === 'open') { lean = Math.sin(t * 9) * 16; drop = 34; mood = 'dizzy' }
+  if (y.hit > 0) { tilt = -.12; mood = 'ouch' }
+  if (y.state === 'wind' || y.state === 'punch') mood = 'angry';
+  if (y.state === 'down') mood = 'out';
+  if (y.state === 'intro') mood = 'grin';
+  g.save(); g.translate(x + lean, B);
+  if (y.state === 'down') { const k = ease(t / .5); g.translate(0, -30 * k); g.rotate(-1.45 * k); g.translate(0, 40 * k) }
+  else g.rotate(tilt);
+  const bob = Math.sin(st.t * 4) * 5;
+  oval(-58, -8, 46, 24, '#eef6ff'); oval(58, -8, 46, 24, '#eef6ff');                       // feet
+  oval(0, -150 + drop * .3, 128, 152, '#fff');                                                // furry body
+  for (let i = 0; i < 9; i++) circ(Math.cos(i * .7 + .4) * 122, -150 + Math.sin(i * .7 + .4) * 146, 20, '#fff');
+  oval(0, -128 + drop * .3, 74, 86, '#dff0ff');
+  g.fillStyle = '#c8102e'; g.beginPath(); g.ellipse(0, -58, 112, 50, 0, 0, Math.PI); g.lineTo(-112, -78); g.lineTo(112, -78); g.fill(); g.fillStyle = '#ffd21f'; g.fillRect(-112, -82, 224, 12);   // shorts
+  const hx = 0, hy = -305 + drop + bob;                                                       // head
+  circ(hx, hy, 76, '#fff'); circ(hx - 62, hy - 40, 20, '#fff'); circ(hx + 62, hy - 40, 20, '#fff'); oval(hx, hy + 6, 50, 44, '#bfe3ff');
+  g.strokeStyle = '#12275a'; g.lineWidth = 6; g.lineCap = 'round';
+  if (mood === 'out' || mood === 'dizzy') { for (const s of [-1, 1]) { g.beginPath(); g.moveTo(hx + s * 20 - 9, hy - 14); g.lineTo(hx + s * 20 + 9, hy + 2); g.moveTo(hx + s * 20 + 9, hy - 14); g.lineTo(hx + s * 20 - 9, hy + 2); g.stroke() } }
+  else { circ(hx - 20, hy - 6, mood === 'ouch' ? 11 : 8, '#12275a'); circ(hx + 20, hy - 6, mood === 'ouch' ? 11 : 8, '#12275a');
+    if (mood === 'angry') { g.beginPath(); g.moveTo(hx - 34, hy - 28); g.lineTo(hx - 10, hy - 18); g.moveTo(hx + 34, hy - 28); g.lineTo(hx + 10, hy - 18); g.stroke() } }
+  g.beginPath();
+  if (mood === 'grin' || mood === 'calm') g.arc(hx, hy + 14, 18, .15 * Math.PI, .85 * Math.PI); else if (mood === 'angry') g.arc(hx, hy + 34, 16, 1.15 * Math.PI, 1.85 * Math.PI); else g.ellipse(hx, hy + 26, 10, 13, 0, 0, 7);
+  g.stroke();
+  if (mood === 'dizzy' || mood === 'out') for (let i = 0; i < 3; i++) { const a = st.t * 5 + i * 2.1; words('★', hx + Math.cos(a) * 70, hy - 76 + Math.sin(a) * 16, 30, '#ffd21f', '#e0a000') }
+  for (const s of [-1, 1]) {                                                                  // arms and gloves. s = 1 is the glove on the right of the screen
+    const active = y.side === 0 || y.side === s; let gx = s * 62, gy = -218 + bob, gr = 44, glow = false;
+    if (y.state === 'open' || y.state === 'down') { gx = s * 128; gy = -96 }
+    else if (y.state === 'wind' && active) { gx = lerp(gx, y.side ? s * 196 : s * 120, wind); gy = lerp(gy, y.side ? -330 : -440, wind); gr = lerp(44, 56, wind); glow = true }
+    else if (y.state === 'punch' && active) { gx = lerp(y.side ? s * 196 : s * 120, s * (y.side ? 20 : 74), hitK); gy = lerp(y.side ? -330 : -440, 60, hitK); gr = lerp(56, 150, hitK) }
+    g.strokeStyle = '#fff'; g.lineWidth = 44; g.lineCap = 'round'; g.beginPath(); g.moveTo(s * 100, -232 + drop * .4); g.lineTo(gx, gy); g.stroke();
+    glove(gx, gy, gr, '#e0182d', glow);
+  }
+  g.restore();
+  if (y.state === 'wind' && st.round < RULES.showArrows) {   // a learner's arrow: dodge this way!
+    const dir = y.side === 0 ? (Math.floor(st.t * 4) % 2 ? -1 : 1) : -y.side, ax = W / 2 + dir * Math.min(W * .36, 250);
+    words(dir < 0 ? '◀' : '▶', ax, 440, 96, '#9be04a', '#12275a');
+  }
+}
+function you() {
+  const p = st.p, px = W / 2 + p.off * Math.min(140, W * .3), shake = p.hurt > 0 ? Math.sin(st.t * 60) * 8 : 0, lean = p.off * .16;
+  g.save(); g.translate(px + shake, -84); g.rotate(lean);   // lifted so the buttons do not hide you
+  g.fillStyle = '#ff7a1a'; g.beginPath(); g.moveTo(-128, 900); g.quadraticCurveTo(-120, 700, -40, 690); g.lineTo(40, 690); g.quadraticCurveTo(120, 700, 128, 900); g.fill();
+  circ(0, 660, 62, '#f2c79c'); circ(-60, 664, 14, '#f2c79c'); circ(60, 664, 14, '#f2c79c');
+  g.fillStyle = '#6b3f1d'; g.beginPath(); g.arc(0, 652, 64, Math.PI * .95, Math.PI * 2.05); g.quadraticCurveTo(40, 690, 0, 700); g.quadraticCurveTo(-40, 690, -64, 662); g.fill();
+  for (const s of [-1, 1]) {
+    const k = p.punch > 0 && p.hand === s ? Math.sin((1 - p.punch / .3) * Math.PI) : 0;
+    const gx = lerp(s * 108, (W / 2 - px) + s * 26, k), gy = lerp(610, 470, k), gr = lerp(42, 28, k);
+    g.strokeStyle = '#ff7a1a'; g.lineWidth = 34; g.lineCap = 'round'; g.beginPath(); g.moveTo(s * 100, 720); g.lineTo(gx, gy + 20); g.stroke();
+    glove(gx, gy, gr, '#1769e0');
+  }
+  g.restore();
+  if (p.hurt > 0) { g.globalAlpha = p.hurt * .7; g.fillStyle = '#ff5a4a'; g.fillRect(0, 0, W, H); g.globalAlpha = 1 }
+}
+function bar(x, y, w, frac, col, label, right) {
+  g.fillStyle = '#12275a'; rr(x - 4, y - 4, w + 8, 30, 12); g.fill(); g.fillStyle = '#ffffff30'; rr(x, y, w, 22, 9); g.fill();
+  if (frac > 0) { g.fillStyle = col; const fw = Math.max(18, w * frac); rr(right ? x + w - fw : x, y, fw, 22, 9); g.fill() }
+  g.font = '900 14px Nunito,sans-serif'; g.textAlign = right ? 'right' : 'left'; g.fillStyle = '#fff'; g.fillText(label, right ? x + w - 8 : x + 8, y + 16);
+}
+function draw() {
+  g.setTransform(S, 0, 0, S, 0, 0); g.clearRect(0, 0, W, H);
+  if (!st) { st = { t: 0, y: { state: 'idle', t: 0, side: 1, hit: 0 }, p: { off: 0, punch: 0, hand: 1, hurt: 0, hp: 100 }, pops: [], round: 0, score: 0, demo: true } }
+  scene(); yeti(); you();
+  if (!st.demo) {
+    const bw = Math.min(W * .5 - 86, 220);
+    bar(14, 16, bw, st.p.hp / RULES.yourHealth, '#1769e0', T.you); bar(14, 54, bw, st.y.hp / st.y.max, '#e0182d', T.yeti);
+    g.font = '900 15px Nunito,sans-serif'; g.textAlign = 'left'; g.fillStyle = '#12275a'; g.fillText(T.round(st.round + 1) + '   ' + T.score + ' ' + st.score, 16, 104);
+    if (st.y.state === 'intro') words(T.round(st.round + 1), W / 2, 240, 84, '#fff', '#c8102e');
+    if (st.y.state === 'down') words(String(Math.min(3, 1 + Math.floor(st.y.t))), W / 2, 330, 120, '#ffd21f', '#12275a');
+    for (const o of st.pops) { g.globalAlpha = 1 - ease((o.t - .5) * 2); words(o.text, clamp(o.x, 90, W - 90), o.y - o.t * 50, o.big * (o.t < .1 ? .6 + o.t * 4 : 1), o.col); g.globalAlpha = 1 }
+  }
+}
+let last = 0;
+function frame(now) { const dt = Math.min(.05, (now - last) / 1000 || 0); last = now; if (st && st.demo) st.t += dt; else step(dt); draw(); requestAnimationFrame(frame) }
+
+// ----- buttons and keys -----
+const press = (el, fn) => el.addEventListener('pointerdown', e => { e.preventDefault(); fn() });
+press($('L'), () => dodge(-1)); press($('R'), () => dodge(1)); press($('P'), punch);
+addEventListener('keydown', e => { if (e.repeat || !$('menu').hidden || !$('end').hidden) return;
+  if (e.key === 'ArrowLeft' || e.key === 'a') { dodge(-1); e.preventDefault() } else if (e.key === 'ArrowRight' || e.key === 'd') { dodge(1); e.preventDefault() } else if (e.key === ' ' || e.key === 'ArrowUp') { punch(); e.preventDefault() } });
+function menu() {
+  st = null; $('end').hidden = true; $('pad').hidden = $('quit').hidden = true; $('menu').hidden = false;
+  $('mTitle').textContent = T.title; $('mText').textContent = T.text; $('mHow').textContent = T.how; const b = +get(BEST) || 0; $('mBest').textContent = b ? T.best(b) : T.none;
+  $('start').textContent = T.start; $('home').textContent = T.home; $('quit').textContent = T.quit; $('P').textContent = T.punch; $('again').textContent = T.again; $('toMenu').textContent = T.menu;
+  $('L').setAttribute('aria-label', T.dodgeL); $('R').setAttribute('aria-label', T.dodgeR);
+}
+function begin() { $('menu').hidden = $('end').hidden = true; $('pad').hidden = $('quit').hidden = false; newFight() }
+$('start').onclick = $('again').onclick = begin; $('toMenu').onclick = $('quit').onclick = menu;
+$('home').onclick = () => { location.href = 'leons-resort.html#summer' };
+if (location.hash === '#test') window.__box = { state: () => st, dodge, punch,
+  // a pretend boxer for testing: react = seconds before it notices a punch, slip = how often it dodges the wrong way or not at all
+  sim(react, slip, seed) { let s = seed || 1; rnd = () => { s = (s * 1664525 + 1013904223) % 4294967296; return s / 4294967296 }; simming = true; newFight(); let seen = 0, plan = null, guard = 0;
+    while (st.on && guard++ < 200000) { const y = st.y;
+      if (y.state === 'wind') { if (seen !== y.side + 5 + (y.swapped ? 10 : 0)) { seen = y.side + 5 + (y.swapped ? 10 : 0); const bad = rnd() < slip; plan = { at: y.t + react, dir: bad ? (rnd() < .5 ? 0 : y.side || 1) : (y.side ? -y.side : 1) } }
+        if (plan && y.t >= plan.at) { if (plan.dir) dodge(plan.dir); plan = null } } else { seen = 0; plan = null }
+      if (y.state === 'open' && y.t > react * .6) punch();
+      step(1 / 60); }
+    const out = { won: st.result, score: st.score, round: st.round + 1, hp: st.p.hp, hits: st.hits, dodges: st.dodges }; simming = false; rnd = Math.random; put(BEST, ''); menu(); return out } };
+menu(); requestAnimationFrame(frame);
+}
+</script>
+</body></html>

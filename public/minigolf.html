@@ -47,6 +47,7 @@ button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
   <p class="small" id="mHow"></p>
   <p class="pill small" id="mBest"></p>
   <button class="go" id="start"></button>
+  <button class="go" id="startHard"></button>
   <button class="alt" id="home"></button>
 </div></div>
 <div class="panel" id="end" hidden><div class="card">
@@ -67,7 +68,9 @@ const RULES = {
   sand: 760,         // how quickly sand slows the ball
   bounce: 0.76,      // how bouncy the walls are. 1 = super bouncy
   maxShots: 8,       // after this many shots you pick up the ball and move on
-  robot: 30          // Robo-Golfer's score to beat
+  ice: 16,           // how quickly ice slows the ball. Hardly at all!
+  robot: 30,         // Robo-Golfer's score to beat on the easy nine
+  robotHard: 42      // and on the hard nine
 };
 // The nine holes. The course is 360 wide and 600 tall: across first, then down.
 // green = the outline of the grass (go round it corner by corner). You can have more than one green.
@@ -85,18 +88,30 @@ const HOLES = [
   { name: ['The Marmot Tunnel', 'Le tunnel de la marmotte'], par: 3, tee: [130, 520], cup: [236, 86], green: [[70, 350, 290, 350, 290, 560, 70, 560], [70, 40, 290, 40, 290, 230, 70, 230]], pipe: [[226, 398, 118, 196, .45, -1]], wall: [[150, 440, 290, 440]] },
   { name: ['The Big Finish', 'Le grand final'], par: 4, tee: [180, 515], cup: [180, 92], green: [[40, 40, 320, 40, 320, 560, 40, 560]], block: [[50, 400, 90, 18, 180, 0, 3.2], [220, 262, 90, 18, -180, 0, 2.6]], bump: [[180, 168, 18]], sand: [[40, 40, 70, 60], [250, 40, 70, 60]], water: [[40, 310, 60, 50], [260, 310, 60, 50]] }
 ];
+// The HARD nine. Same pieces, plus ice = [across, down, wide, tall]: the ball slides and slides.
+const HARD = [
+  { name: ['Zigzag', 'Le zigzag'], par: 4, tee: [270, 512], cup: [270, 105], green: [[50, 40, 310, 40, 310, 560, 50, 560]], wall: [[50, 440, 230, 440], [130, 330, 310, 330], [50, 220, 230, 220]], sand: [[50, 345, 60, 80]] },
+  { name: ['Twin Mills', 'Les deux moulins'], par: 4, tee: [180, 522], cup: [180, 84], green: [[75, 40, 285, 40, 285, 560, 75, 560]], mill: [[180, 400, 84, 1.2], [180, 205, 84, -1.5]] },
+  { name: ['The Island', 'L\'île'], par: 4, tee: [100, 512], cup: [272, 82], green: [[40, 40, 320, 40, 320, 560, 40, 560]], water: [[40, 245, 206, 58], [296, 245, 24, 58], [40, 140, 146, 50], [246, 140, 74, 50]], sand: [[60, 330, 70, 50], [40, 50, 70, 60]] },
+  { name: ['Sideways', 'De travers'], par: 4, tee: [180, 512], cup: [180, 88], green: [[40, 40, 320, 40, 320, 560, 40, 560]], slope: [[40, 310, 232, 110, 235, 0], [88, 170, 232, 100, -235, 0]], water: [[272, 310, 48, 110], [40, 170, 48, 100]], wall: [[125, 445, 235, 445], [125, 150, 235, 150]] },
+  { name: ['Ice Rink', 'La patinoire'], par: 3, tee: [180, 522], cup: [180, 86], green: [[50, 40, 310, 40, 310, 560, 50, 560]], ice: [[50, 150, 260, 320]], bump: [[112, 300, 18], [250, 250, 18], [180, 390, 18]], sand: [[50, 40, 90, 70], [220, 40, 90, 70]], wall: [[50, 150, 154, 150], [206, 150, 310, 150]] },
+  { name: ['Wrong Tunnel', 'Le mauvais tunnel'], par: 3, tee: [180, 524], cup: [232, 88], green: [[60, 350, 300, 350, 300, 560, 60, 560], [60, 40, 300, 40, 300, 240, 60, 240]], pipe: [[100, 388, 244, 528, -1, -.2], [180, 388, 110, 206, -.2, -1], [260, 388, 250, 206, -.25, -1]], block: [[70, 430, 70, 16, 150, 0, 2.4]], sand: [[70, 56, 90, 80]] },
+  { name: ['The Gauntlet', 'Le parcours du combattant'], par: 4, tee: [180, 524], cup: [180, 80], green: [[108, 40, 252, 40, 252, 560, 108, 560]], block: [[114, 440, 60, 16, 72, 0, 2.2], [186, 330, 60, 16, -72, 0, 1.9], [114, 220, 60, 16, 72, 0, 1.5]], bump: [[136, 132, 13], [224, 132, 13]] },
+  { name: ['Mountain Lake', 'Le lac de montagne'], par: 4, tee: [180, 524], cup: [180, 84], green: [[50, 40, 310, 40, 310, 560, 50, 560]], slope: [[50, 290, 260, 130, 0, 265]], water: [[50, 440, 92, 42], [218, 440, 92, 42]], mill: [[180, 185, 72, 1.3]] },
+  { name: ['Léon\'s Monster', 'Le monstre de Léon'], par: 5, tee: [90, 522], cup: [180, 78], green: [[40, 40, 320, 40, 320, 560, 40, 560]], wall: [[40, 452, 228, 452], [132, 332, 320, 332]], block: [[232, 444, 40, 16, 44, 0, 1.8]], mill: [[232, 228, 70, 1.4]], water: [[40, 190, 100, 60]], bump: [[180, 148, 16]], sand: [[40, 40, 62, 52], [258, 40, 62, 52]] }
+];
 /* ==================================================================== */
 
 const WORDS = {
-  en: { title: 'Mini Golf', text: 'Nine holes on the mountain: a windmill, a lake, a pinball green and a marmot tunnel. Fewest shots wins!',
-    how: 'Put your finger (or the mouse) anywhere, pull BACK like a catapult, and let go. Pull further for a harder shot.', start: 'Tee off!', home: 'Summer Resort', sound: 'Sound', muted: 'Muted', quit: 'Stop',
-    best: n => 'Your best: ' + n + ' shots', none: 'No round yet.', robot: n => 'Robo-Golfer: ' + n + ' shots. Can you beat it?', beat: 'You beat Robo-Golfer!', hole: (n, par) => 'Hole ' + n + ' of 9 · Par ' + par, shots: n => 'Shots: ' + n,
+  en: { title: 'Mini Golf', text: 'Two courses on the mountain: nine easy holes, and nine hard ones with ice, twin windmills and Léon\'s Monster. Fewest shots wins!',
+    how: 'Put your finger (or the mouse) anywhere, pull BACK like a catapult, and let go. Pull further for a harder shot.', start: 'Easy nine', startHard: 'Hard nine', home: 'Summer Resort', sound: 'Sound', muted: 'Muted', quit: 'Stop',
+    best: n => 'Your best: ' + n + ' shots', none: 'No round yet.', easyBest: 'Easy', hardBest: 'Hard', slide: 'Ice! It slides!', robot: n => 'Robo-Golfer: ' + n + ' shots. Can you beat it?', beat: 'You beat Robo-Golfer!', hole: (n, par) => 'Hole ' + n + ' of 9 · Par ' + par, shots: n => 'Shots: ' + n,
     names: { ace: 'HOLE IN ONE!', '-2': 'EAGLE!', '-1': 'Birdie!', 0: 'Par. Nice!', 1: 'Bogey. So close!' }, over: n => n + ' over par', splash: 'SPLASH! +1 shot', sandy: 'In the sand!', lip: 'Too fast! It skipped over the hole.',
     pick: 'Eight shots. Pick it up and try the next one!', tunnel: 'Whoosh! Through the tunnel!', bump: 'Boing!', pull: 'Pull back and let go', endT: 'Round finished!', shotsWord: 'shots', vs: (par, d) => 'Par is ' + par + '. ' + (d < 0 ? Math.abs(d) + ' under par!' : d > 0 ? d + ' over par.' : 'Level par!'),
     record: 'New record!', again: 'Play again', menu: 'Back' },
-  fr: { title: 'Mini-golf', text: 'Neuf trous sur la montagne : un moulin, un lac, un flipper et un tunnel de marmotte. Le moins de coups gagne !',
-    how: 'Pose ton doigt (ou la souris) n\'importe où, tire EN ARRIÈRE comme une catapulte, puis lâche. Tire plus loin pour taper plus fort.', start: 'C\'est parti !', home: 'Station d\'Été', sound: 'Son', muted: 'Son coupé', quit: 'Arrêter',
-    best: n => 'Ton record : ' + n + ' coups', none: 'Pas encore de partie.', robot: n => 'Robo-Golfeur : ' + n + ' coups. Peux-tu le battre ?', beat: 'Tu as battu Robo-Golfeur !', hole: (n, par) => 'Trou ' + n + ' sur 9 · Par ' + par, shots: n => 'Coups : ' + n,
+  fr: { title: 'Mini-golf', text: 'Deux parcours sur la montagne : neuf trous faciles, et neuf difficiles avec de la glace, deux moulins et le Monstre de Léon. Le moins de coups gagne !',
+    how: 'Pose ton doigt (ou la souris) n\'importe où, tire EN ARRIÈRE comme une catapulte, puis lâche. Tire plus loin pour taper plus fort.', start: 'Les neuf faciles', startHard: 'Les neuf difficiles', home: 'Station d\'Été', sound: 'Son', muted: 'Son coupé', quit: 'Arrêter',
+    best: n => 'Ton record : ' + n + ' coups', none: 'Pas encore de partie.', easyBest: 'Faciles', hardBest: 'Difficiles', slide: 'De la glace ! Ça glisse !', robot: n => 'Robo-Golfeur : ' + n + ' coups. Peux-tu le battre ?', beat: 'Tu as battu Robo-Golfeur !', hole: (n, par) => 'Trou ' + n + ' sur 9 · Par ' + par, shots: n => 'Coups : ' + n,
     names: { ace: 'TROU EN UN !', '-2': 'EAGLE !', '-1': 'Birdie !', 0: 'Par. Bien joué !', 1: 'Bogey. Presque !' }, over: n => n + ' au-dessus du par', splash: 'PLOUF ! +1 coup', sandy: 'Dans le sable !', lip: 'Trop fort ! Elle a sauté le trou.',
     pick: 'Huit coups. Ramasse la balle et essaie le suivant !', tunnel: 'Wouch ! Par le tunnel !', bump: 'Boing !', pull: 'Tire en arrière et lâche', endT: 'Partie terminée !', shotsWord: 'coups', vs: (par, d) => 'Le par est de ' + par + '. ' + (d < 0 ? Math.abs(d) + ' sous le par !' : d > 0 ? d + ' au-dessus du par.' : 'Pile dans le par !'),
     record: 'Nouveau record !', again: 'Rejouer', menu: 'Retour' }
@@ -106,7 +121,8 @@ const $ = i => document.getElementById(i), cv = $('c'), g = cv.getContext('2d'),
 const get = k => { try { return localStorage.getItem(k) } catch {} }, put = (k, v) => { try { localStorage.setItem(k, v) } catch {} };
 const lang = get('leons-world-lang') || ((navigator.language || 'en').toLowerCase().startsWith('fr') ? 'fr' : 'en'), T = WORDS[lang] || WORDS.en, LN = lang === 'fr' ? 1 : 0;
 document.documentElement.lang = lang; document.title = T.title;
-const BEST = 'leons-line-best-golf';   // fewest shots: the class scoreboard knows the smallest wins
+const BESTS = { easy: 'leons-line-best-golf', hard: 'leons-line-best-golf-hard' };   // fewest shots: the class scoreboard knows the smallest wins
+let which = 'easy', course = HOLES;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a), R = 9, CUP = 13;
 const inBox = (b, x, y) => x > b[0] && x < b[0] + b[2] && y > b[1] && y < b[1] + b[3];
 
@@ -133,10 +149,10 @@ function segs() {   // every wall of this hole, right now (windmills and blocks 
   return out;
 }
 function tee() {
-  hole = HOLES[n]; shots = 0; ball = { x: hole.tee[0], y: hole.tee[1], vx: 0, vy: 0, lx: hole.tee[0], ly: hole.tee[1], in: 0, hide: 0, sand: 0 }; aim = null; wait = 0; words = []; keyAim.on = false;
+  hole = course[n]; shots = 0; ball = { x: hole.tee[0], y: hole.tee[1], vx: 0, vy: 0, lx: hole.tee[0], ly: hole.tee[1], in: 0, hide: 0, sand: 0, ice: 0 }; aim = null; wait = 0; words = []; keyAim.on = false;
   keyAim.a = Math.atan2(hole.cup[1] - hole.tee[1], hole.cup[0] - hole.tee[0]); hud(); say(hole.name[LN], '#fff', 1);
 }
-function begin() { mode = 'play'; n = 0; card = []; $('menu').hidden = $('end').hidden = true; $('hud').hidden = false; tee() }
+function begin(w) { if (w) { which = w; course = w === 'hard' ? HARD : HOLES } mode = 'play'; n = 0; card = []; $('menu').hidden = $('end').hidden = true; $('hud').hidden = false; tee() }
 function hud() { $('hole').textContent = T.hole(n + 1, hole.par); $('strokes').textContent = T.shots(shots) }
 const still = () => ball && !ball.in && !ball.hide && Math.hypot(ball.vx, ball.vy) < 1;
 function shoot(a, p) { if (!still() || wait > 0 || p < .06) return; ball.lx = ball.x; ball.ly = ball.y; ball.vx = Math.cos(a) * p * RULES.power; ball.vy = Math.sin(a) * p * RULES.power; shots++; sfx.hit(p); hud() }
@@ -147,18 +163,19 @@ function holeDone(picked) {
 }
 function finish() {
   mode = 'end'; $('hud').hidden = true; $('end').hidden = false;
-  const total = card.reduce((a, b) => a + b, 0), par = HOLES.reduce((a, h) => a + h.par, 0), best = +get(BEST) || 0, rec = !best || total < best; if (rec) put(BEST, total);
+  const total = card.reduce((a, b) => a + b, 0), par = course.reduce((a, h) => a + h.par, 0), BEST = BESTS[which], robot = which === 'hard' ? RULES.robotHard : RULES.robot, best = +get(BEST) || 0, rec = !best || total < best; if (rec) put(BEST, total);
   $('eTitle').textContent = T.endT; $('endbig').textContent = total; const el = $('card'); el.textContent = '';
-  card.forEach((s, i) => { const c = document.createElement('div'), sm = document.createElement('small'); c.textContent = s; sm.textContent = (i + 1); c.prepend(sm); c.className = s < HOLES[i].par ? 'under' : s > HOLES[i].par ? 'over' : ''; el.append(c) });
-  $('eText').textContent = T.shotsWord + '. ' + T.vs(par, total - par) + ' ' + (rec ? T.record : T.best(best)) + ' ' + (total < RULES.robot ? T.beat : T.robot(RULES.robot));
+  card.forEach((s, i) => { const c = document.createElement('div'), sm = document.createElement('small'); c.textContent = s; sm.textContent = (i + 1); c.prepend(sm); c.className = s < course[i].par ? 'under' : s > course[i].par ? 'over' : ''; el.append(c) });
+  $('eText').textContent = T.shotsWord + '. ' + T.vs(par, total - par) + ' ' + (rec ? T.record : T.best(best)) + ' ' + (total < robot ? T.beat : T.robot(robot));
   if (rec) sfx.cup();
 }
 function physics(dt) {
   const b = ball; let sp = Math.hypot(b.vx, b.vy);
   if (sp < 1 && !(hole.slope || []).some(z => inBox(z, b.x, b.y))) { b.vx = b.vy = 0; return }
   const inSand = (hole.sand || []).some(z => inBox(z, b.x, b.y)); if (inSand && !b.sand) { say(T.sandy, '#b9862a') } b.sand = inSand;
+  const onIce = (hole.ice || []).some(z => inBox(z, b.x, b.y)); if (onIce && !b.ice) say(T.slide, '#1769e0'); b.ice = onIce;
   for (const z of hole.slope || []) if (inBox(z, b.x, b.y)) { b.vx += z[4] * dt; b.vy += z[5] * dt }
-  sp = Math.hypot(b.vx, b.vy); if (sp > 0) { const drop = ((inSand ? RULES.sand : RULES.grass) + sp * .9) * dt, k = Math.max(0, sp - drop) / sp; b.vx *= k; b.vy *= k }
+  sp = Math.hypot(b.vx, b.vy); if (sp > 0) { const drop = ((inSand ? RULES.sand : onIce ? RULES.ice : RULES.grass) + sp * (onIce ? .12 : .9)) * dt, k = Math.max(0, sp - drop) / sp; b.vx *= k; b.vy *= k }
   b.x += b.vx * dt; b.y += b.vy * dt;
   for (const s of segs()) {   // bounce off walls, windmill blades and sliding blocks
     const dx = s[2] - s[0], dy = s[3] - s[1], L2 = dx * dx + dy * dy, u = clamp(((b.x - s[0]) * dx + (b.y - s[1]) * dy) / L2, 0, 1), px = s[0] + dx * u, py = s[1] + dy * u, ex = b.x - px, ey = b.y - py, d = Math.hypot(ex, ey), need = R + s[6];
@@ -183,7 +200,7 @@ function step(dt) {
   if (b.hide > 0) { b.hide -= dt; if (b.hide <= 0) { b.hide = 0; const p = b.px, L = Math.hypot(p[4], p[5]); b.x = p[2]; b.y = p[3]; b.vx = p[4] / L * 250; b.vy = p[5] / L * 250 } }
   else if (b.in) b.in = Math.min(1, b.in + dt * 3);
   else { for (let i = 0; i < 5; i++) physics(dt / 5); if (!b.in && !wait && still() && shots >= RULES.maxShots) holeDone(true) }
-  if (wait > 0) { wait -= dt; if (wait <= 0) { n++; if (n >= HOLES.length) finish(); else tee() } }
+  if (wait > 0) { wait -= dt; if (wait <= 0) { n++; if (n >= course.length) finish(); else tee() } }
 }
 
 // ----- drawing -----
@@ -204,6 +221,7 @@ function draw() {
   for (const p of h.green) { path(p); g.lineJoin = 'round'; g.strokeStyle = '#0003'; g.lineWidth = 26; g.stroke(); g.strokeStyle = '#8a5a2b'; g.lineWidth = 20; g.stroke(); g.strokeStyle = '#f4e9c8'; g.lineWidth = 6; g.stroke(); g.fillStyle = '#6ad066'; g.fill();
     g.save(); path(p); g.clip(); g.fillStyle = '#62c85f'; for (let y = 0; y < 600; y += 60) g.fillRect(0, y, 360, 30);
     for (const z of h.sand || []) box(z[0], z[1], z[2], z[3], 22, '#f4d77a');
+    for (const z of h.ice || []) { box(z[0], z[1], z[2], z[3], 10, '#cfeeff'); for (let i = 0; i < 7; i++) { const x = z[0] + 20 + (i * 67 % (z[2] - 60)), y = z[1] + 24 + (i * 91 % (z[3] - 40)); line('#ffffff', 3, x, y, x + 30, y - 12) } }
     for (const z of h.water || []) { box(z[0], z[1], z[2], z[3], 16, '#36a9e8'); for (let i = 0; i < 3; i++) { const y = z[1] + 24 + i * 36, x = z[0] + 16 + Math.sin(t * 1.5 + i) * 6; line('#bfe8ff', 3, x, y, x + 26, y) } }
     for (const z of h.slope || []) { g.fillStyle = '#4fb85a'; g.fillRect(z[0], z[1], z[2], z[3]); const a = Math.atan2(z[5], z[4]); for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) { const m = (t * 40) % 56, x = z[0] + (i + .5) * z[2] / 4 + Math.cos(a) * (m - 28), y = z[1] + (j + .5) * z[3] / 3 + Math.sin(a) * (m - 28);
         if (!inBox(z, x, y)) continue; g.save(); g.translate(x, y); g.rotate(a); g.strokeStyle = '#ffffff99'; g.lineWidth = 4; g.lineCap = 'round'; g.beginPath(); g.moveTo(-7, -9); g.lineTo(5, 0); g.lineTo(-7, 9); g.stroke(); g.restore() } }
@@ -247,14 +265,22 @@ addEventListener('keydown', e => { if (mode !== 'play') return; const k = e.key;
 
 // ----- menus -----
 function menu() {
-  mode = 'menu'; $('menu').hidden = false; $('end').hidden = true; $('hud').hidden = true; const best = +get(BEST) || 0;
-  $('mTitle').textContent = T.title; $('mText').textContent = T.text; $('mHow').textContent = T.how; $('mBest').textContent = (best ? T.best(best) : T.none) + ' ' + (best && best < RULES.robot ? T.beat : T.robot(RULES.robot));
+  mode = 'menu'; $('menu').hidden = false; $('end').hidden = true; $('hud').hidden = true; const best = +get(BESTS.easy) || 0, bestH = +get(BESTS.hard) || 0;
+  $('mTitle').textContent = T.title; $('mText').textContent = T.text; $('mHow').textContent = T.how; $('mBest').textContent = T.easyBest + ': ' + (best || '-') + ' / Robo ' + RULES.robot + '.   ' + T.hardBest + ': ' + (bestH || '-') + ' / Robo ' + RULES.robotHard + '.';
 }
-$('start').textContent = T.start; $('again').textContent = T.again; $('toMenu').textContent = T.menu; $('home').textContent = T.home; $('quit').textContent = T.quit; $('snd').textContent = T.sound;
-$('start').onclick = () => { wake(); begin() }; $('again').onclick = () => begin(); $('toMenu').onclick = menu; $('quit').onclick = menu;
+$('start').textContent = T.start; $('startHard').textContent = T.startHard; $('startHard').onclick = () => { wake(); begin('hard') }; $('again').textContent = T.again; $('toMenu').textContent = T.menu; $('home').textContent = T.home; $('quit').textContent = T.quit; $('snd').textContent = T.sound;
+$('start').onclick = () => { wake(); begin('easy') }; $('again').onclick = () => begin(); $('toMenu').onclick = menu; $('quit').onclick = menu;
 $('snd').onclick = () => { mute = !mute; $('snd').textContent = mute ? T.muted : T.sound; $('snd').blur() };
 $('home').onclick = () => { location.href = 'leons-resort.html#summer' };
-if (location.hash === '#test') window.__golf = { get ball() { return ball }, get hole() { return hole }, get n() { return n }, get shots() { return shots }, get wait() { return wait }, get card() { return card }, shoot, still, HOLES, RULES, goto: i => { n = i; tee() } };
+if (location.hash === '#test') window.__golf = { get ball() { return ball }, get hole() { return hole }, get n() { return n }, get shots() { return shots }, get wait() { return wait }, get card() { return card }, shoot, still, HOLES, HARD, RULES, goto: i => { n = i; tee() } };
+if (location.hash === '#test') window.__golf.sim = (h, x, y, a, p, t0) => {   // one pretend shot, played instantly, for the robot that checks every hole can be finished
+  const keep = { hole, ball, t, shots, wait, n: card.length, words };
+  hole = h; t = t0; shots = 0; words = []; ball = { x, y, vx: Math.cos(a) * p * RULES.power, vy: Math.sin(a) * p * RULES.power, lx: x, ly: y, in: 0, hide: 0, sand: 0, ice: 0 };
+  let i = 0; for (; i < 2400; i++) { t += 1 / 120; const b = ball; if (b.hide > 0) { b.hide -= 1 / 120; if (b.hide <= 0) { b.hide = 0; const q = b.px, L = Math.hypot(q[4], q[5]); b.x = q[2]; b.y = q[3]; b.vx = q[4] / L * 250; b.vy = q[5] / L * 250 } continue }
+    physics(1 / 120); if (b.in || (i > 5 && Math.hypot(b.vx, b.vy) < 1 && !(h.slope || []).some(z => inBox(z, b.x, b.y)))) break }
+  const out = { x: ball.x, y: ball.y, in: !!ball.in, wet: shots > 0, t };
+  hole = keep.hole; ball = keep.ball; t = keep.t; shots = keep.shots; wait = keep.wait; card.length = keep.n; words = keep.words; return out;
+};
 menu(); requestAnimationFrame(frame);
 }
 </script>

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Léon's World</title>
-<meta name="claude:search" content="Léon's World is a little planet of games for kids. Tap the mountain to play Léon's Line, a snowboarding ski resort game. Tap the Joke Machine for a joke of the day with laugh and groan buttons, or the top hat for a number magic trick. It looks like a cartoon snow planet in space with a yeti, a crocodile and a cookie moon.">
+<meta name="claude:search" content="Léon's World is a little planet of games for kids. Tap the mountain to play Léon's Line, a snowboarding ski resort game. Tap the Joke Machine for a joke of the day with laugh and groan buttons, or the top hat for a number magic trick. It works in English and French. It looks like a cartoon snow planet in space with a yeti, a crocodile and a cookie moon.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;900&display=swap">
 <style>
@@ -34,14 +34,15 @@ a:focus-visible,button:focus-visible{outline:4px solid var(--sun);outline-offset
 .place:focus-visible .tag{stroke:var(--sun);stroke-width:5}
 #moon{animation:bob 5s ease-in-out infinite alternate}
 #yeti{animation:peek 4s ease-in-out infinite alternate;transform-origin:400px 590px}
+#lang{position:absolute;top:12px;right:12px;display:flex;background:#fff;border-radius:16px;padding:4px;gap:2px;box-shadow:0 4px 0 #0004}
+#lang button{font-family:var(--show);font-size:19px;min-width:50px;min-height:44px;border-radius:12px;background:none;color:var(--ink)}
+#lang [aria-pressed=true]{background:var(--orange);color:#fff}
 @keyframes bob{to{transform:translateY(14px)}}
 @keyframes peek{from{transform:rotate(-109deg)}to{transform:rotate(-101deg)}}
 </style>
 <main id="world">
-<svg viewBox="80 0 640 900" preserveAspectRatio="xMidYMid meet" role="group" aria-label="Léon's World: a planet with places to play">
-  <text x="400" y="112" font-size="90" fill="#fff" stroke="#ff7a1a" stroke-width="14" stroke-linejoin="round" paint-order="stroke fill">Léon's World</text>
-  <rect x="310" y="138" width="180" height="42" rx="21" fill="#ffd21f"/>
-  <text x="400" y="168" font-size="25" fill="#12275a" id="boss">Boss: Léon</text>
+<svg viewBox="80 0 640 900" preserveAspectRatio="xMidYMid meet" role="group" data-ta="worldAria" aria-label="Léon's World: a planet with places to play">
+  <text id="title" x="400" y="118" font-size="90" fill="#fff" stroke="#ff7a1a" stroke-width="14" stroke-linejoin="round" paint-order="stroke fill" data-t="world">Léon's World</text>
 
   <!-- cookie moon -->
   <g id="moon"><circle cx="142" cy="258" r="34" fill="#c98a4a"/><circle cx="170" cy="236" r="15" fill="#0b1840"/>
@@ -54,17 +55,17 @@ a:focus-visible,button:focus-visible{outline:4px solid var(--sun);outline-offset
   <g transform="rotate(106 400 590)"><rect x="362" y="296" width="76" height="70" rx="26" fill="#3fae4a"/><circle cx="380" cy="302" r="11" fill="#3fae4a"/><circle cx="420" cy="302" r="11" fill="#3fae4a"/>
     <circle cx="380" cy="301" r="5" fill="#12275a"/><circle cx="420" cy="301" r="5" fill="#12275a"/><circle cx="390" cy="326" r="3" fill="#1d6b27"/><circle cx="410" cy="326" r="3" fill="#1d6b27"/></g>
 
-  <a class="place" href="#leons-line" aria-label="Play Léon's Line, the ski resort">
+  <a class="place" href="#leons-line" data-ta="lineAria" aria-label="Play Léon's Line, the ski resort">
     <g class="thing"><path d="M288 380L400 196L512 380z" fill="#5b78c7"/><path d="M400 196l42 69l-22 -9l-20 18l-20 -18l-22 9z" fill="#fff"/>
       <path d="M412 290q30 30 -6 50t10 46" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-dasharray="2 13"/>
       <path d="M306 380l34 -58l34 58z" fill="#1d6b27"/><path d="M454 380l26 -44l26 44z" fill="#1d6b27"/></g>
   </a>
-  <a class="place" href="#jokes" aria-label="Open the Joke Machine">
+  <a class="place" href="#jokes" data-ta="jokesAria" aria-label="Open the Joke Machine">
     <g transform="rotate(-48 400 590) translate(0 -26)"><g class="thing"><path d="M400 262v-30" stroke="#fff" stroke-width="6"/><circle cx="400" cy="226" r="11" fill="#ffd21f"/>
       <rect x="350" y="258" width="100" height="112" rx="18" fill="#ff7a1a"/><rect x="363" y="272" width="74" height="46" rx="9" fill="#fff"/>
       <text x="400" y="306" font-size="27" fill="#12275a">HA!</text><circle cx="378" cy="338" r="8" fill="#ffd21f"/><circle cx="400" cy="338" r="8" fill="#9be04a"/><circle cx="422" cy="338" r="8" fill="#fff"/></g></g>
   </a>
-  <a class="place" href="#magic" aria-label="Open the Magic Show">
+  <a class="place" href="#magic" data-ta="magicAria" aria-label="Open the Magic Show">
     <g transform="rotate(48 400 590) translate(0 -26)"><g class="thing"><ellipse cx="386" cy="232" rx="10" ry="30" fill="#fff"/><ellipse cx="414" cy="232" rx="10" ry="30" fill="#fff"/><ellipse cx="386" cy="234" rx="4" ry="19" fill="#ffb3c7"/><ellipse cx="414" cy="234" rx="4" ry="19" fill="#ffb3c7"/>
       <rect x="360" y="256" width="80" height="100" rx="8" fill="#8b4be8"/><rect x="360" y="322" width="80" height="18" fill="#ffd21f"/><ellipse cx="400" cy="358" rx="66" ry="13" fill="#8b4be8"/>
       <path d="M400 276l5 11l12 1l-9 8l3 12l-11 -7l-11 7l3 -12l-9 -8l12 -1z" fill="#ffd21f"/></g></g>
@@ -75,18 +76,19 @@ a:focus-visible,button:focus-visible{outline:4px solid var(--sun);outline-offset
   <path d="M176 504A240 240 0 0 1 624 504Q560 470 500 496T400 480T300 498T176 504z" fill="#fff"/>
   <circle cx="246" cy="660" r="26" fill="#5aa3e0"/><circle cx="560" cy="700" r="18" fill="#5aa3e0"/><circle cx="330" cy="782" r="14" fill="#5aa3e0"/><circle cx="486" cy="790" r="22" fill="#5aa3e0"/>
 
-  <!-- signs: tap these too -->
-  <a class="place" href="#leons-line" tabindex="-1" aria-hidden="true"><rect class="tag" x="296" y="374" width="208" height="52" rx="26" fill="#12275a"/><text x="400" y="410" font-size="30" fill="#fff">Léon's Line</text></a>
-  <a class="place" href="#jokes" tabindex="-1" aria-hidden="true"><rect class="tag" x="170" y="498" width="210" height="52" rx="26" fill="#12275a"/><text x="275" y="534" font-size="29" fill="#fff">Joke Machine</text></a>
-  <a class="place" href="#magic" tabindex="-1" aria-hidden="true"><rect class="tag" x="424" y="498" width="200" height="52" rx="26" fill="#12275a"/><text x="524" y="534" font-size="29" fill="#fff">Magic Show</text></a>
+  <!-- signs: tap these too. The script sizes each one to fit its words. -->
+  <a class="place sign" href="#leons-line" tabindex="-1" aria-hidden="true" data-cx="400"><rect class="tag" y="374" height="52" rx="26" fill="#12275a"/><text y="410" font-size="29" fill="#fff" data-t="line">Léon's Line</text></a>
+  <a class="place sign" href="#jokes" tabindex="-1" aria-hidden="true" data-cx="300"><rect class="tag" y="484" height="52" rx="26" fill="#12275a"/><text y="520" font-size="28" fill="#fff" data-t="jokes">Joke Machine</text></a>
+  <a class="place sign" href="#magic" tabindex="-1" aria-hidden="true" data-cx="500"><rect class="tag" y="546" height="52" rx="26" fill="#12275a"/><text y="582" font-size="28" fill="#fff" data-t="magic">Magic Show</text></a>
 
   <!-- not built yet -->
-  <g opacity=".92"><rect x="232" y="604" width="336" height="50" rx="12" fill="none" stroke="#12275a" stroke-width="4" stroke-dasharray="9 8"/>
-    <text x="354" y="638" font-size="23" fill="#12275a">Weekly Challenge</text><rect x="490" y="615" width="64" height="28" rx="14" fill="#12275a"/><text x="522" y="636" font-size="17" fill="#ffd21f">SOON</text>
-    <rect x="296" y="670" width="208" height="50" rx="12" fill="none" stroke="#12275a" stroke-width="4" stroke-dasharray="9 8"/>
-    <text x="364" y="704" font-size="23" fill="#12275a">Ideas Box</text><rect x="428" y="681" width="64" height="28" rx="14" fill="#12275a"/><text x="460" y="702" font-size="17" fill="#ffd21f">SOON</text></g>
-  <text x="400" y="872" font-size="22" fill="#bfe3ff">Tap a place to go there</text>
+  <g class="soon" data-cx="400" opacity=".92"><rect class="dash" y="626" height="50" rx="12" fill="none" stroke="#12275a" stroke-width="4" stroke-dasharray="9 8"/>
+    <text class="nm" y="660" font-size="23" fill="#12275a" data-t="challenge">Weekly Challenge</text><rect class="pill" y="637" height="28" rx="14" fill="#12275a"/><text class="sn" y="658" font-size="17" fill="#ffd21f" data-t="soon">SOON</text></g>
+  <g class="soon" data-cx="400" opacity=".92"><rect class="dash" y="690" height="50" rx="12" fill="none" stroke="#12275a" stroke-width="4" stroke-dasharray="9 8"/>
+    <text class="nm" y="724" font-size="23" fill="#12275a" data-t="ideas">Ideas Box</text><rect class="pill" y="701" height="28" rx="14" fill="#12275a"/><text class="sn" y="722" font-size="17" fill="#ffd21f" data-t="soon">SOON</text></g>
+  <text x="400" y="872" font-size="22" fill="#bfe3ff" data-t="tap">Tap a place to go there</text>
 </svg>
+<div id="lang" role="group" aria-label="Language / Langue"><button data-lang="en" aria-pressed="true">EN</button><button data-lang="fr" aria-pressed="false">FR</button></div>
 </main>
 
 <style>
@@ -118,12 +120,12 @@ a:focus-visible,button:focus-visible{outline:4px solid var(--sun);outline-offset
 #jscore{background:#2a1000;color:#ffd9b8;border-radius:14px;padding:9px 12px}
 </style>
 <section id="jokes" class="room" hidden>
-  <a class="back" href="#world">Back to Léon's World</a>
+  <a class="back" href="#world" data-t="back">Back to Léon's World</a>
   <div class="card">
-    <h1>Joke Machine</h1>
+    <h1 data-t="jokes">Joke Machine</h1>
     <div id="screen" aria-live="polite"><div id="jlabel">Joke of the day</div><div id="jq"></div><div id="ja" class="wait"></div></div>
     <button class="go" id="jgo">Tell me!</button>
-    <div class="row" id="votes" hidden><button class="pick" id="ha">HA HA!</button><button class="pick" id="groan">GROAN...</button></div>
+    <div class="row" id="votes" hidden><button class="pick" id="ha" data-t="ha">HA HA!</button><button class="pick" id="groan" data-t="groan">GROAN...</button></div>
     <p id="jsay" aria-live="polite"></p>
     <p id="jscore" class="small"></p>
   </div>
@@ -137,26 +139,25 @@ a:focus-visible,button:focus-visible{outline:4px solid var(--sun);outline-offset
 #mtext{font-size:25px;line-height:1.25;font-weight:900;min-height:96px;display:grid;place-items:center}
 #mbig{font-family:var(--show);font-size:110px;line-height:1;color:var(--sun);text-shadow:0 6px 0 #8a5a00}
 #magic .go{background:var(--sun);color:#1c0b3a;box-shadow:0 5px 0 #8a5a00}
-#bossbtn{background:none;color:#c9a8ff;text-decoration:underline;min-height:44px;font-size:16px}
+#secretbtn{background:none;color:#c9a8ff;text-decoration:underline;min-height:44px;font-size:16px}
 #pad{display:grid;gap:10px}
 #magic .pick{background:#6a35c9;box-shadow:0 5px 0 #2c1166;font-size:21px}
-#dots{font-family:var(--show);font-size:22px;letter-spacing:.1em;color:var(--sun);min-height:1.2em}
+#magicword{font:900 20px var(--talk);min-height:58px;border-radius:16px;border:4px solid #c9a8ff;background:#fff;color:var(--ink);padding:0 12px;text-align:center;width:100%}
 #secret{text-align:left;background:#fff;color:var(--ink);border-radius:16px;padding:14px 16px;display:grid;gap:8px;font-size:17px}
 #secret h2{font-size:24px;color:var(--curtain)}
 #secret b{color:var(--orange)}
 </style>
 <section id="magic" class="room" hidden>
-  <a class="back" href="#world">Back to Léon's World</a>
+  <a class="back" href="#world" data-t="back">Back to Léon's World</a>
   <div class="card">
-    <h1>Magic Show</h1>
+    <h1 data-t="magic">Magic Show</h1>
     <div aria-live="polite"><div id="mstep"></div><div id="mtext"></div><div id="mbig" hidden></div></div>
     <button class="go" id="mgo">Done!</button>
-    <button id="bossbtn">Boss only: how does the trick work?</button>
-    <div id="pad" hidden>
-      <p class="small" id="padsay">Tap the boss code. Three taps!</p>
-      <div id="dots" aria-hidden="true"></div>
-      <div class="row"><button class="pick" data-k="yeti">YETI</button><button class="pick" data-k="cookie">COOKIE</button><button class="pick" data-k="croc">CROC</button><button class="pick" data-k="fart">FART</button></div>
-    </div>
+    <button id="secretbtn" data-t="secretAsk">Secret code: how does the trick work?</button>
+    <form id="pad" hidden>
+      <label for="magicword" class="small" id="padsay"></label>
+      <div class="row"><input id="magicword" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="24"><button class="pick" data-t="ok">OK</button></div>
+    </form>
     <div id="secret" hidden></div>
   </div>
 </section>
@@ -165,39 +166,102 @@ a:focus-visible,button:focus-visible{outline:4px solid var(--sun);outline-offset
 #line{position:fixed;inset:0;background:var(--snow)}
 #line iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 </style>
-<section id="line" hidden><iframe id="game" title="Léon's Line" allow="fullscreen"></iframe></section>
+<section id="line" hidden><iframe id="game" title="Léon's Line" allow="fullscreen" ></iframe></section>
 
 <script>
 /* ===== LÉON'S WORLD RULES: change these to change your world ===== */
 const WORLD = {
-  boss: 'Léon',                          // who is the boss of this world
-  magicAdd: 10,                          // the number the magic trick adds. It must be EVEN. The answer is always half of it!
-  bossCode: ['yeti', 'cookie', 'croc'],  // the secret taps. You can use: 'yeti'  'cookie'  'croc'  'fart'
-  robotHeard: 10                         // Robo-Yeti has heard this many jokes. Hear more to beat him!
+  magicAdd: 10,               // the number the magic trick adds. It must be EVEN. The answer is always half of it!
+  secretCode: 'magicears1',   // type this in the Magic Show to see how the trick works
+  robotHeard: 10              // Robo-Yeti has heard this many jokes. Hear more to beat him!
 };
-// The jokes. The boss approves every joke. Add your own like this:  ['The question?', 'The funny answer!'],
-const JOKES = [
-  ['What do you get when you cross a snowman and a crocodile?', 'Frostbite!'],
-  ['Where do yetis keep their money?', 'In a snow bank!'],
-  ['Why did the cookie go to the doctor?', 'It felt crummy!'],
-  ['Why did the chicken cross the piste?', 'To get to the other slide!'],
-  ['What do you call a crocodile in a vest?', 'An investigator!'],
-  ['What do you call a dinosaur fart?', 'A blast from the past!'],
-  ['What did one snowman say to the other snowman?', 'Can you smell carrots?'],
-  ['How does a yeti get to school?', 'By icicle!'],
-  ['Why did the orange stop halfway up the mountain?', 'It ran out of juice!'],
-  ['What do you call an old snowman?', 'Water!'],
-  ['Why do mountains never get cold?', 'They wear snow caps!'],
-  ['What is a crocodile\'s favourite card game?', 'Snap!'],
-  ['Why was the maths book sad?', 'It had too many problems!'],
-  ['What do you call a yeti with a six-pack?', 'The abdominal snowman!']
-];
+// The jokes. English jokes for English, French jokes for French: they are different jokes, not translations.
+// Add your own like this:  ['The question?', 'The funny answer!'],
+const JOKES = {
+  en: [
+    ['What do you get when you cross a snowman and a crocodile?', 'Frostbite!'],
+    ['Where do yetis keep their money?', 'In a snow bank!'],
+    ['Why did the cookie go to the doctor?', 'It felt crummy!'],
+    ['Why did the chicken cross the piste?', 'To get to the other slide!'],
+    ['What do you call a crocodile in a vest?', 'An investigator!'],
+    ['What do you call a dinosaur fart?', 'A blast from the past!'],
+    ['What did one snowman say to the other snowman?', 'Can you smell carrots?'],
+    ['How does a yeti get to school?', 'By icicle!'],
+    ['Why did the orange stop halfway up the mountain?', 'It ran out of juice!'],
+    ['What do you call an old snowman?', 'Water!'],
+    ['Why do mountains never get cold?', 'They wear snow caps!'],
+    ['What is a crocodile\'s favourite card game?', 'Snap!'],
+    ['Why was the maths book sad?', 'It had too many problems!'],
+    ['What do you call a yeti with a six-pack?', 'The abdominal snowman!']
+  ],
+  fr: [
+    ['Que fait une fraise sur un cheval ?', 'Tagada, tagada !'],
+    ['Comment appelle-t-on un yéti qui fait du ski ?', 'L\'abominable homme des pistes !'],
+    ['Comment appelle-t-on un pet de dinosaure ?', 'Un prout-historique !'],
+    ['Que mange un bonhomme de neige au petit déjeuner ?', 'Des flocons d\'avoine !'],
+    ['Pourquoi le biscuit est-il allé chez le docteur ?', 'Parce qu\'il se sentait en miettes !'],
+    ['Qu\'est-ce qui est jaune et qui attend ?', 'Jonathan !'],
+    ['Quel est le comble pour un électricien ?', 'De ne pas être au courant !'],
+    ['Pourquoi les poissons vivent-ils dans l\'eau salée ?', 'Parce que dans l\'eau poivrée, ils éternueraient !'],
+    ['Pourquoi les vaches ferment-elles les yeux pendant la traite ?', 'Pour faire du lait concentré !'],
+    ['Qu\'est-ce qui fait « nioc nioc » ?', 'Un canard qui parle en verlan !'],
+    ['Pourquoi les plongeurs plongent-ils toujours en arrière ?', 'Parce que sinon, ils tomberaient dans le bateau !'],
+    ['Comment appelle-t-on un chat tombé dans un pot de peinture le jour de Noël ?', 'Un chat-peint de Noël !'],
+    ['Quelle est la ville la plus vieille du monde ?', 'Milan !'],
+    ['Quel est le sport le plus fruité ?', 'La boxe : tu prends des pêches dans la poire et tu tombes dans les pommes !']
+  ]
+};
+/* ================================================================== */
+
+/* ===== THE WORDS, in English and in French. Every word on the page lives here. ===== */
+const WORDS = {
+  en: {
+    world: "Léon's World", worldAria: "Léon's World: a planet with places to play", titleSize: 90,
+    line: "Léon's Line", lineAria: "Play Léon's Line, the ski resort",
+    jokes: 'Joke Machine', jokesAria: 'Open the Joke Machine', magic: 'Magic Show', magicAria: 'Open the Magic Show',
+    challenge: 'Weekly Challenge', ideas: 'Ideas Box', soon: 'SOON', tap: 'Tap a place to go there', back: "Back to Léon's World",
+    jokeDay: 'Joke of the day', jokeN: (n, all) => 'Joke ' + n + ' of ' + all, tell: 'Tell me!', next: 'Next joke', ha: 'HA HA!', groan: 'GROAN...',
+    giggle: 'The machine giggles so much a bolt falls off.', sorry: 'The machine is so sorry it farts.',
+    heard: (n, all) => 'You have heard ' + n + ' of ' + all + ' jokes.', beat: 'You beat Robo-Yeti!',
+    robot: (r, more) => 'Robo-Yeti has heard ' + r + '. Hear ' + more + ' more to beat him!', tally: (h, g) => 'Ha has: ' + h + '   Groans: ' + g,
+    step: (n, all) => 'Step ' + n + ' of ' + all, abra: 'Abracadabra!', mind: 'I can read your mind. Your answer is...',
+    steps: add => ['Think of a secret number. Do not tell me! A small one is easier.', 'Double it.', 'Add ' + add + '.', 'Now halve it. Cut it in two!', 'Take away your secret number.'],
+    got: 'Got one!', done: 'Done!', again: 'Do it again', secretAsk: 'Secret code: how does the trick work?', padsay: 'Type the secret code.', ok: 'OK',
+    nope: 'Nope! That is not the secret code. Try again.',
+    secret: (add, answer, eg) => '<h2>Léon\'s secret</h2>' +
+      '<p>Doubling and then halving gets you back to the secret number. Taking it away makes it vanish.</p>' +
+      '<p>All that is left is <b>half of the number you added</b>. You added ' + add + ', so the answer is always <b>' + answer + '</b>.</p>' +
+      '<p>Try it with ' + eg + ': ' + eg + ', then ' + eg * 2 + ', then ' + (eg * 2 + add) + ', then ' + (eg + answer) + ', then <b>' + answer + '</b>.</p>' +
+      '<p>To do it for real: say the five steps to a friend. Pick any even number to add. Stare at them, wiggle your fingers, and say half of it.</p>'
+  },
+  fr: {
+    world: 'Le Monde de Léon', worldAria: 'Le Monde de Léon : une planète pleine d\'endroits pour jouer', titleSize: 62,
+    line: 'La Ligne de Léon', lineAria: 'Jouer à La Ligne de Léon, la station de ski',
+    jokes: 'Machine à Blagues', jokesAria: 'Ouvrir la Machine à Blagues', magic: 'Spectacle de Magie', magicAria: 'Ouvrir le Spectacle de Magie',
+    challenge: 'Défi de la Semaine', ideas: 'Boîte à Idées', soon: 'BIENTÔT', tap: 'Touche un endroit pour y aller', back: 'Retour au Monde de Léon',
+    jokeDay: 'Blague du jour', jokeN: (n, all) => 'Blague ' + n + ' sur ' + all, tell: 'Raconte !', next: 'Blague suivante', ha: 'HA HA !', groan: 'BOUH...',
+    giggle: 'La machine rigole tellement qu\'elle perd un boulon.', sorry: 'La machine est tellement désolée qu\'elle pète.',
+    heard: (n, all) => 'Tu as écouté ' + n + ' blague' + (n > 1 ? 's' : '') + ' sur ' + all + '.', beat: 'Tu as battu Robo-Yéti !',
+    robot: (r, more) => 'Robo-Yéti en a écouté ' + r + '. Encore ' + more + ' pour le battre !', tally: (h, g) => 'Ha ha : ' + h + '   Bouh : ' + g,
+    step: (n, all) => 'Étape ' + n + ' sur ' + all, abra: 'Abracadabra !', mind: 'Je lis dans tes pensées. Ta réponse est...',
+    steps: add => ['Pense à un nombre secret. Ne me le dis pas ! Un petit, c\'est plus facile.', 'Multiplie-le par 2.', 'Ajoute ' + add + '.', 'Maintenant, divise par 2. Coupe-le en deux !', 'Enlève ton nombre secret.'],
+    got: 'J\'en ai un !', done: 'C\'est fait !', again: 'On recommence', secretAsk: 'Code secret : comment marche le tour ?', padsay: 'Tape le code secret.', ok: 'OK',
+    nope: 'Raté ! Ce n\'est pas le code secret. Essaie encore.',
+    secret: (add, answer, eg) => '<h2>Le secret de Léon</h2>' +
+      '<p>Multiplier par 2 puis diviser par 2, ça redonne le nombre secret. Quand on l\'enlève, il disparaît.</p>' +
+      '<p>Il ne reste que <b>la moitié du nombre ajouté</b>. Tu as ajouté ' + add + ', donc la réponse est toujours <b>' + answer + '</b>.</p>' +
+      '<p>Essaie avec ' + eg + ' : ' + eg + ', puis ' + eg * 2 + ', puis ' + (eg * 2 + add) + ', puis ' + (eg + answer) + ', puis <b>' + answer + '</b>.</p>' +
+      '<p>Pour le faire en vrai : dis les cinq étapes à un copain. Choisis un nombre pair à ajouter. Regarde-le dans les yeux, agite les doigts, et annonce la moitié.</p>'
+  }
+};
 /* ================================================================== */
 
 const $ = i => document.getElementById(i);
 const get = k => { try { return localStorage.getItem('leons-world-' + k) } catch {} };
 const put = (k, v) => { try { localStorage.setItem('leons-world-' + k, v) } catch {} };
-$('boss').textContent = 'Boss: ' + WORLD.boss;
+let lang = get('lang') || ((navigator.language || 'en').toLowerCase().startsWith('fr') ? 'fr' : 'en');
+if (!WORDS[lang]) lang = 'en';
+let T = WORDS[lang];
 
 // ----- little sounds -----
 let ac;
@@ -219,6 +283,32 @@ const sound = {
 };
 addEventListener('pointerdown', wake, true); addEventListener('keydown', wake, true);
 
+// ----- the two languages -----
+function fitSigns() {   // make each sign on the planet as wide as its words
+  if ($('world').hidden) return;
+  for (const a of document.querySelectorAll('.sign')) {
+    const cx = +a.dataset.cx, t = a.querySelector('text'), r = a.querySelector('rect');
+    t.setAttribute('x', cx); const w = t.getComputedTextLength() + 48; r.setAttribute('x', cx - w / 2); r.setAttribute('width', w);
+  }
+  for (const s of document.querySelectorAll('.soon')) {
+    const cx = +s.dataset.cx, nm = s.querySelector('.nm'), sn = s.querySelector('.sn'), pill = s.querySelector('.pill'), dash = s.querySelector('.dash');
+    const a = nm.getComputedTextLength(), b = sn.getComputedTextLength() + 24, left = cx - (a + 14 + b) / 2;
+    nm.setAttribute('x', left + a / 2); pill.setAttribute('x', left + a + 14); pill.setAttribute('width', b); sn.setAttribute('x', left + a + 14 + b / 2);
+    dash.setAttribute('x', left - 18); dash.setAttribute('width', a + 14 + b + 36);
+  }
+}
+function speak() {   // put every word on the page into the chosen language
+  T = WORDS[lang]; document.documentElement.lang = lang;
+  for (const e of document.querySelectorAll('[data-t]')) e.textContent = T[e.dataset.t];
+  for (const e of document.querySelectorAll('[data-ta]')) e.setAttribute('aria-label', T[e.dataset.ta]);
+  for (const b of document.querySelectorAll('#lang button')) b.setAttribute('aria-pressed', b.dataset.lang === lang);
+  $('title').setAttribute('font-size', T.titleSize); $('game').title = T.line; $('padsay').textContent = T.padsay;
+  fitSigns(); jokeStart(); magicDraw();
+  if (!$('secret').hidden) $('secret').innerHTML = T.secret(add, answer, 3);
+}
+for (const b of document.querySelectorAll('#lang button')) b.onclick = () => { lang = b.dataset.lang; put('lang', lang); sound.pop(); speak() };
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitSigns);
+
 // ----- going from place to place -----
 const rooms = { jokes: $('jokes'), magic: $('magic'), 'leons-line': $('line') };
 function show() {
@@ -227,68 +317,56 @@ function show() {
   for (const k in rooms) rooms[k].hidden = rooms[k] !== room;
   if (name === 'leons-line') { const g = $('game'); if (!g.getAttribute('src')) g.src = 'leons-line.html'; g.focus() }
   if (name === 'magic') magicStart();
+  fitSigns();
 }
 addEventListener('hashchange', show);
 addEventListener('message', e => { if (e.data === 'leons-world-home') location.hash = 'world' });
 $('game').addEventListener('load', () => $('game').focus());
 
 // ----- Joke Machine -----
-const today = Math.floor(Date.now() / 864e5) % JOKES.length;
-let jn = 0, told = false, heard = [], votes = { ha: 0, groan: 0 };
+const day = Math.floor(Date.now() / 864e5);
+let jn = 0, told = false, voted = '', heard = [], votes = { ha: 0, groan: 0 };
 try { heard = JSON.parse(get('heard')) || []; votes = JSON.parse(get('votes')) || votes } catch {}
-heard = heard.filter(q => JOKES.some(j => j[0] === q));
+const jokeNow = () => { const list = JOKES[lang]; return list[(day + jn) % list.length] };
+function jokeStart() { jn = 0; told = false; voted = ''; jokeDraw() }
 function jokeDraw() {
-  const j = JOKES[(today + jn) % JOKES.length];
-  $('jlabel').textContent = jn % JOKES.length ? 'Joke ' + (jn % JOKES.length + 1) + ' of ' + JOKES.length : 'Joke of the day';
+  const list = JOKES[lang], j = jokeNow(), k = jn % list.length;
+  $('jlabel').textContent = k ? T.jokeN(k + 1, list.length) : T.jokeDay;
   $('jq').textContent = j[0]; $('ja').textContent = j[1]; $('ja').classList.toggle('wait', !told);
-  $('jgo').textContent = told ? 'Next joke' : 'Tell me!'; $('votes').hidden = !told;
-  const n = heard.length, r = WORLD.robotHeard;
-  $('jscore').textContent = 'You have heard ' + n + ' of ' + JOKES.length + ' jokes. ' +
-    (n > r ? 'You beat Robo-Yeti!' : 'Robo-Yeti has heard ' + r + '. Hear ' + (r + 1 - n) + ' more to beat him!') +
-    '  Ha has: ' + votes.ha + '  Groans: ' + votes.groan;
+  $('jgo').textContent = told ? T.next : T.tell; $('votes').hidden = !told;
+  $('ha').disabled = $('groan').disabled = !!voted;
+  $('jsay').textContent = voted === 'ha' ? T.giggle : voted === 'groan' ? T.sorry : '';
+  const n = list.filter(q => heard.includes(q[0])).length, r = Math.min(WORLD.robotHeard, list.length - 1);
+  $('jscore').textContent = T.heard(n, list.length) + ' ' + (n > r ? T.beat : T.robot(r, r + 1 - n)) + '   ' + T.tally(votes.ha, votes.groan);
 }
 $('jgo').onclick = () => {
-  if (told) { jn++; told = false; $('jsay').textContent = ''; $('ha').disabled = $('groan').disabled = false; sound.pop() }
-  else { told = true; const q = JOKES[(today + jn) % JOKES.length][0]; if (!heard.includes(q)) { heard.push(q); put('heard', JSON.stringify(heard)) } sound.pop() }
-  jokeDraw();
+  if (told) { jn++; told = false; voted = '' }
+  else { told = true; const q = jokeNow()[0]; if (!heard.includes(q)) { heard.push(q); put('heard', JSON.stringify(heard)) } }
+  sound.pop(); jokeDraw();
 };
-function vote(kind) {
-  votes[kind]++; put('votes', JSON.stringify(votes)); $('ha').disabled = $('groan').disabled = true;
-  if (kind === 'ha') { sound.laugh(); $('jsay').textContent = 'The machine giggles so much a bolt falls off.' }
-  else { sound.fart(); $('jsay').textContent = 'The machine is so sorry it farts.' }
-  jokeDraw();
-}
+function vote(kind) { votes[kind]++; put('votes', JSON.stringify(votes)); voted = kind; kind === 'ha' ? sound.laugh() : sound.fart(); jokeDraw() }
 $('ha').onclick = () => vote('ha'); $('groan').onclick = () => vote('groan');
-jokeDraw();
 
 // ----- Magic Show -----
 const add = WORLD.magicAdd + WORLD.magicAdd % 2, answer = add / 2;   // an odd number gets 1 added so the trick still works
-const STEPS = ['Think of a secret number. Do not tell me! A small one is easier.', 'Double it.', 'Add ' + add + '.', 'Now halve it. Cut it in two!', 'Take away your secret number.'];
-let ms = 0, typed = [];
-function magicStart() { ms = 0; typed = []; $('pad').hidden = $('secret').hidden = true; $('bossbtn').hidden = false; magicDraw() }
+let ms = 0;
+function magicStart() { ms = 0; $('pad').hidden = $('secret').hidden = true; $('secretbtn').hidden = false; magicDraw() }
 function magicDraw() {
-  const end = ms >= STEPS.length;
-  $('mstep').textContent = end ? 'Abracadabra!' : 'Step ' + (ms + 1) + ' of ' + STEPS.length;
-  $('mtext').textContent = end ? 'I can read your mind. Your answer is...' : STEPS[ms];
+  const steps = T.steps(add), end = ms >= steps.length;
+  $('mstep').textContent = end ? T.abra : T.step(ms + 1, steps.length);
+  $('mtext').textContent = end ? T.mind : steps[ms];
   $('mbig').hidden = !end; $('mbig').textContent = answer;
-  $('mgo').textContent = end ? 'Do it again' : ms ? 'Done!' : 'Got one!';
+  $('mgo').textContent = end ? T.again : ms ? T.done : T.got;
 }
-$('mgo').onclick = () => { if (ms >= STEPS.length) ms = 0; else ms++; ms >= STEPS.length ? sound.magic() : sound.pop(); magicDraw() };
-$('bossbtn').onclick = () => { $('pad').hidden = false; $('bossbtn').hidden = true; typed = []; $('dots').textContent = ''; $('padsay').textContent = 'Tap the boss code. Three taps!' };
-for (const b of document.querySelectorAll('#pad [data-k]')) b.onclick = () => {
-  typed.push(b.dataset.k); $('dots').textContent = typed.join(' + ').toUpperCase(); sound.pop();
-  if (typed.length < WORLD.bossCode.length) return;
-  if (typed.join() === WORLD.bossCode.join()) {
-    const eg = 3;
-    $('pad').hidden = true; $('secret').hidden = false; sound.magic();
-    $('secret').innerHTML = '<h2>The secret, boss</h2>' +
-      '<p>Doubling and then halving gets you back to the secret number. Taking it away makes it vanish.</p>' +
-      '<p>All that is left is <b>half of the number you added</b>. You added ' + add + ', so the answer is always <b>' + answer + '</b>.</p>' +
-      '<p>Try it with ' + eg + ': ' + eg + ', then ' + eg * 2 + ', then ' + (eg * 2 + add) + ', then ' + (eg + answer) + ', then <b>' + answer + '</b>.</p>' +
-      '<p>To do it for real: say the five steps to a friend. Pick any even number to add. Stare at them, wiggle your fingers, and say half of it.</p>';
-  } else { typed = []; sound.fart(); $('dots').textContent = ''; $('padsay').textContent = 'Nope! Only the boss knows the code. Try again.' }
+$('mgo').onclick = () => { const all = T.steps(add).length; if (ms >= all) ms = 0; else ms++; ms >= all ? sound.magic() : sound.pop(); magicDraw() };
+$('secretbtn').onclick = () => { $('pad').hidden = false; $('secretbtn').hidden = true; $('magicword').value = ''; $('padsay').textContent = T.padsay; $('magicword').focus() };
+$('pad').onsubmit = e => {
+  e.preventDefault();
+  const clean = v => String(v).toLowerCase().replace(/\s+/g, '');
+  if (clean($('magicword').value) === clean(WORLD.secretCode)) { $('pad').hidden = true; $('secret').hidden = false; $('secret').innerHTML = T.secret(add, answer, 3); sound.magic() }
+  else { $('magicword').value = ''; $('padsay').textContent = T.nope; sound.fart(); $('magicword').focus() }
 };
 
-show();
+speak(); show();
 </script>
 </body></html>

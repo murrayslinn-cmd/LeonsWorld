@@ -3,6 +3,7 @@
 A little planet of games that Léon and his dad make together.
 
 - `public/index.html`: the front page, the Joke Machine and the Magic Show
+- `public/dirtbike.html`: Dirt Bikes, a race down the mountain, also in its own file
 - `public/skydive.html`: Skydiving, in the Summer Resort, also in its own file
 - `public/archery.html`: Archery, in the Summer Resort. It is a game in its own file, opened from the summer map
 - `public/leons-resort.html`: Léon's Resort, the ski resort game (it was called Léon's Line, and its saves still use `leons-line-` keys)

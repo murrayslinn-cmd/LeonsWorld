@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Léon's Dirt Bikes</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;900&display=swap">
+<style>
+:root{color-scheme:light;--ink:#12275a;--orange:#ff7a1a;--sun:#ffd21f;--snow:#eef6ff}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden;background:#7ec8ff;color:var(--ink);font:700 17px/1.4 Nunito,system-ui,sans-serif;overscroll-behavior:none}
+body{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+h1,.big{font-family:"Lilita One",Impact,sans-serif;font-weight:400;line-height:1.05;margin:0}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:none}
+button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#hud{position:fixed;inset:12px 14px auto;display:flex;gap:10px;align-items:flex-start;pointer-events:none}
+#hud .stat{background:var(--ink);color:#fff;border-radius:14px;padding:8px 14px;white-space:nowrap}
+#hud .big{font-size:26px;font-variant-numeric:tabular-nums}
+#hud .sp{flex:1}
+#hud button{pointer-events:auto;background:#fff;border-radius:14px;min-width:48px;height:48px;padding:0 12px;box-shadow:0 3px 0 #b9cdea;white-space:nowrap}
+#pad{position:fixed;inset:auto 14px 22px;display:none;justify-content:space-between;align-items:flex-end;pointer-events:none}
+.touch #pad.on{display:flex}
+#pad div{display:flex;gap:10px}
+#pad button{pointer-events:auto;width:76px;height:76px;border-radius:24px;background:#ffffffe0;box-shadow:0 5px 0 #a9c1e4;font:400 30px "Lilita One",Impact,sans-serif}
+#pad #gas{width:112px;height:112px;border-radius:50%;background:#9be04a;box-shadow:0 6px 0 #5c9a1b;font-size:26px}
+#pad button.down{transform:translateY(4px);box-shadow:0 2px 0 #5c9a1b}
+.panel{position:fixed;inset:0;display:grid;place-items:center;padding:16px;overflow-y:auto;touch-action:pan-y}
+.card{background:var(--orange);color:#2a1000;border-radius:28px;padding:22px 22px 24px;width:min(440px,100%);text-align:center;box-shadow:0 8px 0 #b94a00;display:grid;gap:12px}
+.card h1{font-size:clamp(40px,11vw,54px);color:#fff;text-shadow:0 4px 0 #a23f00}
+.card p{margin:0}
+.go{font:400 28px "Lilita One",Impact,sans-serif;background:var(--ink);color:#fff;border-radius:18px;padding:12px 30px;box-shadow:0 5px 0 #060f2b;min-height:60px}
+.go:active{transform:translateY(4px);box-shadow:0 1px 0 #060f2b}
+.alt{background:#fff;border-radius:14px;min-height:46px;padding:8px 18px;color:var(--ink);font-weight:900}
+.small{font-size:15px}
+.pill{justify-self:center;background:#2a1000;color:#ffd9b8;border-radius:14px;padding:8px 14px}
+#endbig{font:400 60px "Lilita One",Impact,sans-serif;color:#fff;text-shadow:0 5px 0 #a23f00;line-height:1}
+kbd{font:inherit;background:#fff;border-radius:6px;padding:1px 8px}
+</style>
+</head><body>
+<canvas id="c"></canvas>
+<div id="hud" hidden>
+  <div class="stat"><div class="big" id="time">0.0</div><div id="place"></div></div>
+  <span class="sp"></span>
+  <button id="snd"></button><button id="quit"></button>
+</div>
+<div id="pad"><div><button id="bl" aria-label="Lean back">◀</button><button id="br" aria-label="Lean forward">▶</button></div><button id="gas"></button></div>
+<div class="panel" id="menu"><div class="card">
+  <h1 id="mTitle"></h1>
+  <p id="mText"></p>
+  <p class="small" id="mHow"></p>
+  <p class="pill small" id="mBest"></p>
+  <button class="go" id="start"></button>
+  <button class="alt" id="home"></button>
+</div></div>
+<div class="panel" id="end" hidden><div class="card">
+  <h1 id="eTitle"></h1>
+  <div id="endbig"></div>
+  <p id="eText"></p>
+  <button class="go" id="again"></button>
+  <button class="alt" id="toMenu"></button>
+</div></div>
+
+<script>
+{
+/* ===== LÉON'S DIRT BIKE RULES: change these to change the race ===== */
+const RULES = {
+  engine: 430,        // how hard the bike pulls. Bigger = faster
+  gravity: 1500,      // how fast you come back down from a jump
+  spin: 14,           // how quickly you can lean in the air
+  crashAngle: 1.0,    // how wonky a landing can be before you fall off. Bigger = easier
+  flipBoost: 150,     // extra speed for landing a flip
+  rivals: [372, 398, 422],   // how fast the three other riders go
+  robot: 37           // Robo-Rider's time to beat, in seconds
+};
+// The track, from the top of the mountain to the bottom. at = how far along, size = how big.
+// You can use: 'jump'  'bumps'  'hill'  'drop'  'mud'
+const TRACK = [
+  { at: 900, kind: 'jump', size: 55 }, { at: 1700, kind: 'bumps', size: 16 }, { at: 2700, kind: 'hill', size: 90 }, { at: 3700, kind: 'jump', size: 80 },
+  { at: 4500, kind: 'mud', size: 420 }, { at: 5500, kind: 'drop', size: 150 }, { at: 6300, kind: 'jump', size: 65 }, { at: 7000, kind: 'jump', size: 65 },
+  { at: 7900, kind: 'bumps', size: 20 }, { at: 9000, kind: 'hill', size: 120 }, { at: 10000, kind: 'jump', size: 110 }, { at: 11000, kind: 'mud', size: 380 },
+  { at: 12000, kind: 'drop', size: 190 }, { at: 12900, kind: 'jump', size: 85 }, { at: 13700, kind: 'bumps', size: 18 }
+];
+const FINISH = 14800;
+/* ==================================================================== */
+
+const WORDS = {
+  en: { title: 'Dirt Bikes', text: 'Race three riders down the mountain. Fly off the jumps, land on both wheels and do a flip if you dare!',
+    howK: 'Hold <kbd>Space</kbd> or <kbd>↑</kbd> for gas. In the air, <kbd>←</kbd> leans back and <kbd>→</kbd> leans forward. On the ground, <kbd>←</kbd> brakes.',
+    howT: 'Hold GAS to go. In the air, the arrows lean you back and forward. Land on both wheels!', start: 'Start the engine!', home: 'Summer Resort', gas: 'GAS', sound: 'Sound', muted: 'Muted', quit: 'Stop',
+    best: n => 'Your best: ' + n + ' s', none: 'No time yet.', robot: n => 'Robo-Rider: ' + n + ' s. Can you beat it?', beat: 'You beat Robo-Rider!', place: n => ['1st', '2nd', '3rd', '4th'][n - 1] + ' of 4', go: 'GO!',
+    flip: 'BACKFLIP!', front: 'FRONT FLIP!', double: 'DOUBLE FLIP!', perfect: 'Perfect landing!', crash: ['Wipeout!', 'Face full of mud!', 'Ouch! Back on the bike!', 'Whoops!'], mud: 'MUD! Keep the gas on!', air: 'BIG AIR!',
+    endT: ['YOU WIN!', '2nd place!', '3rd place!', '4th place!'], secs: 'seconds', record: 'New record!', again: 'Race again', menu: 'Back' },
+  fr: { title: 'Motocross', text: 'Fais la course contre trois pilotes en descendant la montagne. Décolle sur les bosses, atterris sur les deux roues et tente un salto si tu oses !',
+    howK: 'Garde <kbd>Espace</kbd> ou <kbd>↑</kbd> appuyé pour accélérer. En l\'air, <kbd>←</kbd> penche en arrière et <kbd>→</kbd> en avant. Au sol, <kbd>←</kbd> freine.',
+    howT: 'Garde GAZ appuyé pour avancer. En l\'air, les flèches te penchent en arrière et en avant. Atterris sur les deux roues !', start: 'Démarre le moteur !', home: 'Station d\'Été', gas: 'GAZ', sound: 'Son', muted: 'Son coupé', quit: 'Arrêter',
+    best: n => 'Ton record : ' + n + ' s', none: 'Pas encore de temps.', robot: n => 'Robo-Pilote : ' + n + ' s. Peux-tu le battre ?', beat: 'Tu as battu Robo-Pilote !', place: n => ['1er', '2e', '3e', '4e'][n - 1] + ' sur 4', go: 'PARTEZ !',
+    flip: 'SALTO ARRIÈRE !', front: 'SALTO AVANT !', double: 'DOUBLE SALTO !', perfect: 'Atterrissage parfait !', crash: ['Gamelle !', 'La tête dans la boue !', 'Aïe ! Remonte en selle !', 'Oups !'], mud: 'DE LA BOUE ! Garde les gaz !', air: 'GROS SAUT !',
+    endT: ['TU GAGNES !', '2e place !', '3e place !', '4e place !'], secs: 'secondes', record: 'Nouveau record !', again: 'Refaire la course', menu: 'Retour' }
+};
+
+const $ = i => document.getElementById(i), cv = $('c'), g = cv.getContext('2d'), TAU = Math.PI * 2;
+const get = k => { try { return localStorage.getItem(k) } catch {} }, put = (k, v) => { try { localStorage.setItem(k, v) } catch {} };
+const lang = get('leons-world-lang') || ((navigator.language || 'en').toLowerCase().startsWith('fr') ? 'fr' : 'en'), T = WORDS[lang] || WORDS.en;
+document.documentElement.lang = lang; document.title = T.title;
+const BEST = 'leons-line-best-mx';   // a time: the class scoreboard knows the smallest wins
+const rnd = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), hash = n => { const v = Math.sin(n * 127.1) * 43758.5453; return v - Math.floor(v) };
+const COLS = ['#1fa7e0', '#8a3fd1', '#12a150'];
+
+let W = 400, H = 760, S = 1;
+function size() { const d = Math.min(devicePixelRatio || 1, 2); cv.width = innerWidth * d; cv.height = innerHeight * d; S = innerHeight / 760; W = innerWidth / S; if (W < 340) { S = innerWidth / 340; W = 340 } H = innerHeight / S; S *= d }
+addEventListener('resize', size); size();
+
+let ac, mute = false, eng = null;
+function wake() { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume() } catch {} }
+function tone(type, f1, f2, d, vol = .2, wait = 0) {
+  if (!ac || mute) return;
+  try { const t = ac.currentTime + wait, o = ac.createOscillator(), a = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(f2, t + d);
+    a.gain.setValueAtTime(vol, t); a.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(a).connect(ac.destination); o.start(t); o.stop(t + d) } catch {}
+}
+function engine(v, on) {   // the bike's hum
+  if (!ac) return;
+  try { if (!eng) { const o = ac.createOscillator(), a = ac.createGain(); o.type = 'sawtooth'; a.gain.value = 0; o.connect(a).connect(ac.destination); o.start(); eng = { o, a } }
+    eng.o.frequency.setTargetAtTime(55 + v * .16 + (on ? 25 : 0), ac.currentTime, .08); eng.a.gain.setTargetAtTime(mute || mode !== 'play' ? 0 : on ? .05 : .025, ac.currentTime, .1) } catch {}
+}
+const sfx = { beep: f => tone('square', f, f, .15, .2), land: () => tone('square', 140, 70, .12, .22), crash: () => tone('sawtooth', 200, 40, .5, .3), yay: () => [520, 660, 780, 1040].forEach((f, i) => tone('triangle', f, f * 1.02, .2, .16, i * .08)), splat: () => tone('triangle', 240, 90, .25, .16) };
+
+// ----- the mountain track -----
+function ground(x) {   // how high the dirt is at x. Bigger = further down the mountain
+  let y = x * .1;
+  for (const f of TRACK) {
+    const d = x - f.at, h = f.size;
+    if (f.kind === 'jump') { const L = h * 3.4; if (d > -L && d <= 0) { const u = (d + L) / L; y -= h * u * u } }
+    else if (f.kind === 'bumps') { if (d > 0 && d < 520) y -= h * Math.sin(d / 520 * Math.PI * 5) ** 2 }
+    else if (f.kind === 'hill') { const L = h * 6; if (d > 0 && d < L) y -= h * Math.sin(d / L * Math.PI) ** 2 }
+    else if (f.kind === 'drop') { if (d > 0) y += h * clamp(d / 40, 0, 1) }
+  }
+  return y;
+}
+const slope = x => Math.atan((ground(x + 5) - ground(x - 5)) / 10);
+const inMud = x => TRACK.some(f => f.kind === 'mud' && x > f.at && x < f.at + f.size);
+
+let mode = 'menu', s = null, last = 0, words = [];
+const key = { gas: 0, back: 0, fwd: 0 };
+const say = (t, c = '#12275a', big = 0) => { words.push({ t, c, big, age: 0 }); if (words.length > 3) words.shift() };
+
+function begin() {
+  mode = 'play'; words = [];
+  s = { t: 0, count: 3.4, x: 60, y: ground(60), v: 0, vx: 0, vy: 0, a: slope(60), w: 0, air: false, spun: 0, airT: 0, crash: 0, done: 0, time: 0, camY: ground(60), dust: [], mudTold: 0,
+    riv: RULES.rivals.map((v, i) => ({ v, x: 60 - (i + 1) * 4, c: COLS[i], fin: 0, wob: i * 2.1 })), shown: -1, beeps: 4 };
+  $('menu').hidden = $('end').hidden = true; $('hud').hidden = false; $('pad').classList.add('on'); hud();
+}
+function place() { return 1 + s.riv.filter(r => r.fin ? (!s.done || r.fin < s.time) : r.x > s.x).length }
+function hud() { $('time').textContent = s.time.toFixed(1); $('place').textContent = T.place(place()) }
+function fall() { s.crash = 1.15; s.air = false; s.v = 90; s.w = 0; s.spun = 0; say(T.crash[Math.floor(rnd(0, 4))], '#d92f2f', 1); sfx.crash() }
+function finish() {
+  s.done = 1; const p = place(), t = +s.time.toFixed(1), best = +get(BEST) || 0, rec = !best || t < best; if (rec) put(BEST, t);
+  p === 1 ? sfx.yay() : sfx.land();
+  setTimeout(() => { if (mode !== 'play') return; mode = 'end'; engine(0, 0); $('hud').hidden = true; $('pad').classList.remove('on'); $('end').hidden = false;
+    $('eTitle').textContent = T.endT[p - 1]; $('endbig').textContent = t.toFixed(1);
+    $('eText').textContent = T.secs + '. ' + (rec ? T.record : T.best(best.toFixed(1))) + ' ' + (t < RULES.robot ? T.beat : T.robot(RULES.robot)) }, 1300);
+}
+function step(dt) {
+  s.t += dt; for (const w of words) w.age += dt; words = words.filter(w => w.age < 1.8);
+  for (const p of s.dust) { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt } s.dust = s.dust.filter(p => p.t < .5);
+  if (s.count > 0) { s.count -= dt; const n = Math.ceil(s.count); if (n !== s.beeps && n >= 0) { s.beeps = n; if (n > 0 && n < 4) sfx.beep(440); if (n === 0) { sfx.beep(880); say(T.go, '#0b7a4b', 1) } } if (s.count > 0) return }
+  for (const r of s.riv) { if (r.fin) { r.x += r.v * .5 * dt; continue } const slow = inMud(r.x) ? .72 : 1; r.x += r.v * slow * (1 + .06 * Math.sin(s.t * .7 + r.wob)) * dt; if (r.x >= FINISH) r.fin = s.time + .001 }
+  if (!s.done) s.time += dt;
+  const gas = key.gas && !s.done, lean = key.fwd - key.back;
+  if (s.crash > 0) { s.crash -= dt; s.x += s.v * dt; s.y = ground(s.x); s.a = slope(s.x); if (s.crash <= 0) s.v = 140 }
+  else if (!s.air) {
+    const sl = slope(s.x), mud = inMud(s.x);
+    let acc = (gas ? RULES.engine : 0) + 900 * Math.sin(sl) - (mud ? 2.1 : .82) * s.v - (key.back && !s.done ? 520 : 0) - (s.done ? 500 : 0);
+    s.v = Math.max(s.done ? 0 : 30, s.v + acc * dt);
+    if (mud && !s.mudTold) { s.mudTold = 1; say(T.mud, '#8a5a2b'); sfx.splat() } if (!mud) s.mudTold = 0;
+    const vx = s.v * Math.cos(sl), vy = s.v * Math.sin(sl), nx = s.x + vx * dt, yb = s.y + vy * dt + .5 * RULES.gravity * dt * dt, gy = ground(nx);
+    if (gy - yb > 2.2 && s.v > 120) { s.air = true; s.vx = vx; s.vy = vy; s.x = nx; s.y = yb; s.w = 0; s.spun = 0; s.airT = 0; s.a = sl }
+    else { s.x = nx; s.y = gy; s.a += (sl - s.a) * Math.min(1, dt * 14) }
+    if ((gas || mud) && s.v > 60 && Math.random() < dt * 40) s.dust.push({ x: s.x - 26, y: s.y - 4, vx: -rnd(40, 160), vy: -rnd(20, 120), t: 0, c: mud ? '#6b4426' : '#d9b98a' });
+  } else {
+    s.airT += dt; s.vy += RULES.gravity * dt; s.x += s.vx * dt; s.y += s.vy * dt;
+    s.w += lean * RULES.spin * dt; s.w *= 1 - Math.min(1, dt * 2.2); s.a += s.w * dt; s.spun += s.w * dt;
+    if (s.airT > 1.1 && !s.bigTold) { s.bigTold = 1; say(T.air, '#1769e0') }
+    const gy = ground(s.x);
+    if (s.y >= gy) {
+      s.y = gy; s.air = false; s.bigTold = 0; const sl = slope(s.x); let off = (s.a - sl) % TAU; if (off > Math.PI) off -= TAU; if (off < -Math.PI) off += TAU;
+      if (Math.abs(off) > RULES.crashAngle) fall();
+      else { const flips = Math.round(Math.abs(s.spun) / TAU); s.v = Math.max(120, s.vx * Math.cos(sl) + s.vy * Math.sin(sl)); s.a = sl; sfx.land();
+        if (flips) { s.v += RULES.flipBoost * flips; say(flips > 1 ? T.double : s.spun < 0 ? T.flip : T.front, '#e05a00', 1); sfx.yay() } else if (Math.abs(off) < .22 && s.airT > .5) { s.v += 40; say(T.perfect, '#0b7a4b') }
+        for (let i = 0; i < 8; i++) s.dust.push({ x: s.x + rnd(-30, 30), y: s.y - 4, vx: rnd(-120, 120), vy: -rnd(40, 160), t: 0, c: '#d9b98a' }) }
+    }
+  }
+  if (!s.done && s.x >= FINISH) finish();
+  if (Math.floor(s.time * 10) !== s.shown) { s.shown = Math.floor(s.time * 10); hud() }
+  engine(s.v, gas);
+}
+
+// ----- drawing -----
+const el = (x, y, rx, ry, c) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, TAU); g.fill() };
+const line = (c, w, x1, y1, x2, y2) => { g.strokeStyle = c; g.lineWidth = w; g.lineCap = 'round'; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke() };
+const box = (x, y, w, h, r, c) => { g.fillStyle = c; g.beginPath(); g.roundRect(x, y, w, h, r); g.fill() };
+const poly = (c, ...p) => { g.fillStyle = c; g.beginPath(); for (let i = 0; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); g.fill() };
+const text = (t, x, y, px, c, stroke) => { g.font = px + 'px "Lilita One",Impact,sans-serif'; g.textAlign = 'center'; if (stroke) { g.lineWidth = px / 5; g.strokeStyle = stroke; g.lineJoin = 'round'; g.strokeText(t, x, y) } g.fillStyle = c; g.fillText(t, x, y) };
+function bike(x, y, a, c, me, tumble) {
+  g.save(); g.translate(x, y); g.rotate(a); g.translate(0, -17); if (tumble) g.rotate(tumble);
+  const spin = (s ? s.t : 0) * 14;
+  for (const wx of [-24, 26]) { el(wx, 0, 17, 17, '#1b1b1b'); el(wx, 0, 9, 9, '#c9d3e6'); g.save(); g.translate(wx, 0); g.rotate(spin); line('#55658c', 2, -9, 0, 9, 0); line('#55658c', 2, 0, -9, 0, 9); g.restore() }
+  line('#55658c', 6, -24, 0, -4, -18); line('#55658c', 6, 26, 0, 14, -26); line(c, 9, -8, -18, 14, -22); box(-22, -27, 24, 9, 4, '#1b1b1b'); line(c, 7, -28, -16, -12, -22); line('#55658c', 5, 14, -26, 18, -38);
+  line(me ? '#12275a' : '#26366b', 8, -8, -28, 2, -14); line(c, 11, -10, -30, -2, -50); line(c, 7, -3, -46, 16, -38); el(-1, -58, 11, 11, me ? '#ff7a1a' : c); box(1, -62, 10, 7, 3, '#12275a');
+  g.restore();
+}
+function draw() {
+  g.setTransform(S, 0, 0, S, 0, 0);
+  const px = mode === 'play' || mode === 'end' ? s.x : 300 + performance.now() / 12 % 3000, py = mode === 'menu' ? ground(px) : s.y;
+  if (s && mode !== 'menu') s.camY += (ground(s.x + 160) - s.camY) * .08;
+  const camX = px - W * .32, camY = (mode === 'menu' ? py : s.camY) - H * .58, X = x => x - camX, Y = y => y - camY;
+  const sky = g.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#38a8f0'); sky.addColorStop(1, '#dff4ff'); g.fillStyle = sky; g.fillRect(0, 0, W, H);
+  el(W * .82, 120, 42, 42, '#ffe680');
+  for (let i = -1; i < 8; i++) { const x = i * 260 - (camX * .12) % 260, h = 150 + hash(i + Math.floor(camX * .12 / 260)) * 120, by = H * .62 - camY * .04 % 40; poly('#8fc7a0', x - 190, by, x, by - h, x + 190, by); poly('#fff', x - 30, by - h + 24, x, by - h, x + 30, by - h + 24) }
+  g.fillStyle = '#6cc46a'; g.beginPath(); g.moveTo(0, H); for (let sx = 0; sx <= W + 40; sx += 40) g.lineTo(sx, H * .66 + Math.sin((sx + camX * .3) / 210) * 26 - camY * .05 % 30); g.lineTo(W + 40, H); g.fill();
+  // trees behind the track
+  for (let n = Math.floor(camX / 230) - 1; n < (camX + W) / 230 + 1; n++) { const x = n * 230 + hash(n) * 120, gx = X(x), gy = Y(ground(x)) - 6, k = .8 + hash(n + 9) * .6; box(gx - 6 * k, gy - 40 * k, 12 * k, 40 * k, 0, '#6b4426'); poly('#1f7a45', gx - 46 * k, gy - 30 * k, gx, gy - 150 * k, gx + 46 * k, gy - 30 * k); poly('#2a8f4f', gx - 34 * k, gy - 90 * k, gx, gy - 190 * k, gx + 34 * k, gy - 90 * k) }
+  // the dirt
+  g.fillStyle = '#b07a3c'; g.beginPath(); g.moveTo(-20, H + 20); for (let sx = -20; sx <= W + 20; sx += 8) g.lineTo(sx, Y(ground(sx + camX))); g.lineTo(W + 20, H + 20); g.fill();
+  g.strokeStyle = '#8a5a2b'; g.lineWidth = 8; g.lineJoin = 'round'; g.beginPath(); for (let sx = -20; sx <= W + 20; sx += 8) g.lineTo(sx, Y(ground(sx + camX)) + 3); g.stroke();
+  for (const f of TRACK) {
+    const fx = X(f.at); if (fx < -700 || fx > W + 300) continue;
+    if (f.kind === 'mud') { g.fillStyle = '#6b4426'; g.beginPath(); g.moveTo(X(f.at), Y(ground(f.at)) - 3); for (let d = 0; d <= f.size; d += 12) g.lineTo(X(f.at + d), Y(ground(f.at + d)) - 3 + Math.sin(d / 20) * 2); for (let d = f.size; d >= 0; d -= 12) g.lineTo(X(f.at + d), Y(ground(f.at + d)) + 16); g.fill() }
+    if (f.kind === 'jump') { const y = Y(ground(f.at - 2)); line('#f4f9ff', 5, fx - 6, y, fx - 6, y - 70); poly(f.size > 90 ? '#d3213e' : '#ffd21f', fx - 6, y - 70, fx + 34, y - 58, fx - 6, y - 46) }
+  }
+  { const fx = X(FINISH), y = Y(ground(FINISH)); if (fx < W + 300) { line('#12275a', 9, fx, y, fx, y - 230); line('#12275a', 9, fx + 120, y + 12, fx + 120, y - 218); for (let i = 0; i < 6; i++) box(fx + i * 20, y - 232 + i * 2, 20, 30, 0, i % 2 ? '#12275a' : '#fff'); for (let i = 0; i < 6; i++) box(fx + i * 20, y - 202 + i * 2, 20, 8, 0, i % 2 ? '#fff' : '#12275a') } }
+  { const sx = X(40), y = Y(ground(40)); if (sx > -200) { line('#12275a', 8, sx - 20, y, sx - 20, y - 150); box(sx - 60, y - 170, 80, 34, 8, '#ff7a1a'); text('START', sx - 20, y - 146, 20, '#fff') } }
+  if (mode === 'menu') return;
+  for (const p of s.dust) { g.globalAlpha = 1 - p.t / .5; el(X(p.x), Y(p.y), 6 + p.t * 16, 6 + p.t * 16, p.c); g.globalAlpha = 1 }
+  for (const r of s.riv) { const rx = X(r.x); if (rx < -80 || rx > W + 80) continue; let hop = 0; for (const f of TRACK) if (f.kind === 'jump') { const d = r.x - f.at, L = f.size * 4; if (d > 0 && d < L) hop = Math.sin(d / L * Math.PI) * f.size * .8 } bike(rx, Y(ground(r.x)) - hop, hop ? 0 : slope(r.x), r.c, 0, 0) }
+  bike(X(s.x), Y(s.y), s.a, '#ff7a1a', 1, s.crash > 0 ? (1.15 - s.crash) * 11 : 0);
+  // who is where
+  const bx = W / 2 - 120, by = H < 500 ? 70 : 92; box(bx - 8, by - 9, 256, 18, 9, '#12275acc'); for (const r of s.riv) el(bx + clamp(r.x / FINISH, 0, 1) * 240, by, 6, 6, r.c); el(bx + clamp(s.x / FINISH, 0, 1) * 240, by, 8, 8, '#ff7a1a');
+  if (s.count > 0) text(Math.ceil(s.count) > 3 ? '' : String(Math.ceil(s.count)), W / 2, 300, 120, '#fff', '#12275a');
+  words.forEach((w, i) => { g.globalAlpha = clamp(1.8 - w.age, 0, 1); text(w.t, W / 2, 190 + i * 38, w.big ? 36 : 24, w.c, '#fff'); g.globalAlpha = 1 });
+}
+function frame(now) { const dt = Math.min(.033, (now - last) / 1000 || 0); last = now; if (mode === 'play') step(dt); draw(); requestAnimationFrame(frame) }
+
+// ----- hands on -----
+const KEY = { ' ': 'gas', ArrowUp: 'gas', ArrowLeft: 'back', ArrowRight: 'fwd' };
+addEventListener('keydown', e => { if (KEY[e.key]) { key[KEY[e.key]] = 1; e.preventDefault(); wake() } });
+addEventListener('keyup', e => { if (KEY[e.key]) key[KEY[e.key]] = 0 });
+for (const [id, k] of [['gas', 'gas'], ['bl', 'back'], ['br', 'fwd']]) { const b = $(id);
+  b.addEventListener('pointerdown', e => { e.preventDefault(); wake(); document.body.classList.add('touch'); b.classList.add('down'); key[k] = 1 });
+  for (const v of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(v, () => { b.classList.remove('down'); key[k] = 0 }) }
+
+// ----- menus -----
+function menu() {
+  mode = 'menu'; engine(0, 0); $('menu').hidden = false; $('end').hidden = true; $('hud').hidden = true; $('pad').classList.remove('on');
+  const best = +get(BEST) || 0;
+  $('mTitle').textContent = T.title; $('mText').textContent = T.text; $('mHow').innerHTML = document.body.classList.contains('touch') ? T.howT : T.howK;
+  $('mBest').textContent = (best ? T.best(best.toFixed(1)) : T.none) + ' ' + (best && best < RULES.robot ? T.beat : T.robot(RULES.robot));
+}
+$('start').textContent = T.start; $('again').textContent = T.again; $('toMenu').textContent = T.menu; $('home').textContent = T.home; $('quit').textContent = T.quit; $('snd').textContent = T.sound; $('gas').textContent = T.gas;
+$('start').onclick = () => { wake(); begin() }; $('again').onclick = () => begin(); $('toMenu').onclick = menu; $('quit').onclick = menu;
+$('snd').onclick = () => { mute = !mute; $('snd').textContent = mute ? T.muted : T.sound; $('snd').blur() };
+$('home').onclick = () => { engine(0, 0); location.href = 'leons-resort.html#summer' };
+if (matchMedia('(pointer:coarse)').matches) document.body.classList.add('touch');
+if (location.hash === '#test') window.__mx = { get s() { return s }, slope, ground, key };   // for the robot that tests the game
+menu(); requestAnimationFrame(frame);
+}
+</script>
+</body></html>

@@ -69,10 +69,10 @@ kbd{font:inherit;background:#fff;border-radius:6px;padding:1px 8px}
 const RULES = {
   arrows: 6,          // arrows in a competition
   rushSeconds: 45,    // how long the balloon rush lasts
-  drawSeconds: 1.6,   // how long it takes to pull the bow all the way back
-  sway: 7,            // how much your aim wobbles. Bigger = harder
-  tiredSway: 9,       // extra wobble for every second you hold the bow. Do not hold too long!
-  windPush: 6,        // how hard the wind pushes the arrow
+  drawSeconds: 2,     // how long the power bar takes to go all the way up. It then comes back down, so you can wait for it
+  sway: 3,            // how much your aim wobbles. Bigger = harder
+  tiredSway: 2.5,     // extra wobble for every second you hold the bow
+  windPush: 4.5,      // how hard the wind pushes the arrow
   robot: { comp: 38, tricks: 45, rush: 14 }   // Robo-Archer's scores to beat
 };
 // The competition: how far away the target is (in metres) for each arrow
@@ -85,20 +85,20 @@ const TRICKS = [
 /* ========================================================================= */
 
 const WORDS = {
-  en: { title: 'Archery', text: 'Stand in the field and hit the gold! Watch the wind flag.', howK: 'Move the mouse or use the arrow keys to aim. Hold <kbd>Space</kbd> or the mouse button to pull the bow, then let go.',
-    howT: 'Drag your finger to aim. Hold PULL to pull the bow back, then let go.', comp: 'Competition', compS: '6 arrows. Best score out of 60.', tricks: 'Trick shots', tricksS: 'Ten tricky targets, one arrow each.',
+  en: { title: 'Archery', text: 'Stand in the field and hit the gold! Watch the wind flag.', howK: 'Move the mouse or use the arrow keys to aim. Hold <kbd>Space</kbd> or the mouse button to pull the bow. The power bar goes up and down: let go when it is in the green.',
+    howT: 'Drag your finger to aim. Hold PULL to pull the bow. The power bar goes up and down: let go when it is in the green.', comp: 'Competition', compS: '6 arrows. Best score out of 60.', tricks: 'Trick shots', tricksS: 'Ten tricky targets, one arrow each.',
     rush: 'Balloon rush', rushS: 'Pop as many as you can in 45 seconds.', best: 'Best', none: 'none yet', home: 'Summer Resort', pull: 'PULL', sound: 'Sound', muted: 'Muted', quit: 'Stop',
     arrow: (n, all) => 'Arrow ' + n + ' of ' + all, shot: (n, all) => 'Trick ' + n + ' of ' + all, secs: n => n + ' s left', wind: 'WIND', noWind: 'NO WIND', metres: n => n + ' m',
     gold: 'GOLD! 10!', pts: n => n + (n === 1 ? ' point' : ' points'), robin: 'ROBIN HOOD! +10', miss: ['Into the hay!', 'Lost in the long grass!', 'Over the top!', 'A sheep is looking at you.'],
-    apple: 'APPLE! +15', hat: 'Nice shot... that was his hat.', pop: ['POP!', 'BANG!', 'Got it!'], tired: 'Shaky arms! Let go sooner.', low: 'Too soft! Pull longer.', high: 'Too hard! Pull less.',
+    apple: 'APPLE! +15', hat: 'Nice shot... that was his hat.', pop: ['POP!', 'BANG!', 'Got it!'], tired: 'Shaky arms! Let go sooner.', low: 'Too soft! Let go higher up the bar.', high: 'Too hard! Let go lower down the bar.',
     endT: 'Well shot!', outOf: n => 'out of ' + n, balloons: 'balloons', record: 'New record!', bestSoFar: n => 'Your best: ' + n, robot: n => 'Robo-Archer scored ' + n + '. Can you beat it?', beat: 'You beat Robo-Archer!',
     again: 'Go again', menu: 'Choose another', powerTip: 'Stop in the green!' },
-  fr: { title: 'Tir à l\'arc', text: 'Installe-toi dans le pré et vise le jaune ! Regarde le drapeau du vent.', howK: 'Bouge la souris ou utilise les flèches pour viser. Garde <kbd>Espace</kbd> ou le bouton de la souris appuyé pour bander l\'arc, puis lâche.',
-    howT: 'Glisse ton doigt pour viser. Garde TIRE appuyé pour bander l\'arc, puis lâche.', comp: 'Compétition', compS: '6 flèches. Meilleur score sur 60.', tricks: 'Tirs spéciaux', tricksS: 'Dix cibles difficiles, une flèche chacune.',
+  fr: { title: 'Tir à l\'arc', text: 'Installe-toi dans le pré et vise le jaune ! Regarde le drapeau du vent.', howK: 'Bouge la souris ou utilise les flèches pour viser. Garde <kbd>Espace</kbd> ou le bouton de la souris appuyé pour bander l\'arc. La barre de force monte et descend : lâche quand elle est dans le vert.',
+    howT: 'Glisse ton doigt pour viser. Garde TIRE appuyé pour bander l\'arc. La barre de force monte et descend : lâche quand elle est dans le vert.', comp: 'Compétition', compS: '6 flèches. Meilleur score sur 60.', tricks: 'Tirs spéciaux', tricksS: 'Dix cibles difficiles, une flèche chacune.',
     rush: 'Chasse aux ballons', rushS: 'Éclates-en le plus possible en 45 secondes.', best: 'Record', none: 'pas encore', home: 'Station d\'Été', pull: 'TIRE', sound: 'Son', muted: 'Son coupé', quit: 'Arrêter',
     arrow: (n, all) => 'Flèche ' + n + ' sur ' + all, shot: (n, all) => 'Tir ' + n + ' sur ' + all, secs: n => 'Encore ' + n + ' s', wind: 'VENT', noWind: 'PAS DE VENT', metres: n => n + ' m',
     gold: 'DANS LE JAUNE ! 10 !', pts: n => n + (n === 1 ? ' point' : ' points'), robin: 'ROBIN DES BOIS ! +10', miss: ['Dans la paille !', 'Perdue dans l\'herbe !', 'Trop haut !', 'Un mouton te regarde.'],
-    apple: 'LA POMME ! +15', hat: 'Joli tir... c\'était son chapeau.', pop: ['POP !', 'BANG !', 'Touché !'], tired: 'Tes bras tremblent ! Lâche plus tôt.', low: 'Pas assez fort ! Tire plus longtemps.', high: 'Trop fort ! Tire moins.',
+    apple: 'LA POMME ! +15', hat: 'Joli tir... c\'était son chapeau.', pop: ['POP !', 'BANG !', 'Touché !'], tired: 'Tes bras tremblent ! Lâche plus tôt.', low: 'Pas assez fort ! Lâche plus haut sur la barre.', high: 'Trop fort ! Lâche plus bas sur la barre.',
     endT: 'Bien tiré !', outOf: n => 'sur ' + n, balloons: 'ballons', record: 'Nouveau record !', bestSoFar: n => 'Ton record : ' + n, robot: n => 'Robo-Archer a fait ' + n + '. Peux-tu le battre ?', beat: 'Tu as battu Robo-Archer !',
     again: 'Rejouer', menu: 'Choisir un autre jeu', powerTip: 'Arrête-toi dans le vert !' }
 };
@@ -161,7 +161,7 @@ function pullEnd() {
   if (mode !== 'play' || s.ph !== 'pull') return;
   const sw = swayNow(), p = s.pull; sfx.twang();
   if (kind === 'rush') { s.fly = { x: aim.x + sw.x, y: aim.y + sw.y, t: 0, d: .22 }; s.ph = 'fly'; return }
-  const lift = (need(s.far) - p) * 220, drift = s.wind * s.far / 20 * RULES.windPush;
+  const lift = (need(s.far) - p) * 170, drift = s.wind * s.far / 20 * RULES.windPush;
   s.fly = { x: aim.x + sw.x + drift, y: aim.y + sw.y + lift, t: 0, d: .45, p }; s.ph = 'fly';
 }
 function land() {
@@ -186,7 +186,7 @@ function land() {
     else if (pts === 10) { say(T.gold, '#c98a00', 1); sfx.gold() } else { say(T.pts(pts), '#12275a'); sfx.thunk() }
   } else {
     const off = need(s.far) - f.p;
-    say(Math.abs(off) > .12 ? (off > 0 ? T.low : T.high) : s.hold > 1.5 ? T.tired : T.miss[(s.n + s.score) % 4], '#d92f2f'); sfx.miss();
+    say(Math.abs(off) > .14 ? (off > 0 ? T.low : T.high) : T.miss[(s.n + s.score) % 4], '#d92f2f'); sfx.miss();
     s.lost = { x: f.x, y: Math.min(f.y, H - 150) };
   }
   s.score += pts; s.ph = 'wait'; s.pause = 1.25; hud();
@@ -202,7 +202,8 @@ function finish() {
 function step(dt) {
   s.t += dt;
   const sp = 240 * dt; aim.x = clamp(aim.x + (key.r - key.l) * sp, 20, W - 20); aim.y = clamp(aim.y + (key.d - key.u) * sp, 90, H - 200);
-  if (s.ph === 'pull') { s.hold += dt; const was = s.pull; s.pull = Math.min(1, s.pull + dt / RULES.drawSeconds); if (Math.floor(was * 12) !== Math.floor(s.pull * 12)) sfx.creak(s.pull) }
+  if (s.ph === 'pull') { s.hold += dt; const was = s.pull, u = s.hold / RULES.drawSeconds % 2; s.pull = u < 1 ? u : 2 - u;   // up, then back down, again and again
+    if (Math.floor(was * 12) !== Math.floor(s.pull * 12)) sfx.creak(s.pull) }
   if (s.fly) { s.fly.t += dt; if (s.fly.t >= s.fly.d) land() }
   if (s.ph === 'wait') { s.pause -= dt; if (s.pause <= 0) { s.lost = null; s.n++; if (s.n >= (kind === 'comp' ? COMP.length : TRICKS.length)) finish(); else setup() } }
   if (kind === 'rush' && mode === 'play') {
@@ -264,12 +265,12 @@ function drawBow() {
   if (s.ph !== 'fly' && s.ph !== 'wait') { line('#ff7a1a', 6, x, y - 60 + p * 70, x, y - 215 + p * 70); poly('#55658c', x, y - 232 + p * 70, x - 8, y - 212 + p * 70, x + 8, y - 212 + p * 70) }
 }
 function drawPower() {
-  if (kind === 'rush' || s.ph !== 'pull') return;
+  if (kind === 'rush' || (s.ph !== 'pull' && s.ph !== 'aim')) return;
   const x = W - 46, y0 = H - 200, h = 220, n = need(s.far);
   box(x - 15, y0 - h - 6, 30, h + 12, 12, '#12275a'); box(x - 9, y0 - h, 18, h, 6, '#3b5190');
-  box(x - 9, y0 - h * Math.min(1, n + .07), 18, h * .14, 4, '#9be04a');
-  box(x - 9, y0 - h * s.pull, 18, 6, 3, '#fff');
-  if (s.n < 2 && s.pull < .15) text(T.powerTip, W / 2, H - 250, 22, '#12275a', '#ffffffcc');
+  box(x - 9, y0 - h * Math.min(1, n + .1), 18, h * .2, 4, '#9be04a');
+  box(x - 13, y0 - h * (s.ph === 'pull' ? s.pull : 0) - 5, 26, 10, 4, '#fff');
+  if (s.n < 2 && s.ph === 'pull') text(T.powerTip, W / 2, H - 250, 22, '#12275a', '#ffffffcc');
 }
 function draw() {
   g.setTransform(S, 0, 0, S, 0, 0); field();
@@ -293,7 +294,7 @@ const at = e => ({ x: e.clientX / innerHeight * 760 * (W / (innerWidth / innerHe
 cv.addEventListener('pointerdown', e => { wake(); if (e.pointerType === 'mouse') { const p = at(e); aim.x = p.x; aim.y = clamp(p.y, 90, H - 200); pullStart() } else { document.body.classList.add('touch'); drag = { id: e.pointerId, x: e.clientX, y: e.clientY } } });
 addEventListener('pointermove', e => {
   if (e.pointerType === 'mouse') { if (mode === 'play') { const p = at(e); aim.x = clamp(p.x, 20, W - 20); aim.y = clamp(p.y, 90, H - 200) } }
-  else if (drag && drag.id === e.pointerId) { const k = 760 / innerHeight * 1.15; aim.x = clamp(aim.x + (e.clientX - drag.x) * k, 20, W - 20); aim.y = clamp(aim.y + (e.clientY - drag.y) * k, 90, H - 200); drag.x = e.clientX; drag.y = e.clientY }
+  else if (drag && drag.id === e.pointerId) { const k = 760 / innerHeight * .8; aim.x = clamp(aim.x + (e.clientX - drag.x) * k, 20, W - 20); aim.y = clamp(aim.y + (e.clientY - drag.y) * k, 90, H - 200); drag.x = e.clientX; drag.y = e.clientY }
 });
 addEventListener('pointerup', e => { if (e.pointerType === 'mouse') pullEnd(); else if (drag && drag.id === e.pointerId) drag = null });
 addEventListener('pointercancel', () => { drag = null });

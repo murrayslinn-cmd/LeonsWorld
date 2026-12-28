@@ -66,11 +66,11 @@ kbd{font:inherit;background:#fff;border-radius:6px;padding:1px 8px}
 /* ===== LÉON'S DIRT BIKE RULES: change these to change the race ===== */
 const RULES = {
   engine: 430,        // how hard the bike pulls. Bigger = faster. The bike goes by itself; you do the jumping
-  gravity: 1250,      // how fast you come back down from a jump. Smaller = floatier
-  hop: 480,           // how high the JUMP button throws you
+  gravity: 1050,      // how fast you come back down from a jump. Smaller = floatier
+  hop: 520,           // how high the JUMP button throws you
   lipBonus: 200,      // extra lift for jumping right at the top of a ramp
-  spin: 14,           // how quickly you can lean in the air
-  level: 2.6,         // how strongly the bike straightens itself in the air when you are not leaning
+  spin: 42,           // how quickly you spin when you lean in the air. Bigger = faster flips
+  level: 6,           // how strongly the bike straightens itself in the air when you are not leaning
   crashAngle: 1.25,   // how wonky a landing can be before you fall off. Bigger = easier
   flipBoost: 160,     // extra speed for landing a flip
   padBoost: 220,      // extra speed from a yellow turbo strip
@@ -195,15 +195,15 @@ function step(dt) {
     if ((gas || mud) && s.v > 60 && Math.random() < dt * 40) s.dust.push({ x: s.x - 26, y: s.y - 4, vx: -rnd(40, 160), vy: -rnd(20, 120), t: 0, c: mud ? '#6b4426' : '#d9b98a' });
   } else {
     s.airT += dt; s.vy += RULES.gravity * dt; s.x += s.vx * dt; s.y += s.vy * dt;
-    s.w += lean * RULES.spin * dt; s.w *= 1 - Math.min(1, dt * 2.2); s.a += s.w * dt; s.spun += s.w * dt;
-    if (!lean && Math.abs(s.w) < 1.5) { let d = (slope(s.x + s.vx * .3) - s.a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; s.a += d * Math.min(1, dt * RULES.level) }   // the bike straightens itself
+    s.w += lean * RULES.spin * dt; s.w *= 1 - Math.min(1, dt * (lean ? 3.6 : 9)); s.a += s.w * dt; s.spun += s.w * dt;   // spins up fast, and stops quickly when you let go
+    if (!lean && Math.abs(s.w) < 4) { let d = (slope(s.x + s.vx * .3) - s.a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; s.a += d * Math.min(1, dt * RULES.level) }   // the bike straightens itself
     for (const f of TRACK) if (f.kind === 'log' && !s.used[f.at] && s.x > f.at + 16) { s.used[f.at] = 1; s.vx += 25; say(T.over, '#0b7a4b') }
     if (s.airT > 1.1 && !s.bigTold) { s.bigTold = 1; say(T.air, '#1769e0') }
     const gy = ground(s.x);
     if (s.y >= gy) {
       s.y = gy; s.air = false; s.bigTold = 0; const sl = slope(s.x); let off = (s.a - sl) % TAU; if (off > Math.PI) off -= TAU; if (off < -Math.PI) off += TAU;
       if (Math.abs(off) > RULES.crashAngle) fall();
-      else { const flips = Math.round(Math.abs(s.spun) / TAU); s.v = Math.max(120, s.vx * Math.cos(sl) + s.vy * Math.sin(sl)); s.a = sl; sfx.land();
+      else { const flips = Math.round(Math.abs(s.spun) / TAU - .12);   // nearly all the way round still counts s.v = Math.max(120, s.vx * Math.cos(sl) + s.vy * Math.sin(sl)); s.a = sl; sfx.land();
         if (Math.abs(off) > .7 && !flips) { s.v *= .75; say(T.wobble, '#8a3fd1') }
         if (flips) { s.v += RULES.flipBoost * flips; say(flips > 1 ? T.double : s.spun < 0 ? T.flip : T.front, '#e05a00', 1); sfx.yay() } else if (Math.abs(off) < .22 && s.airT > .5) { s.v += 40; say(T.perfect, '#0b7a4b') }
         for (let i = 0; i < 8; i++) s.dust.push({ x: s.x + rnd(-30, 30), y: s.y - 4, vx: rnd(-120, 120), vy: -rnd(40, 160), t: 0, c: '#d9b98a' }) }

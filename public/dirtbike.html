@@ -65,37 +65,42 @@ kbd{font:inherit;background:#fff;border-radius:6px;padding:1px 8px}
 {
 /* ===== LÉON'S DIRT BIKE RULES: change these to change the race ===== */
 const RULES = {
-  engine: 430,        // how hard the bike pulls. Bigger = faster
-  gravity: 1500,      // how fast you come back down from a jump
+  engine: 430,        // how hard the bike pulls. Bigger = faster. The bike goes by itself; you do the jumping
+  gravity: 1250,      // how fast you come back down from a jump. Smaller = floatier
+  hop: 480,           // how high the JUMP button throws you
+  lipBonus: 200,      // extra lift for jumping right at the top of a ramp
   spin: 14,           // how quickly you can lean in the air
-  crashAngle: 1.0,    // how wonky a landing can be before you fall off. Bigger = easier
-  flipBoost: 150,     // extra speed for landing a flip
-  rivals: [372, 398, 422],   // how fast the three other riders go
-  robot: 37           // Robo-Rider's time to beat, in seconds
+  level: 2.6,         // how strongly the bike straightens itself in the air when you are not leaning
+  crashAngle: 1.25,   // how wonky a landing can be before you fall off. Bigger = easier
+  flipBoost: 160,     // extra speed for landing a flip
+  padBoost: 220,      // extra speed from a yellow turbo strip
+  rivals: [400, 430, 460],   // how fast the three other riders go
+  robot: 30           // Robo-Rider's time to beat, in seconds
 };
 // The track, from the top of the mountain to the bottom. at = how far along, size = how big.
-// You can use: 'jump'  'bumps'  'hill'  'drop'  'mud'
+// You can use: 'jump'  'bumps'  'hill'  'drop'  'mud'  'log' (jump over it!)  'boost' (a turbo strip)
 const TRACK = [
-  { at: 900, kind: 'jump', size: 55 }, { at: 1700, kind: 'bumps', size: 16 }, { at: 2700, kind: 'hill', size: 90 }, { at: 3700, kind: 'jump', size: 80 },
-  { at: 4500, kind: 'mud', size: 420 }, { at: 5500, kind: 'drop', size: 150 }, { at: 6300, kind: 'jump', size: 65 }, { at: 7000, kind: 'jump', size: 65 },
-  { at: 7900, kind: 'bumps', size: 20 }, { at: 9000, kind: 'hill', size: 120 }, { at: 10000, kind: 'jump', size: 110 }, { at: 11000, kind: 'mud', size: 380 },
-  { at: 12000, kind: 'drop', size: 190 }, { at: 12900, kind: 'jump', size: 85 }, { at: 13700, kind: 'bumps', size: 18 }
+  { at: 500, kind: 'boost' }, { at: 1000, kind: 'jump', size: 55 }, { at: 1600, kind: 'log' }, { at: 2000, kind: 'log' }, { at: 2400, kind: 'bumps', size: 13 },
+  { at: 3300, kind: 'hill', size: 90 }, { at: 4200, kind: 'jump', size: 80 }, { at: 4800, kind: 'mud', size: 300 }, { at: 5350, kind: 'log' }, { at: 5750, kind: 'drop', size: 150 },
+  { at: 6050, kind: 'boost' }, { at: 6650, kind: 'jump', size: 65 }, { at: 7350, kind: 'jump', size: 65 }, { at: 7950, kind: 'log' }, { at: 8250, kind: 'log' }, { at: 8600, kind: 'bumps', size: 15 },
+  { at: 9400, kind: 'hill', size: 120 }, { at: 10400, kind: 'jump', size: 110 }, { at: 11050, kind: 'mud', size: 300 }, { at: 11650, kind: 'log' }, { at: 12100, kind: 'drop', size: 190 },
+  { at: 12450, kind: 'boost' }, { at: 13150, kind: 'jump', size: 85 }, { at: 13750, kind: 'log' }, { at: 14050, kind: 'log' }, { at: 14400, kind: 'jump', size: 60 }
 ];
 const FINISH = 14800;
 /* ==================================================================== */
 
 const WORDS = {
   en: { title: 'Dirt Bikes', text: 'Race three riders down the mountain. Fly off the jumps, land on both wheels and do a flip if you dare!',
-    howK: 'Hold <kbd>Space</kbd> or <kbd>↑</kbd> for gas. In the air, <kbd>←</kbd> leans back and <kbd>→</kbd> leans forward. On the ground, <kbd>←</kbd> brakes.',
-    howT: 'Hold GAS to go. In the air, the arrows lean you back and forward. Land on both wheels!', start: 'Start the engine!', home: 'Summer Resort', gas: 'GAS', sound: 'Sound', muted: 'Muted', quit: 'Stop',
+    howK: 'The bike goes by itself. Press <kbd>Space</kbd> to jump: over logs, over mud, and right at the top of a ramp for a BIG jump. In the air, <kbd>←</kbd> <kbd>→</kbd> lean you round for a flip.',
+    howT: 'The bike goes by itself. Tap JUMP to hop over logs and mud, and right at the top of a ramp for a BIG jump. In the air, the arrows lean you round for a flip.', start: 'Start the engine!', home: 'Summer Resort', gas: 'JUMP', big: 'BIG JUMP!', bonk: 'Bonk! Jump over the logs!', over: 'Over the log!', turbo: 'TURBO!', wobble: 'Wobbly landing!', sound: 'Sound', muted: 'Muted', quit: 'Stop',
     best: n => 'Your best: ' + n + ' s', none: 'No time yet.', robot: n => 'Robo-Rider: ' + n + ' s. Can you beat it?', beat: 'You beat Robo-Rider!', place: n => ['1st', '2nd', '3rd', '4th'][n - 1] + ' of 4', go: 'GO!',
-    flip: 'BACKFLIP!', front: 'FRONT FLIP!', double: 'DOUBLE FLIP!', perfect: 'Perfect landing!', crash: ['Wipeout!', 'Face full of mud!', 'Ouch! Back on the bike!', 'Whoops!'], mud: 'MUD! Keep the gas on!', air: 'BIG AIR!',
+    flip: 'BACKFLIP!', front: 'FRONT FLIP!', double: 'DOUBLE FLIP!', perfect: 'Perfect landing!', crash: ['Wipeout!', 'Face full of mud!', 'Ouch! Back on the bike!', 'Whoops!'], mud: 'MUD! Jump over it next time!', air: 'BIG AIR!',
     endT: ['YOU WIN!', '2nd place!', '3rd place!', '4th place!'], secs: 'seconds', record: 'New record!', again: 'Race again', menu: 'Back' },
   fr: { title: 'Motocross', text: 'Fais la course contre trois pilotes en descendant la montagne. Décolle sur les bosses, atterris sur les deux roues et tente un salto si tu oses !',
-    howK: 'Garde <kbd>Espace</kbd> ou <kbd>↑</kbd> appuyé pour accélérer. En l\'air, <kbd>←</kbd> penche en arrière et <kbd>→</kbd> en avant. Au sol, <kbd>←</kbd> freine.',
-    howT: 'Garde GAZ appuyé pour avancer. En l\'air, les flèches te penchent en arrière et en avant. Atterris sur les deux roues !', start: 'Démarre le moteur !', home: 'Station d\'Été', gas: 'GAZ', sound: 'Son', muted: 'Son coupé', quit: 'Arrêter',
+    howK: 'La moto avance toute seule. Appuie sur <kbd>Espace</kbd> pour sauter : par-dessus les troncs, la boue, et tout en haut d\'un tremplin pour un GROS saut. En l\'air, <kbd>←</kbd> <kbd>→</kbd> te font tourner pour un salto.',
+    howT: 'La moto avance toute seule. Touche SAUTE pour passer les troncs et la boue, et tout en haut d\'un tremplin pour un GROS saut. En l\'air, les flèches te font tourner pour un salto.', start: 'Démarre le moteur !', home: 'Station d\'Été', gas: 'SAUTE', big: 'GROS SAUT !', bonk: 'Bonk ! Saute par-dessus les troncs !', over: 'Par-dessus le tronc !', turbo: 'TURBO !', wobble: 'Atterrissage qui tangue !', sound: 'Son', muted: 'Son coupé', quit: 'Arrêter',
     best: n => 'Ton record : ' + n + ' s', none: 'Pas encore de temps.', robot: n => 'Robo-Pilote : ' + n + ' s. Peux-tu le battre ?', beat: 'Tu as battu Robo-Pilote !', place: n => ['1er', '2e', '3e', '4e'][n - 1] + ' sur 4', go: 'PARTEZ !',
-    flip: 'SALTO ARRIÈRE !', front: 'SALTO AVANT !', double: 'DOUBLE SALTO !', perfect: 'Atterrissage parfait !', crash: ['Gamelle !', 'La tête dans la boue !', 'Aïe ! Remonte en selle !', 'Oups !'], mud: 'DE LA BOUE ! Garde les gaz !', air: 'GROS SAUT !',
+    flip: 'SALTO ARRIÈRE !', front: 'SALTO AVANT !', double: 'DOUBLE SALTO !', perfect: 'Atterrissage parfait !', crash: ['Gamelle !', 'La tête dans la boue !', 'Aïe ! Remonte en selle !', 'Oups !'], mud: 'DE LA BOUE ! Saute par-dessus la prochaine fois !', air: 'GROS SAUT !',
     endT: ['TU GAGNES !', '2e place !', '3e place !', '4e place !'], secs: 'secondes', record: 'Nouveau record !', again: 'Refaire la course', menu: 'Retour' }
 };
 
@@ -141,12 +146,13 @@ const slope = x => Math.atan((ground(x + 5) - ground(x - 5)) / 10);
 const inMud = x => TRACK.some(f => f.kind === 'mud' && x > f.at && x < f.at + f.size);
 
 let mode = 'menu', s = null, last = 0, words = [];
-const key = { gas: 0, back: 0, fwd: 0 };
+const key = { gas: 0, back: 0, fwd: 0, brake: 0 };
+let jumpAsk = 0;   // a JUMP press waits here for a moment, so pressing a tiny bit early still works
 const say = (t, c = '#12275a', big = 0) => { words.push({ t, c, big, age: 0 }); if (words.length > 3) words.shift() };
 
 function begin() {
   mode = 'play'; words = [];
-  s = { t: 0, count: 3.4, x: 60, y: ground(60), v: 0, vx: 0, vy: 0, a: slope(60), w: 0, air: false, spun: 0, airT: 0, crash: 0, done: 0, time: 0, camY: ground(60), dust: [], mudTold: 0,
+  s = { t: 0, count: 3.4, x: 60, y: ground(60), v: 0, vx: 0, vy: 0, a: slope(60), w: 0, air: false, spun: 0, airT: 0, crash: 0, done: 0, time: 0, camY: ground(60), dust: [], mudTold: 0, used: {}, stun: 0,
     riv: RULES.rivals.map((v, i) => ({ v, x: 60 - (i + 1) * 4, c: COLS[i], fin: 0, wob: i * 2.1 })), shown: -1, beeps: 4 };
   $('menu').hidden = $('end').hidden = true; $('hud').hidden = false; $('pad').classList.add('on'); hud();
 }
@@ -164,28 +170,41 @@ function step(dt) {
   s.t += dt; for (const w of words) w.age += dt; words = words.filter(w => w.age < 1.8);
   for (const p of s.dust) { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt } s.dust = s.dust.filter(p => p.t < .5);
   if (s.count > 0) { s.count -= dt; const n = Math.ceil(s.count); if (n !== s.beeps && n >= 0) { s.beeps = n; if (n > 0 && n < 4) sfx.beep(440); if (n === 0) { sfx.beep(880); say(T.go, '#0b7a4b', 1) } } if (s.count > 0) return }
-  for (const r of s.riv) { if (r.fin) { r.x += r.v * .5 * dt; continue } const slow = inMud(r.x) ? .72 : 1; r.x += r.v * slow * (1 + .06 * Math.sin(s.t * .7 + r.wob)) * dt; if (r.x >= FINISH) r.fin = s.time + .001 }
+  for (const r of s.riv) { if (r.fin) { r.x += r.v * .5 * dt; continue } const slow = 1; r.x += r.v * slow * (1 + .06 * Math.sin(s.t * .7 + r.wob) + clamp((s.x - r.x) / 2600, -.12, .12)) * dt;   // they wait a little if you fall behind, and chase if you get away
+    if (r.x >= FINISH) r.fin = s.time + .001 }
   if (!s.done) s.time += dt;
-  const gas = key.gas && !s.done, lean = key.fwd - key.back;
+  const gas = !s.done && !key.brake && s.stun <= 0, lean = key.fwd - key.back; jumpAsk = Math.max(0, jumpAsk - dt); s.stun = Math.max(0, s.stun - dt);
   if (s.crash > 0) { s.crash -= dt; s.x += s.v * dt; s.y = ground(s.x); s.a = slope(s.x); if (s.crash <= 0) s.v = 140 }
   else if (!s.air) {
     const sl = slope(s.x), mud = inMud(s.x);
-    let acc = (gas ? RULES.engine : 0) + 900 * Math.sin(sl) - (mud ? 2.1 : .82) * s.v - (key.back && !s.done ? 520 : 0) - (s.done ? 500 : 0);
+    let acc = (gas ? RULES.engine : 0) + 900 * Math.sin(sl) - (mud ? 2.1 : .82) * s.v - (key.brake && !s.done ? 520 : 0) - (s.done ? 500 : 0);
     s.v = Math.max(s.done ? 0 : 30, s.v + acc * dt);
     if (mud && !s.mudTold) { s.mudTold = 1; say(T.mud, '#8a5a2b'); sfx.splat() } if (!mud) s.mudTold = 0;
     const vx = s.v * Math.cos(sl), vy = s.v * Math.sin(sl), nx = s.x + vx * dt, yb = s.y + vy * dt + .5 * RULES.gravity * dt * dt, gy = ground(nx);
-    if (gy - yb > 2.2 && s.v > 120) { s.air = true; s.vx = vx; s.vy = vy; s.x = nx; s.y = yb; s.w = 0; s.spun = 0; s.airT = 0; s.a = sl }
+    for (const f of TRACK) {   // logs to hop and turbo strips to hit
+      if (f.kind === 'log' && !s.used[f.at] && s.x < f.at + 16 && nx >= f.at - 16) { s.used[f.at] = 1; s.v *= .35; s.stun = .45; say(T.bonk, '#d92f2f'); sfx.crash() }
+      if (f.kind === 'boost' && !s.used[f.at] && nx > f.at && nx < f.at + 110) { s.used[f.at] = 1; s.v += RULES.padBoost; say(T.turbo, '#e05a00', 1); sfx.yay() }
+    }
+    if (jumpAsk > 0 && !s.done) {   // JUMP! Right at the top of a ramp it is a big one
+      jumpAsk = 0; const lip = TRACK.some(f => f.kind === 'jump' && f.at - s.x >= -4 && f.at - s.x < 150);
+      s.air = true; s.vx = vx + (lip ? 70 : 0); s.vy = vy - RULES.hop - (lip ? RULES.lipBonus : 0); s.y -= 2; s.w = 0; s.spun = 0; s.airT = 0; s.a = sl; sfx.beep(lip ? 660 : 520);
+      if (lip) say(T.big, '#1769e0', 1);
+    }
+    else if (gy - yb > 2.2 && s.v > 120) { s.air = true; s.vx = vx; s.vy = vy; s.x = nx; s.y = yb; s.w = 0; s.spun = 0; s.airT = 0; s.a = sl }
     else { s.x = nx; s.y = gy; s.a += (sl - s.a) * Math.min(1, dt * 14) }
     if ((gas || mud) && s.v > 60 && Math.random() < dt * 40) s.dust.push({ x: s.x - 26, y: s.y - 4, vx: -rnd(40, 160), vy: -rnd(20, 120), t: 0, c: mud ? '#6b4426' : '#d9b98a' });
   } else {
     s.airT += dt; s.vy += RULES.gravity * dt; s.x += s.vx * dt; s.y += s.vy * dt;
     s.w += lean * RULES.spin * dt; s.w *= 1 - Math.min(1, dt * 2.2); s.a += s.w * dt; s.spun += s.w * dt;
+    if (!lean && Math.abs(s.w) < 1.5) { let d = (slope(s.x + s.vx * .3) - s.a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; s.a += d * Math.min(1, dt * RULES.level) }   // the bike straightens itself
+    for (const f of TRACK) if (f.kind === 'log' && !s.used[f.at] && s.x > f.at + 16) { s.used[f.at] = 1; s.vx += 25; say(T.over, '#0b7a4b') }
     if (s.airT > 1.1 && !s.bigTold) { s.bigTold = 1; say(T.air, '#1769e0') }
     const gy = ground(s.x);
     if (s.y >= gy) {
       s.y = gy; s.air = false; s.bigTold = 0; const sl = slope(s.x); let off = (s.a - sl) % TAU; if (off > Math.PI) off -= TAU; if (off < -Math.PI) off += TAU;
       if (Math.abs(off) > RULES.crashAngle) fall();
       else { const flips = Math.round(Math.abs(s.spun) / TAU); s.v = Math.max(120, s.vx * Math.cos(sl) + s.vy * Math.sin(sl)); s.a = sl; sfx.land();
+        if (Math.abs(off) > .7 && !flips) { s.v *= .75; say(T.wobble, '#8a3fd1') }
         if (flips) { s.v += RULES.flipBoost * flips; say(flips > 1 ? T.double : s.spun < 0 ? T.flip : T.front, '#e05a00', 1); sfx.yay() } else if (Math.abs(off) < .22 && s.airT > .5) { s.v += 40; say(T.perfect, '#0b7a4b') }
         for (let i = 0; i < 8; i++) s.dust.push({ x: s.x + rnd(-30, 30), y: s.y - 4, vx: rnd(-120, 120), vy: -rnd(40, 160), t: 0, c: '#d9b98a' }) }
     }
@@ -226,13 +245,15 @@ function draw() {
   for (const f of TRACK) {
     const fx = X(f.at); if (fx < -700 || fx > W + 300) continue;
     if (f.kind === 'mud') { g.fillStyle = '#6b4426'; g.beginPath(); g.moveTo(X(f.at), Y(ground(f.at)) - 3); for (let d = 0; d <= f.size; d += 12) g.lineTo(X(f.at + d), Y(ground(f.at + d)) - 3 + Math.sin(d / 20) * 2); for (let d = f.size; d >= 0; d -= 12) g.lineTo(X(f.at + d), Y(ground(f.at + d)) + 16); g.fill() }
+    if (f.kind === 'log') { const y = Y(ground(f.at)); box(fx - 15, y - 26, 30, 28, 9, '#7a4a1c'); el(fx, y - 12, 9, 10, '#c98a4a'); el(fx, y - 12, 4, 5, '#7a4a1c') }
+    if (f.kind === 'boost') { const y = Y(ground(f.at + 50)); for (let i = 0; i < 4; i++) poly(s && s.used && s.used[f.at] ? '#b9a24a' : '#ffd21f', fx + i * 26, y + 1, fx + 14 + i * 26, y - 9, fx + 28 + i * 26, y + 1, fx + 22 + i * 26, y + 1, fx + 14 + i * 26, y - 4, fx + 6 + i * 26, y + 1) }
     if (f.kind === 'jump') { const y = Y(ground(f.at - 2)); line('#f4f9ff', 5, fx - 6, y, fx - 6, y - 70); poly(f.size > 90 ? '#d3213e' : '#ffd21f', fx - 6, y - 70, fx + 34, y - 58, fx - 6, y - 46) }
   }
   { const fx = X(FINISH), y = Y(ground(FINISH)); if (fx < W + 300) { line('#12275a', 9, fx, y, fx, y - 230); line('#12275a', 9, fx + 120, y + 12, fx + 120, y - 218); for (let i = 0; i < 6; i++) box(fx + i * 20, y - 232 + i * 2, 20, 30, 0, i % 2 ? '#12275a' : '#fff'); for (let i = 0; i < 6; i++) box(fx + i * 20, y - 202 + i * 2, 20, 8, 0, i % 2 ? '#fff' : '#12275a') } }
   { const sx = X(40), y = Y(ground(40)); if (sx > -200) { line('#12275a', 8, sx - 20, y, sx - 20, y - 150); box(sx - 60, y - 170, 80, 34, 8, '#ff7a1a'); text('START', sx - 20, y - 146, 20, '#fff') } }
   if (mode === 'menu') return;
   for (const p of s.dust) { g.globalAlpha = 1 - p.t / .5; el(X(p.x), Y(p.y), 6 + p.t * 16, 6 + p.t * 16, p.c); g.globalAlpha = 1 }
-  for (const r of s.riv) { const rx = X(r.x); if (rx < -80 || rx > W + 80) continue; let hop = 0; for (const f of TRACK) if (f.kind === 'jump') { const d = r.x - f.at, L = f.size * 4; if (d > 0 && d < L) hop = Math.sin(d / L * Math.PI) * f.size * .8 } bike(rx, Y(ground(r.x)) - hop, hop ? 0 : slope(r.x), r.c, 0, 0) }
+  for (const r of s.riv) { const rx = X(r.x); if (rx < -80 || rx > W + 80) continue; let hop = 0; for (const f of TRACK) { if (f.kind === 'jump') { const d = r.x - f.at, L = f.size * 4; if (d > 0 && d < L) hop = Math.sin(d / L * Math.PI) * f.size * .8 } if (f.kind === 'log' || f.kind === 'mud') { const L = f.kind === 'log' ? 130 : f.size + 60, d = r.x - f.at + (f.kind === 'log' ? 65 : 30); if (d > 0 && d < L) hop = Math.max(hop, Math.sin(d / L * Math.PI) * 46) } } bike(rx, Y(ground(r.x)) - hop, hop ? 0 : slope(r.x), r.c, 0, 0) }
   bike(X(s.x), Y(s.y), s.a, '#ff7a1a', 1, s.crash > 0 ? (1.15 - s.crash) * 11 : 0);
   // who is where
   const bx = W / 2 - 120, by = H < 500 ? 70 : 92; box(bx - 8, by - 9, 256, 18, 9, '#12275acc'); for (const r of s.riv) el(bx + clamp(r.x / FINISH, 0, 1) * 240, by, 6, 6, r.c); el(bx + clamp(s.x / FINISH, 0, 1) * 240, by, 8, 8, '#ff7a1a');
@@ -242,11 +263,11 @@ function draw() {
 function frame(now) { const dt = Math.min(.033, (now - last) / 1000 || 0); last = now; if (mode === 'play') step(dt); draw(); requestAnimationFrame(frame) }
 
 // ----- hands on -----
-const KEY = { ' ': 'gas', ArrowUp: 'gas', ArrowLeft: 'back', ArrowRight: 'fwd' };
-addEventListener('keydown', e => { if (KEY[e.key]) { key[KEY[e.key]] = 1; e.preventDefault(); wake() } });
+const KEY = { ArrowLeft: 'back', ArrowRight: 'fwd', ArrowDown: 'brake' };
+addEventListener('keydown', e => { if (KEY[e.key]) { key[KEY[e.key]] = 1; e.preventDefault(); wake() } if ((e.key === ' ' || e.key === 'ArrowUp') && !e.repeat) { e.preventDefault(); wake(); jumpAsk = .14 } });
 addEventListener('keyup', e => { if (KEY[e.key]) key[KEY[e.key]] = 0 });
 for (const [id, k] of [['gas', 'gas'], ['bl', 'back'], ['br', 'fwd']]) { const b = $(id);
-  b.addEventListener('pointerdown', e => { e.preventDefault(); wake(); document.body.classList.add('touch'); b.classList.add('down'); key[k] = 1 });
+  b.addEventListener('pointerdown', e => { e.preventDefault(); wake(); document.body.classList.add('touch'); b.classList.add('down'); if (k === 'gas') jumpAsk = .14; else key[k] = 1 });
   for (const v of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(v, () => { b.classList.remove('down'); key[k] = 0 }) }
 
 // ----- menus -----
@@ -261,7 +282,7 @@ $('start').onclick = () => { wake(); begin() }; $('again').onclick = () => begin
 $('snd').onclick = () => { mute = !mute; $('snd').textContent = mute ? T.muted : T.sound; $('snd').blur() };
 $('home').onclick = () => { engine(0, 0); location.href = 'leons-resort.html#summer' };
 if (matchMedia('(pointer:coarse)').matches) document.body.classList.add('touch');
-if (location.hash === '#test') window.__mx = { get s() { return s }, slope, ground, key };   // for the robot that tests the game
+if (location.hash === '#test') window.__mx = { get s() { return s }, slope, ground, key, TRACK, jump: () => { jumpAsk = .14 } };   // for the robot that tests the game
 menu(); requestAnimationFrame(frame);
 }
 </script>

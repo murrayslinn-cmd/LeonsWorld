@@ -663,7 +663,8 @@ const MEDALS = {
   library: [['chess', 1, 2, 3], ['chess-puzzles', 10, 20, 30], ['four', 1, 2, 3], ['draughts', 1, 2, 3]],
   summer: [['archery', 20, 30, 40], ['archery-tricks', 15, 30, 45], ['archery-rush', 8, 14, 20], ['skydive', 1000, 2200, 3200], ['mx', 35, 28, 23, 'low'], ['golf', 34, 28, 24, 'low'], ['golf-hard', 48, 40, 35, 'low'], ['wake', 1500, 3000, 4200], ['boxing', 3000, 7000, 10500]],
   winter: [['easy', 300, 600, 750], ['park-beginner', 1500, 3000, 3800], ['park-easy', 400, 750, 950], ['park-intermediate', 900, 1750, 2200], ['heli-zoo', 900, 1800, 2250], ['truck-croc', 1900, 3800, 4750], ['truck-pizza', 1900, 3800, 4750], ['truck-yeti', 1000, 2000, 2500],
-    ['bowl', 20, 38, 47], ['ducks', 30, 58, 72], ['funi', 10, 20, 25], ['splash', 35, 70, 89], ['dive', 14, 20, 27], ['swim', 19, 15, 12.5, 'low'], ['rescue', 100, 80, 67, 'low'], ['bob-blue', 45, 36, 30, 'low'], ['bob-red', 43, 34.5, 28.7, 'low'], ['bob-black', 58, 47, 39, 'low'], ['snowball', 2500, 4500, 5600]]
+    ['bowl', 20, 38, 47], ['ducks', 30, 58, 72], ['funi', 10, 20, 25], ['splash', 110, 190, 250], ['dive', 14, 20, 27], ['swim', 19, 15, 12.5, 'low'], ['rescue', 100, 80, 67, 'low'], ['bob-blue', 45, 36, 30, 'low'], ['bob-red', 43, 34.5, 28.7, 'low'], ['bob-black', 58, 47, 39, 'low'], ['snowball', 1500, 3500, 5200],
+    ['beginner', 1600, 3200, 4050], ['forest-beginner', 1000, 2000, 2500], ['heli-kids', 900, 1800, 2200], ['heli-night', 900, 1800, 2200], ['conga', 4, 8, 11], ['loon-gifts', 85, 68, 56, 'low']]
 };
 // The pictures for the stories, drawn in code so they stay sharp on every screen. PICS['story-page'] is the picture for that page.
 // To use a photo of a drawing instead, put the file in the stories folder and add  img: 'stories/my-drawing.jpg'  to the page.
@@ -985,7 +986,7 @@ function show() {
   if (name === 'library') storiesLoad();
   if (name === 'library' || !room) vsLoad();
   if (name === 'read') readOpen(what);
-  if (name === 'write') writeDraw();
+  if (name === 'write') { writeDraw(); if (!draftReady && player) draftLoad() }
   if (name === 'stars') starsDraw();
   if (name === 'challenge') chLoad();
   if (name === 'letters' || !room) ltLoad();
@@ -1168,6 +1169,7 @@ function starsDraw() {
 }
 
 // ----- the Library: the story shelf, reading, and writing -----
+let TIMES = {}; fetch('stories/timings.json').then(r => r.ok ? r.json() : {}).then(d => { TIMES = d || {} }).catch(() => {});
 let classStories = [], cur = null, pageId = 'start', talking = false, talkId = 0, spans = [];
 const BOOKC = ['#c8102e', '#12a150', '#8b4be8', '#e0a000', '#0a6fae', '#d0327f', '#087482', '#1769e0'];
 const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e };
@@ -1241,10 +1243,11 @@ $('rSpeak').onclick = () => {
   src.then(url => {
     if (talkId !== mine || !talking) return;
     tape = new Audio(url); tape.onended = () => { if (talkId === mine) hush() }; tape.onerror = fallBack;
-    const sizes = spans.map(s => s.textContent.trim().length + 12), all = sizes.reduce((a, b) => a + b, 0); let lit = -1;   // light up roughly the sentence being read: longer sentences take longer
+    const sizes = spans.map(s => s.textContent.trim().length + 12), all = sizes.reduce((a, b) => a + b, 0); let lit = -1;
+    const starts = cur.voice && TIMES[cur.id + '-' + pageId + '-' + lang], timed = starts && starts.length === spans.length;   // when each sentence starts in the narrator's recording, worked out from the pauses   // light up roughly the sentence being read: longer sentences take longer
     tape.ontimeupdate = () => {
       if (talkId !== mine || !tape || !(tape.duration > 0) || tape.duration === Infinity) return;
-      let want = tape.currentTime / tape.duration * all, i = 0; while (i < sizes.length - 1 && want > sizes[i]) want -= sizes[i++];
+      let want = tape.currentTime / tape.duration * all, i = 0; if (timed) { while (i < starts.length - 1 && tape.currentTime >= starts[i + 1]) i++ } else while (i < sizes.length - 1 && want > sizes[i]) want -= sizes[i++];
       if (i !== lit) { lit = i; for (const s of spans) s.classList.remove('now'); spans[i].classList.add('now'); try { spans[i].scrollIntoView({ block: 'nearest', behavior: 'smooth' }) } catch {} }
     };
     tape.play().catch(fallBack);
@@ -1376,7 +1379,7 @@ $('wForm').onsubmit = async e => {
     for (const p of draft) { if (p.pic && !p.picId) p.picId = await upload('pic', p.pic); if (p.sound && !p.soundId) p.soundId = await upload('sound', p.sound) }
     await call('/api/stories', { title: $('wT').value, lang, pages: draft.map(p => ({ text: p.text, pic: p.picId || null, sound: p.soundId || null })) });
     for (const p of draft) { if (p.picUrl) URL.revokeObjectURL(p.picUrl); if (p.soundUrl) URL.revokeObjectURL(p.soundUrl) }
-    draft = [blankPage()]; $('wForm').reset(); sound.magic(); wBusy = false; await storiesLoad(); wNote(T.wSent);
+    draft = [blankPage()]; $('wForm').reset(); keep(draftKey()).catch(() => {}); draftSaved = draftMark(); sound.magic(); wBusy = false; await storiesLoad(); wNote(T.wSent);
   } catch (err) { wBusy = false; $('wSendB').disabled = false; wNote(T.err[err.message] || T.err.server); sound.oops() }
 };
 
@@ -1472,6 +1475,21 @@ $('ltForm').onsubmit = async e => {
   try { await call('/api/letters', { kind: ltKind, body: $('ltBody').value }); $('ltBody').value = ''; sound.magic(); ltBusy = false; ltWriting = false; await ltLoad(); $('ltErr').textContent = T.ltDone }
   catch (err) { ltBusy = false; ltDraw(); $('ltErr').textContent = T.err[err.message] || T.err.server; sound.oops() }
 };
+
+// ----- a half-made book is kept on this tablet, so closing the page does not lose it. Nothing is sent anywhere -----
+const shelf = () => new Promise((ok, no) => { const r = indexedDB.open('leons-world', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error) });
+const keep = async (k, v) => { const db = await shelf(); return new Promise((ok, no) => { const t = db.transaction('kv', 'readwrite'); v === undefined ? t.objectStore('kv').delete(k) : t.objectStore('kv').put(v, k); t.oncomplete = ok; t.onerror = () => no(t.error) }) };
+const fetchKept = async k => { const db = await shelf(); return new Promise((ok, no) => { const r = db.transaction('kv').objectStore('kv').get(k); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error) }) };
+const draftMark = () => $('wT').value + '|' + draft.map(p => p.text + '/' + (p.pic ? p.pic.size : 0) + '/' + (p.sound ? p.sound.size : 0)).join('|');
+let draftSaved = '', draftReady = false;
+const draftEmpty = () => !$('wT').value && draft.every(p => !p.text && !p.pic && !p.sound);
+const draftKey = () => 'draft-' + (player ? player.id : 0);
+async function draftLoad() {
+  try { const d = await fetchKept(draftKey()); if (d && d.pages && d.pages.length && draftEmpty()) { draft = d.pages.map(p => ({ ...blankPage(), text: p.text || '', pic: p.pic || null, picUrl: p.pic ? URL.createObjectURL(p.pic) : '', sound: p.sound || null, soundUrl: p.sound ? URL.createObjectURL(p.sound) : '' })); $('wT').value = d.title || ''; writeDraw() } } catch {}
+  draftSaved = draftMark(); draftReady = true;
+}
+setInterval(() => { if (!draftReady || !player || wBusy || $('write').hidden) return; const now = draftMark(); if (now === draftSaved) return; draftSaved = now;
+  keep(draftKey(), draftEmpty() ? undefined : { title: $('wT').value, pages: draft.map(p => ({ text: p.text, pic: p.pic, sound: p.sound })) }).catch(() => {}) }, 2000);
 
 // ----- the class parent's page: read stories before they go on the shelf, and look after the players -----
 let ap = null, apData = null, apClaim = false, apSure = '';

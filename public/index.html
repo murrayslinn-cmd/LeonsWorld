@@ -251,6 +251,7 @@ a:focus-visible,button:focus-visible{outline:4px solid var(--sun);outline-offset
 .page{background:#fffaf0;box-shadow:0 8px 0 #d9c39a;text-align:left;width:min(620px,100%)}
 .page h1{font-size:clamp(30px,8vw,42px);color:#c8102e;text-align:center}
 #rBy{text-align:center;color:#5b78c7}
+#rPic svg,#rPic img{width:100%;display:block;border-radius:16px;box-shadow:0 4px 0 #d9c39a}
 #rText p{margin:0 0 12px;font-size:20px;line-height:1.5}
 #rText .verse{white-space:pre-line;line-height:1.45}
 #rText span.now{background:var(--sun);border-radius:6px;box-shadow:0 0 0 3px var(--sun)}
@@ -311,6 +312,7 @@ a:focus-visible,button:focus-visible{outline:4px solid var(--sun);outline-offset
   <a class="back" href="#library" data-t="backLib">Back to the Library</a>
   <div class="card page">
     <h1 id="rTitle"></h1><p class="small" id="rBy"></p>
+    <div id="rPic"></div>
     <button class="pick" id="rSpeak"></button>
     <div id="rText"></div>
     <div id="rGo"></div>
@@ -407,6 +409,8 @@ const JOKES = {
 };
 // The stories on the Library shelf. Each page has the English words, the French words, and the choices at the bottom: ['English', 'French', 'page it goes to'].
 // A page with no choices is an ending. A story with only a "start" page is just a story to read.
+// A real voice: record each page, save the files as stories/<story>-<page>-<en or fr>.mp3 (for example stories/moon-start-fr.mp3),
+// then add  voice: { fr: 'Léon' }  to the story. The button then says "Read by Léon" and plays the recording. Without it, the tablet's own voice reads.
 const STORIES = [
   { id: 'moon', title: { en: 'Who Bit the Moon?', fr: 'Qui a croqué la lune ?' }, by: { en: 'A choose-your-way story', fr: 'Une histoire dont tu choisis le chemin' }, pages: {
     start: { en: ['Every night, the cookie moon rises over Léon\'s World. But tonight something is wrong. There is a big bite missing!',
@@ -474,6 +478,52 @@ const MEDALS = {
   winter: [['easy', 300, 600, 750], ['park-beginner', 1500, 3000, 3800], ['park-easy', 400, 750, 950], ['park-intermediate', 900, 1750, 2200], ['heli-zoo', 900, 1800, 2250], ['truck-croc', 1900, 3800, 4750], ['truck-pizza', 1900, 3800, 4750], ['truck-yeti', 1000, 2000, 2500],
     ['bowl', 20, 38, 47], ['ducks', 30, 58, 72], ['funi', 10, 20, 25], ['splash', 35, 70, 89], ['swim', 19, 15, 12.5, 'low'], ['rescue', 100, 80, 67, 'low'], ['bob-blue', 45, 36, 30, 'low'], ['bob-red', 43, 34.5, 28.7, 'low'], ['bob-black', 58, 47, 39, 'low']]
 };
+// The pictures for the stories, drawn in code so they stay sharp on every screen. PICS['story-page'] is the picture for that page.
+// To use a photo of a drawing instead, put the file in the stories folder and add  img: 'stories/my-drawing.jpg'  to the page.
+const ART = {
+  sky: (c, stars) => '<rect width="400" height="230" fill="' + c + '"/>' + (stars ? [[30, 30], [90, 60], [150, 22], [215, 48], [262, 18], [352, 40], [380, 96], [56, 110], [330, 132]].map(([x, y], i) => '<circle cx="' + x + '" cy="' + y + '" r="' + (1.5 + i % 2) + '" fill="#fff"/>').join('') : ''),
+  moon: (x, y, r, bite, sky) => '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="#d9a05b"/>' + [[-.4, -.3], [.3, .35], [-.2, .45], [.45, -.1], [-.55, .15], [.05, -.05]].map(([a, b]) => '<circle cx="' + (x + a * r) + '" cy="' + (y + b * r) + '" r="' + r * .11 + '" fill="#6b3f1d"/>').join('') +
+    (bite ? '<circle cx="' + (x + r * .78) + '" cy="' + (y - r * .55) + '" r="' + r * .5 + '" fill="' + sky + '"/><circle cx="' + (x + r * .98) + '" cy="' + (y - r * .05) + '" r="' + r * .22 + '" fill="' + sky + '"/>' : ''),
+  margot: (x, y, k, flip, shout) => '<g transform="translate(' + x + ' ' + y + ') scale(' + (flip ? -k : k) + ' ' + k + ')"><path d="M-14 -8q-26 2 -24 -18" stroke="#8a5a2b" stroke-width="10" fill="none" stroke-linecap="round"/>' +
+    '<ellipse cx="-10" cy="1" rx="11" ry="5" fill="#6b3f1d"/><ellipse cx="10" cy="1" rx="11" ry="5" fill="#6b3f1d"/><ellipse cx="0" cy="-28" rx="23" ry="30" fill="#a8743a"/><ellipse cx="2" cy="-22" rx="13" ry="20" fill="#e9c48f"/>' +
+    '<path d="M-19 -38q-13 6 -14 18M19 -40q15 -6 ' + (shout ? '20 -22' : '24 -14') + '" stroke="#a8743a" stroke-width="8" fill="none" stroke-linecap="round"/>' +
+    '<circle cx="-13" cy="-82" r="6" fill="#8a5a2b"/><circle cx="13" cy="-82" r="6" fill="#8a5a2b"/><circle cx="0" cy="-66" r="20" fill="#a8743a"/><ellipse cx="6" cy="-60" rx="11" ry="9" fill="#e9c48f"/>' +
+    '<circle cx="5" cy="-72" r="3" fill="#12275a"/><circle cx="14" cy="-64" r="2.6" fill="#12275a"/>' + (shout ? '<ellipse cx="8" cy="-55" rx="6" ry="7" fill="#7a0a1c"/>' : '<rect x="6" y="-57" width="6" height="6" rx="1" fill="#fff"/>') +
+    '<rect x="-18" y="-99" width="36" height="17" rx="3" fill="#9aa5b8"/><rect x="-18" y="-99" width="36" height="5" rx="2" fill="#c9d1de"/><rect x="16" y="-95" width="24" height="5" rx="2" fill="#6b7385"/></g>',
+  yeti: (x, y, k) => '<g transform="translate(' + x + ' ' + y + ') scale(' + k + ')"><ellipse cx="0" cy="-48" rx="42" ry="50" fill="#fff"/><ellipse cx="0" cy="-40" rx="24" ry="30" fill="#dff0ff"/><circle cx="-24" cy="-132" r="8" fill="#fff"/><circle cx="24" cy="-132" r="8" fill="#fff"/><circle cx="0" cy="-110" r="31" fill="#fff"/>' +
+    '<ellipse cx="0" cy="-107" rx="20" ry="18" fill="#bfe3ff"/><circle cx="-26" cy="-100" r="12" fill="#fff"/><circle cx="26" cy="-100" r="12" fill="#fff"/><circle cx="-8" cy="-112" r="3.4" fill="#12275a"/><circle cx="8" cy="-112" r="3.4" fill="#12275a"/><ellipse cx="0" cy="-99" rx="5" ry="3" fill="#12275a"/>' +
+    '<path d="M38 -70q26 -14 34 -44" stroke="#fff" stroke-width="16" fill="none" stroke-linecap="round"/></g>',
+  croc: (x, y) => '<g transform="translate(' + x + ' ' + y + ')"><path d="M70 -4q46 -6 62 10q-30 8 -62 4z" fill="#3fae4a"/><ellipse cx="0" cy="0" rx="78" ry="20" fill="#3fae4a"/><ellipse cx="0" cy="-8" rx="62" ry="11" fill="#c9eba8"/>' +
+    '<path d="M-30 -14v-18M-22 -32l-8 0l-8 0M34 -14v-18M42 -32l-8 0l-8 0" stroke="#3fae4a" stroke-width="7" stroke-linecap="round" fill="none"/>' +
+    '<path d="M-70 -14q-44 -14 -72 4q0 14 30 16q24 2 44 -4z" fill="#3fae4a"/><path d="M-138 -2l6 7l6 -7l6 7l6 -7l6 7l6 -7l6 7l6 -7" stroke="#fff" stroke-width="3" fill="none"/>' +
+    '<circle cx="-84" cy="-20" r="10" fill="#12275a"/><circle cx="-62" cy="-18" r="10" fill="#12275a"/><path d="M-94 -22h44" stroke="#12275a" stroke-width="4"/></g>',
+  eagle: (x, y, k, fat, wings) => '<g transform="translate(' + x + ' ' + y + ') scale(' + k + ')">' + (wings ? '<path d="M-20 -40q-60 -50 -110 -20q40 0 50 20q-34 -4 -44 14q50 -6 104 16zM20 -40q60 -50 110 -20q-40 0 -50 20q34 -4 44 14q-50 -6 -104 16z" fill="#6b3f1d"/>' : '<path d="M-' + (fat ? 34 : 22) + ' -40q-22 18 -10 44M' + (fat ? 34 : 22) + ' -40q22 18 10 44" stroke="#6b3f1d" stroke-width="12" fill="none" stroke-linecap="round"/>') +
+    '<path d="M-10 0v12M10 0v12" stroke="#e0a000" stroke-width="5" stroke-linecap="round"/><ellipse cx="0" cy="-30" rx="' + (fat ? 38 : 24) + '" ry="' + (fat ? 36 : 32) + '" fill="#8a5a2b"/>' + (fat ? '<ellipse cx="0" cy="-22" rx="24" ry="22" fill="#e9c48f"/>' : '') +
+    '<circle cx="0" cy="-74" r="17" fill="#fff"/><path d="M12 -76l20 6l-18 8z" fill="#ffd21f"/><circle cx="5" cy="-78" r="3" fill="#12275a"/></g>',
+  crumbs: pts => pts.map(([x, y]) => '<circle cx="' + x + '" cy="' + y + '" r="3" fill="#d9a05b"/>').join(''),
+  wrap: inner => '<svg viewBox="0 0 400 230" role="img" aria-hidden="true">' + inner + '</svg>'
+};
+const PICS = {
+  'moon-start': ART.wrap(ART.sky('#12275a', true) + ART.moon(300, 58, 36, true, '#12275a') + '<path d="M-10 230L70 90L150 230z" fill="#5b78c7"/><path d="M70 90l-22 38l22 -10l24 12z" fill="#fff"/><path d="M0 190q200 -30 400 0v40H0z" fill="#eef6ff"/><ellipse cx="350" cy="214" rx="80" ry="22" fill="#3f97e8"/><path d="M262 196q50 -16 138 -4v40H262z" fill="#f4d9a8"/><ellipse cx="350" cy="218" rx="70" ry="16" fill="#3f97e8"/>' +
+    ART.crumbs([[160, 196], [140, 186], [122, 174], [106, 160], [240, 200], [262, 204], [284, 206]]) + ART.margot(200, 212, .95)),
+  'moon-yeti': ART.wrap(ART.sky('#cfe9ff') + '<path d="M0 150q200 -40 400 10v80H0z" fill="#fff"/><path d="M0 36L400 14" stroke="#12275a" stroke-width="4"/><path d="M196 26v26" stroke="#12275a" stroke-width="6"/><rect x="112" y="50" width="170" height="130" rx="22" fill="#c8102e"/><rect x="128" y="66" width="138" height="78" rx="12" fill="#bfe3ff"/>' +
+    '<g clip-path="inset(0)">' + ART.yeti(196, 196, .82) + '</g><rect x="112" y="144" width="170" height="36" fill="#c8102e"/><rect x="112" y="150" width="170" height="8" fill="#fff"/><path d="M112 160h170v8q0 12 -12 12H124q-12 0 -12 -12z" fill="#c8102e"/>' +
+    '<circle cx="60" cy="200" r="10" fill="#dff0ff"/><circle cx="80" cy="208" r="8" fill="#dff0ff"/><circle cx="44" cy="212" r="7" fill="#dff0ff"/>' + ART.margot(338, 216, .9, true)),
+  'moon-croc': ART.wrap(ART.sky('#8fd0ff') + '<circle cx="340" cy="46" r="26" fill="#ffd21f"/><path d="M0 120q90 -50 180 -10t220 -20v60H0z" fill="#58b368"/><rect y="130" width="400" height="100" fill="#3f97e8"/><path d="M0 230V170q40 -14 96 6q10 30 -6 54z" fill="#f4d9a8"/>' +
+    '<path d="M150 200q20 -8 40 0M250 214q20 -8 40 0M300 160q16 -6 32 0" stroke="#bfe3ff" stroke-width="4" fill="none" stroke-linecap="round"/>' + ART.croc(250, 176) + ART.margot(52, 212, .85)),
+  'moon-eagle': ART.wrap(ART.sky('#ffd9b8') + '<circle cx="64" cy="52" r="24" fill="#ffd21f"/><path d="M0 170q200 -30 400 0v60H0z" fill="#58b368"/><path d="M196 230q-10 -70 40 -84q70 -14 108 30q16 30 6 54z" fill="#9aa5b8"/><path d="M236 146q40 -8 70 8" stroke="#c9d1de" stroke-width="6" fill="none" stroke-linecap="round"/>' +
+    ART.eagle(272, 146, 1, true) + '<path d="M324 80q10 -8 6 -18M338 96q14 -4 16 -16" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/>' + ART.margot(96, 214, .95)),
+  'moon-shout': ART.wrap(ART.sky('#12275a', true) + ART.moon(70, 50, 26, true, '#12275a') + '<path d="M0 230L90 120L180 230zM230 230L320 100L410 230z" fill="#3b5190"/><path d="M0 200q200 -24 400 0v30H0z" fill="#eef6ff"/>' +
+    '<path d="M236 118q22 16 22 40M254 100q32 24 32 60M272 84q42 32 42 80" stroke="#ffd21f" stroke-width="5" fill="none" stroke-linecap="round"/>' + ART.eagle(330, 60, .5, true, true) +
+    '<path d="M196 70l12 4l-4 12l-12 -4z" fill="#d9a05b"/><path d="M200 46v12M190 52v8" stroke="#fff" stroke-width="3" stroke-linecap="round"/>' + ART.margot(196, 214, 1.05, false, true)),
+  'moon-sorry': ART.wrap(ART.sky('#12275a', true) + ART.moon(90, 64, 40, false) + '<path d="M90 64L130 64A40 40 0 0 0 110 29z" fill="#8a5a2b"/><path d="M0 196q200 -24 400 0v34H0z" fill="#eef6ff"/>' +
+    ART.eagle(260, 196, 1, true) + '<path d="M238 110q-14 -22 6 -30q4 -18 22 -10q16 -8 22 10q16 6 4 30z" fill="#fff"/><rect x="290" y="160" width="70" height="8" rx="3" fill="#9aa5b8"/><path d="M306 160q20 -30 40 0z" fill="#8a5a2b"/><path d="M318 138q4 -8 0 -14M332 138q4 -8 0 -14" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/>' + ART.margot(150, 214, .9)),
+  'moon-ride': ART.wrap(ART.sky('#12275a', true) + ART.moon(300, 84, 70, true, '#12275a') + '<path d="M0 230q100 -30 200 -10t200 -10v20z" fill="#3b5190"/>' + ART.eagle(150, 170, .9, true, true) + ART.margot(118, 136, .6)),
+  'crow-start': ART.wrap(ART.sky('#8fd0ff') + '<path d="M0 180q200 -30 400 0v50H0z" fill="#58b368"/><rect x="250" y="70" width="26" height="140" rx="6" fill="#6b3f1d"/><path d="M262 120q-50 -6 -96 10" stroke="#6b3f1d" stroke-width="12" fill="none" stroke-linecap="round"/>' +
+    '<circle cx="262" cy="62" r="56" fill="#2f8a45"/><circle cx="214" cy="84" r="34" fill="#3fae4a"/><circle cx="310" cy="86" r="36" fill="#3fae4a"/>' +
+    '<g transform="translate(186 118)"><ellipse cx="0" cy="-22" rx="20" ry="24" fill="#1a1a2e"/><path d="M14 -14l22 14l-26 2z" fill="#1a1a2e"/><circle cx="-6" cy="-52" r="14" fill="#1a1a2e"/><path d="M-18 -54l-20 6l18 6z" fill="#ffd21f"/><path d="M-36 -48l-22 -4l4 22l22 -8z" fill="#ffd21f" stroke="#e0a000" stroke-width="2"/><circle cx="-10" cy="-56" r="3" fill="#fff"/><path d="M-6 0v8M6 0v8" stroke="#e0a000" stroke-width="4" stroke-linecap="round"/></g>' +
+    '<g transform="translate(90 206)"><path d="M26 -20q44 -10 50 -44q10 30 -18 50z" fill="#ff7a1a"/><path d="M66 -58q6 -8 10 -6q2 10 -8 14z" fill="#fff"/><ellipse cx="6" cy="-22" rx="30" ry="22" fill="#ff7a1a"/><ellipse cx="2" cy="-14" rx="16" ry="12" fill="#fff"/><path d="M-22 -50l-8 -26l22 14zM8 -52l10 -24l10 26z" fill="#ff7a1a"/><path d="M-30 -62q22 -14 52 0q4 26 -22 44q-34 -14 -30 -44z" fill="#ff7a1a"/><path d="M-18 -40q10 20 12 22q8 -8 14 -22q-14 8 -26 0z" fill="#fff"/><circle cx="-14" cy="-52" r="3" fill="#12275a"/><circle cx="6" cy="-52" r="3" fill="#12275a"/><circle cx="-6" cy="-22" r="4" fill="#12275a"/><path d="M-14 0v-8M22 0v-8" stroke="#12275a" stroke-width="7" stroke-linecap="round"/></g>')
+};
 /* ================================================================== */
 
 /* ===== THE WORDS, in English and in French. Every word on the page lives here. ===== */
@@ -485,7 +535,7 @@ const WORDS = {
     library: 'Library', libAria: "Open Léon's Library", trophies: 'Trophies', starsAria: 'See your medals and stars', backLib: 'Back to the Library',
     libTitle: "Léon's Library", shGames: 'Board games', shFun: 'Jokes and magic', shStories: 'Stories', chess: 'Chess', four: 'Four in a Row', vsRobot: 'Play Robo-Yeti or a friend', jokesSub: 'A new joke every day', magicSub: 'A number trick',
     writeBook: 'Write your own story', byWho: n => 'by ' + n, waitingTag: 'waiting for a grown-up', onShelf: 'on the shelf',
-    readMe: 'Read it to me', readStop: 'Stop reading', theEnd: 'The end', readAgain: 'Start the story again', inFrench: 'This story is in French.', inEnglish: 'This story is in English.', noStory: 'That story is not on the shelf.',
+    readMe: 'Read it to me', readBy: n => 'Read by ' + n, readStop: 'Stop reading', theEnd: 'The end', readAgain: 'Start the story again', inFrench: 'This story is in French.', inEnglish: 'This story is in English.', noStory: 'That story is not on the shelf.',
     writeTitle: 'Write a story', writeSay: 'Write your story here. A grown-up reads every story before it goes on the shelf, so it will say "waiting" for a while.', writeRules: 'No real names, addresses or phone numbers, please.',
     writeJoin: 'To put a story on the shelf, join your class first.', writeJoinGo: 'Join my class', storiesLive: 'Writing stories only works at leonsworld.app.',
     wLblT: 'Title', wLblB: 'Your story', wSend: 'Send my story', wSent: 'Sent! It is waiting for a grown-up.', wMine: 'My stories', wCount: (n, max) => n + ' of ' + max + ' letters',
@@ -541,7 +591,7 @@ const WORDS = {
     library: 'Bibliothèque', libAria: 'Ouvrir la Bibliothèque de Léon', trophies: 'Trophées', starsAria: 'Voir tes médailles et tes étoiles', backLib: 'Retour à la Bibliothèque',
     libTitle: 'La Bibliothèque de Léon', shGames: 'Jeux de société', shFun: 'Blagues et magie', shStories: 'Histoires', chess: 'Échecs', four: 'Puissance Quatre', vsRobot: 'Contre Robo-Yéti ou un copain', jokesSub: 'Une blague par jour', magicSub: 'Un tour avec des nombres',
     writeBook: 'Écris ton histoire', byWho: n => 'par ' + n, waitingTag: 'en attente d\'un adulte', onShelf: 'sur l\'étagère',
-    readMe: 'Lis-la-moi', readStop: 'Arrêter la lecture', theEnd: 'Fin', readAgain: 'Recommencer l\'histoire', inFrench: 'Cette histoire est en français.', inEnglish: 'Cette histoire est en anglais.', noStory: 'Cette histoire n\'est pas sur l\'étagère.',
+    readMe: 'Lis-la-moi', readBy: n => 'Lu par ' + n, readStop: 'Arrêter la lecture', theEnd: 'Fin', readAgain: 'Recommencer l\'histoire', inFrench: 'Cette histoire est en français.', inEnglish: 'Cette histoire est en anglais.', noStory: 'Cette histoire n\'est pas sur l\'étagère.',
     writeTitle: 'Écrire une histoire', writeSay: 'Écris ton histoire ici. Un adulte lit chaque histoire avant de la mettre sur l\'étagère : elle restera « en attente » un petit moment.', writeRules: 'Pas de vrais noms, d\'adresses ni de numéros de téléphone, s\'il te plaît.',
     writeJoin: 'Pour mettre une histoire sur l\'étagère, rejoins d\'abord ta classe.', writeJoinGo: 'Rejoindre ma classe', storiesLive: 'On peut écrire des histoires seulement sur leonsworld.app.',
     wLblT: 'Titre', wLblB: 'Ton histoire', wSend: 'Envoyer mon histoire', wSent: 'Envoyée ! Elle attend qu\'un adulte la lise.', wMine: 'Mes histoires', wCount: (n, max) => n + ' lettres sur ' + max,
@@ -853,7 +903,7 @@ async function storiesLoad() {   // the class's stories, once a parent has appro
   libDraw(); writeDraw();
   if (location.hash.startsWith('#read=') && !cur) show();
 }
-const allStories = () => STORIES.map(s => ({ id: s.id, title: s.title[lang], by: s.by[lang], lang, pages: s.pages }))
+const allStories = () => STORIES.map(s => ({ id: s.id, title: s.title[lang], by: s.by[lang], lang, pages: s.pages, voice: s.voice && s.voice[lang] }))
   .concat(classStories.filter(s => !s.waiting).map(s => ({ id: 'c' + s.id, title: s.title, by: T.byWho(s.author), lang: s.lang, text: s.body })));
 function libDraw() {
   const el = $('storybooks'); el.textContent = '';
@@ -872,29 +922,52 @@ function sentences(text) {   // cut a paragraph into sentences, so reading aloud
   if (a < text.length) out.push(text.slice(a));
   return out;
 }
+let tape = null;
 function hush() {   // stop reading aloud
   talking = false; talkId++; try { speechSynthesis.cancel() } catch {}
+  if (tape) { try { tape.pause() } catch {} tape = null }
   for (const s of spans) s.classList.remove('now');
-  $('rSpeak').textContent = T.readMe;
+  $('rSpeak').textContent = cur && cur.voice ? T.readBy(cur.voice) : T.readMe;
 }
+function bestVoice(l) {   // tablets come with several voices; pick the most natural one for this language
+  let all = []; try { all = speechSynthesis.getVoices() } catch {}
+  let best = null, top = -1;
+  for (const v of all) {
+    const tag = v.lang.replace('_', '-').toLowerCase(); if (!tag.startsWith(l)) continue;
+    let n = 0; if (/natural|neural|online/i.test(v.name)) n += 8; if (/google/i.test(v.name)) n += 5; if (/premium|enhanced|siri/i.test(v.name)) n += 4; if (tag === (l === 'fr' ? 'fr-fr' : 'en-gb')) n += 2; if (!v.localService) n += 1;
+    if (n > top) { top = n; best = v }
+  }
+  return best;
+}
+try { speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged = () => {} } catch {}
 function sayFrom(i) {
   if (!talking || i >= spans.length) return hush();
   const u = new SpeechSynthesisUtterance(spans[i].textContent.replace(/[«»"“”]/g, ' ')), mine = ++talkId;
-  u.lang = (cur && cur.lang) === 'fr' ? 'fr-FR' : 'en-GB'; u.rate = .92;
+  const l = (cur && cur.lang) === 'fr' ? 'fr' : 'en', v = bestVoice(l); u.lang = v ? v.lang : l === 'fr' ? 'fr-FR' : 'en-GB'; if (v) u.voice = v; u.rate = .92;
   for (const s of spans) s.classList.remove('now');
   spans[i].classList.add('now'); try { spans[i].scrollIntoView({ block: 'nearest', behavior: 'smooth' }) } catch {}
   u.onend = () => { if (talkId === mine && talking) sayFrom(i + 1) }; u.onerror = () => { if (talkId === mine) hush() };
   speechSynthesis.speak(u);
 }
-$('rSpeak').onclick = () => { if (talking) return hush(); hush(); talking = true; $('rSpeak').textContent = T.readStop; sayFrom(0) };
+$('rSpeak').onclick = () => {
+  if (talking) return hush();
+  hush(); talking = true; $('rSpeak').textContent = T.readStop;
+  if (!cur.voice) return sayFrom(0);
+  const mine = talkId; tape = new Audio('stories/' + cur.id + '-' + pageId + '-' + lang + '.mp3');   // a real recording, when the story has one
+  tape.onended = () => { if (talkId === mine) hush() };
+  const fallBack = () => { if (talkId === mine && talking) { tape = null; 'speechSynthesis' in window ? sayFrom(0) : hush() } };
+  tape.onerror = fallBack; tape.play().catch(fallBack);
+};
 function readOpen(id) { cur = allStories().find(s => s.id === id) || null; pageId = 'start'; readDraw() }
 function readDraw() {
   hush();
   const box = $('rText'), go = $('rGo'); box.textContent = ''; go.textContent = ''; spans = [];
-  $('rSpeak').hidden = !cur || !('speechSynthesis' in window);
+  $('rSpeak').hidden = !cur || !(cur.voice || 'speechSynthesis' in window); $('rPic').textContent = '';
   if (!cur) { $('rTitle').textContent = T.noStory; $('rBy').textContent = ''; return }
   $('rTitle').textContent = cur.title; $('rBy').textContent = cur.by + (cur.lang !== lang ? '. ' + (cur.lang === 'fr' ? T.inFrench : T.inEnglish) : '');
   const page = cur.pages ? cur.pages[pageId] || cur.pages.start : null, paras = page ? page[lang] : cur.text.split(/\n\n+/);
+  if (page && page.img) { const im = mk('img'); im.src = page.img; im.alt = ''; $('rPic').append(im) }
+  else if (PICS[cur.id + '-' + (cur.pages && cur.pages[pageId] ? pageId : 'start')]) $('rPic').innerHTML = PICS[cur.id + '-' + (cur.pages[pageId] ? pageId : 'start')];
   for (const para of paras) {
     const p = mk('p', para.includes('\n') ? 'verse' : '');
     for (const bit of sentences(para)) { const s = mk('span', '', bit); p.append(s); if (bit.trim()) spans.push(s) }

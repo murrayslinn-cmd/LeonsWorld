@@ -7,7 +7,8 @@ CREATE TABLE IF NOT EXISTS classes (
   parent_hash TEXT NOT NULL DEFAULT '',   -- the class parent's password, scrambled. Empty until a parent chooses one
   parent_salt TEXT NOT NULL DEFAULT '',
   parent_fails INTEGER NOT NULL DEFAULT 0,
-  parent_fail_at INTEGER NOT NULL DEFAULT 0
+  parent_fail_at INTEGER NOT NULL DEFAULT 0,
+  owner_player_id INTEGER                 -- the player whose mailbox gets the letters a parent passes on (Léon)
 );
 CREATE TABLE IF NOT EXISTS players (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -85,3 +86,16 @@ CREATE TABLE IF NOT EXISTS entry_stars (    -- who gave a star to which clip
   challenge_id INTEGER NOT NULL,
   PRIMARY KEY (entry_id, player_id)
 );
+CREATE TABLE IF NOT EXISTS letters (        -- the Letterbox: a letter from a player to the people who run the class. Only the class parent sees it first
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  class_id INTEGER NOT NULL REFERENCES classes(id),
+  player_id INTEGER NOT NULL REFERENCES players(id),
+  kind TEXT NOT NULL DEFAULT 'hello',       -- 'idea', 'question', 'problem' or 'hello'
+  body TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'new',       -- 'new' until the parent passes it to the mailbox owner ('passed')
+  opened INTEGER NOT NULL DEFAULT 0,        -- 1 once the mailbox owner has opened the envelope
+  reply TEXT NOT NULL DEFAULT '',           -- the answer, written on the class parent page
+  reply_opened INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS letters_class ON letters(class_id, id);

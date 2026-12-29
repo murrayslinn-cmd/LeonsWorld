@@ -11,6 +11,7 @@ const STORY = { titleMax: 60, bodyMin: 20, bodyMax: 4000, waitingEach: 3, perCla
 const MEDIA = { pic: { max: 500000, types: ['image/jpeg', 'image/png', 'image/webp'] }, sound: { max: 1400000, types: ['audio/webm', 'audio/mp4', 'audio/ogg', 'audio/mpeg', 'audio/aac', 'audio/wav'] },
   clip: { max: 1900000, types: ['video/mp4', 'video/webm'] }, spare: 40 };   // pictures and voice recordings for stories, and short clips for a challenge, in bytes. The database takes 2 MB at most in one row
 const CHALLENGE = { titleMax: 60, entryTitleMax: 40, starsEach: 3, keep: 12 };   // each player has 3 stars to give in a challenge, never to their own clip. The class keeps its last 12 challenges
+const LETTER = { min: 3, max: 600, perDay: 3, perClass: 300, kinds: ['idea', 'question', 'problem', 'hello'] };   // letters to the people who run the class. Nobody but the class parent sees one unless the parent passes it on
 const PARENT = { passwordMin: 8, tries: 8, lockSeconds: 900 };   // 8 wrong parent passwords locks the parents' page for 15 minutes
 const RUDE = ['fuck', 'shit', 'bitch', 'cunt', 'dick', 'cock', 'pussy', 'nigg', 'fag', 'whore', 'slut', 'bastard', 'wank', 'penis', 'vagin', 'sex', 'porn', 'nazi', 'hitler', 'rape', 'kill',
   'merde', 'putain', 'pute', 'salope', 'salaud', 'connard', 'connasse', 'encul', 'nique', 'couille', 'batard', 'bordel', 'zizi', 'viol', 'tuer'];
@@ -96,7 +97,9 @@ async function parentApi(db, path, body) {
     const ch = await db.prepare('SELECT id, title_en, title_fr, status FROM challenges WHERE class_id = ? ORDER BY id DESC').bind(cls.id).all();
     const en = await db.prepare('SELECT e.id, e.challenge_id, e.title, e.media_id, e.status, p.nickname, (SELECT count(*) FROM entry_stars x WHERE x.entry_id = e.id) AS stars FROM entries e JOIN players p ON p.id = e.player_id WHERE e.class_id = ? ORDER BY e.id').bind(cls.id).all();
     const challenges = ch.results.map(c => ({ id: c.id, title: { en: c.title_en, fr: c.title_fr }, open: c.status === 'open', entries: en.results.filter(e => e.challenge_id === c.id).map(e => ({ id: e.id, title: e.title, clip: e.media_id, nickname: e.nickname, waiting: e.status !== 'ok', stars: e.stars })) }));
-    return json({ classCode: cls.code, challenges, waiting: stories.results.filter(s => s.status !== 'ok').map(tidy), shelf: stories.results.filter(s => s.status === 'ok').map(tidy),
+    const lt = await db.prepare('SELECT l.id, l.kind, l.body, l.status, l.opened, l.reply, l.created_at AS at, p.nickname FROM letters l JOIN players p ON p.id = l.player_id WHERE l.class_id = ? ORDER BY l.id DESC').bind(cls.id).all();
+    const own = await db.prepare('SELECT owner_player_id AS id FROM classes WHERE id = ?').bind(cls.id).first();
+    return json({ classCode: cls.code, challenges, ownerId: own.id || 0, letters: lt.results.map(l => ({ id: l.id, kind: l.kind, body: l.body, nickname: l.nickname, passed: l.status === 'passed', opened: !!l.opened, reply: l.reply, at: l.at })), waiting: stories.results.filter(s => s.status !== 'ok').map(tidy), shelf: stories.results.filter(s => s.status === 'ok').map(tidy),
       players: players.results.map(p => ({ id: p.id, nickname: p.nickname, scores: p.scores, locked: p.key_fails >= MAX_KEY_FAILS, at: p.at })) });
   }
   if (path === '/api/parent/media') {   // the parent looks at a picture or listens to a recording before approving
@@ -106,6 +109,14 @@ async function parentApi(db, path, body) {
   if (path === '/api/parent/story') {
     if (body.action === 'approve') await db.prepare("UPDATE stories SET status = 'ok' WHERE id = ? AND class_id = ?").bind(id, cls.id).run();
     else if (body.action === 'delete') await db.batch([db.prepare('DELETE FROM media WHERE story_id = ? AND class_id = ?').bind(id, cls.id), db.prepare('DELETE FROM stories WHERE id = ? AND class_id = ?').bind(id, cls.id)]);
+    else return fail('bad-action');
+    return json({ ok: true });
+  }
+  if (path === '/api/parent/letter') {   // pass a letter on to the mailbox owner, answer it, or throw it away
+    if (body.action === 'pass') await db.prepare("UPDATE letters SET status = 'passed' WHERE id = ? AND class_id = ?").bind(id, cls.id).run();
+    else if (body.action === 'reply') { const text = tidyStory(body.text); if (text.length < 1 || text.length > LETTER.max) return fail('letter-length');
+      await db.prepare('UPDATE letters SET reply = ?, reply_opened = 0 WHERE id = ? AND class_id = ?').bind(text, id, cls.id).run() }
+    else if (body.action === 'delete') await db.prepare('DELETE FROM letters WHERE id = ? AND class_id = ?').bind(id, cls.id).run();
     else return fail('bad-action');
     return json({ ok: true });
   }
@@ -137,8 +148,9 @@ async function parentApi(db, path, body) {
     const p = await db.prepare('SELECT id FROM players WHERE id = ? AND class_id = ?').bind(id, cls.id).first();
     if (!p) return fail('no-player', 404);
     if (body.action === 'unlock') await db.prepare('UPDATE players SET key_fails = 0 WHERE id = ?').bind(id).run();
+    else if (body.action === 'owner') await db.prepare('UPDATE classes SET owner_player_id = ? WHERE id = ?').bind(id, cls.id).run();   // this player's mailbox gets the letters
     else if (body.action === 'remove') await db.batch([db.prepare('DELETE FROM entry_stars WHERE player_id = ? OR entry_id IN (SELECT id FROM entries WHERE player_id = ?)').bind(id, id)]
-      .concat(['scores', 'devices', 'media', 'stories', 'entries'].map(t => db.prepare(`DELETE FROM ${t} WHERE player_id = ?`).bind(id)), db.prepare('DELETE FROM players WHERE id = ?').bind(id)));
+      .concat([db.prepare('UPDATE classes SET owner_player_id = NULL WHERE owner_player_id = ?').bind(id)], ['scores', 'devices', 'media', 'stories', 'entries', 'letters'].map(t => db.prepare(`DELETE FROM ${t} WHERE player_id = ?`).bind(id)), db.prepare('DELETE FROM players WHERE id = ?').bind(id)));
     else return fail('bad-action');
     return json({ ok: true });
   }
@@ -234,6 +246,29 @@ async function api(request, env, path) {
     return json({ ok: true });
   }
 
+  if (path === '/api/letters' && method === 'GET') {   // the letters you sent (with any answer), and, for the mailbox owner, the letters passed on to you
+    const mine = await db.prepare('SELECT id, kind, body, reply, reply_opened, created_at AS at FROM letters WHERE player_id = ? ORDER BY id DESC LIMIT 30').bind(me.id).all();
+    const own = await db.prepare('SELECT owner_player_id AS id FROM classes WHERE id = ?').bind(me.class_id).first(), owner = own.id === me.id;
+    const inbox = owner ? (await db.prepare("SELECT l.id, l.kind, l.body, l.opened, l.created_at AS at, p.nickname FROM letters l JOIN players p ON p.id = l.player_id WHERE l.class_id = ? AND l.status = 'passed' ORDER BY l.id DESC LIMIT 60").bind(me.class_id).all()).results : [];
+    const sent = mine.results.map(l => ({ id: l.id, kind: l.kind, body: l.body, reply: l.reply, replyOpened: !!l.reply_opened, at: l.at }));
+    return json({ owner, sent, inbox: inbox.map(l => ({ id: l.id, kind: l.kind, body: l.body, nickname: l.nickname, opened: !!l.opened, at: l.at })),
+      unread: sent.filter(l => l.reply && !l.replyOpened).length + inbox.filter(l => !l.opened).length });
+  }
+  if (path === '/api/letters' && method === 'POST') {
+    const text = tidyStory(body.body), kind = LETTER.kinds.includes(body.kind) ? body.kind : 'hello';
+    if (text.length < LETTER.min || text.length > LETTER.max) return fail('letter-length');
+    const n = await db.prepare("SELECT (SELECT count(*) FROM letters WHERE player_id = ? AND created_at > datetime('now', '-1 day')) AS today, (SELECT count(*) FROM letters WHERE class_id = ?) AS everyone").bind(me.id, me.class_id).first();
+    if (n.today >= LETTER.perDay) return fail('letter-wait', 429);
+    if (n.everyone >= LETTER.perClass) return fail('letter-full', 429);
+    await db.prepare('INSERT INTO letters (class_id, player_id, kind, body) VALUES (?, ?, ?, ?)').bind(me.class_id, me.id, kind, text).run();
+    return json({ ok: true });
+  }
+  if (path === '/api/letters/open' && method === 'POST') {   // an envelope has been opened: your own answer, or a letter in the owner's mailbox
+    const id = Number(body.id) || 0;
+    await db.batch([db.prepare('UPDATE letters SET reply_opened = 1 WHERE id = ? AND player_id = ?').bind(id, me.id),
+      db.prepare("UPDATE letters SET opened = 1 WHERE id = ? AND class_id = ? AND status = 'passed' AND (SELECT owner_player_id FROM classes WHERE id = ?) = ?").bind(id, me.class_id, me.class_id, me.id)]);
+    return json({ ok: true });
+  }
   if (path === '/api/challenge' && method === 'GET') {   // the newest challenge of the class, with the clips a parent has approved and your own
     const c = await db.prepare('SELECT id, title_en, title_fr, status FROM challenges WHERE class_id = ? ORDER BY id DESC LIMIT 1').bind(me.class_id).first();
     if (!c) return json({ challenge: null });

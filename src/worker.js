@@ -37,6 +37,13 @@ function shipsOk(secret) { const ships = String(secret || '').split(';').map(s =
 const PARENT = { passwordMin: 8, tries: 8, lockSeconds: 900 };   // 8 wrong parent passwords locks the parents' page for 15 minutes
 const RUDE = ['fuck', 'shit', 'bitch', 'cunt', 'dick', 'cock', 'pussy', 'nigg', 'fag', 'whore', 'slut', 'bastard', 'wank', 'penis', 'vagin', 'sex', 'porn', 'nazi', 'hitler', 'rape', 'kill',
   'merde', 'putain', 'pute', 'salope', 'salaud', 'connard', 'connasse', 'encul', 'nique', 'couille', 'batard', 'bordel', 'zizi', 'viol', 'tuer'];
+const PUSH = { perPlayer: 6, ttl: 86400, contact: 'https://leonsworld.app',   // notifications when the site is closed. A player can switch them on for up to 6 devices
+  hosts: /^(fcm\.googleapis\.com|android\.googleapis\.com|[a-z0-9.-]+\.push\.services\.mozilla\.com|[a-z0-9.-]+\.notify\.windows\.com|[a-z0-9.-]+\.push\.apple\.com)$/,   // the only places the server will ever send one to
+  arcade: ['pool', 'darts'],
+  games: { en: { chess: 'Chess', four: 'Four in a Row', draughts: 'Draughts', times: 'Times-Table Four', target: 'Number Target', sudoku: 'Sudoku', cards: 'Yeti Cards', ships: 'Battleships', pool: 'Pool', darts: 'Darts' },
+    fr: { chess: 'Échecs', four: 'Puissance Quatre', draughts: 'Dames', times: 'Puissance Tables', target: 'Le Compte est Bon', sudoku: 'Sudoku', cards: 'Cartes Yéti', ships: 'Bataille Navale', pool: 'Billard', darts: 'Fléchettes' } },
+  says: { en: { invite: (n, g) => n + ' invites you to play ' + g + '!', yes: (n, g) => n + ' said yes! Time to play ' + g + '.', turn: (n, g) => 'Your turn! ' + n + ' has played in ' + g + '.', done: (n, g) => 'Your game of ' + g + ' with ' + n + ' is finished. Come and see!', test: () => 'It works! This is how you will hear that a classmate wants to play.' },
+    fr: { invite: (n, g) => n + ' t\'invite à jouer : ' + g + ' !', yes: (n, g) => n + ' a dit oui ! C\'est parti : ' + g + '.', turn: (n, g) => 'À toi de jouer ! ' + n + ' a joué (' + g + ').', done: (n, g) => 'Ta partie avec ' + n + ' est finie (' + g + '). Viens voir !', test: () => 'Ça marche ! C\'est comme ça que tu sauras qu\'un camarade veut jouer.' } } };
 const KEY_WORDS = ['yeti', 'cookie', 'croco', 'marmotte', 'flocon', 'luge', 'igloo', 'pingouin', 'turbo', 'banane', 'pizza', 'robot', 'fusee', 'dragon', 'tigre', 'panda',
   'koala', 'licorne', 'ninja', 'pirate', 'cactus', 'mangue', 'kiwi', 'zebre', 'lama', 'hibou', 'renard', 'castor', 'tornade', 'comete', 'planete', 'soleil'];
 /* ================= */
@@ -54,6 +61,62 @@ async function sha(text) {
 function pick(n) { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n }
 function newToken() { const a = new Uint8Array(24); crypto.getRandomValues(a); return [...a].map(b => b.toString(16).padStart(2, '0')).join('') }
 const newKey = () => KEY_WORDS[pick(KEY_WORDS.length)] + '-' + KEY_WORDS[pick(KEY_WORDS.length)] + '-' + (10 + pick(90));
+
+// ----- notifications (Web Push). The message is locked so that only the player's own browser can read it; Google or Apple only carry it -----
+const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const unb64u = s => Uint8Array.from(atob(String(s).replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+const glue = (...parts) => { const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0)); let at = 0; for (const p of parts) { out.set(p, at); at += p.length } return out };
+async function hkdf(salt, ikm, info, len) {
+  const key = await crypto.subtle.importKey('raw', ikm, 'HKDF', false, ['deriveBits']);
+  return new Uint8Array(await crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt, info }, key, len * 8));
+}
+async function lockPush(sub, text) {   // RFC 8291, "aes128gcm"
+  const enc = new TextEncoder(), theirs = unb64u(sub.p256dh), auth = unb64u(sub.auth);
+  const theirKey = await crypto.subtle.importKey('raw', theirs, { name: 'ECDH', namedCurve: 'P-256' }, false, []);
+  const pair = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']);
+  const ours = new Uint8Array(await crypto.subtle.exportKey('raw', pair.publicKey));
+  const shared = new Uint8Array(await crypto.subtle.deriveBits({ name: 'ECDH', public: theirKey }, pair.privateKey, 256));
+  const ikm = await hkdf(auth, shared, glue(enc.encode('WebPush: info\0'), theirs, ours), 32), salt = crypto.getRandomValues(new Uint8Array(16));
+  const cek = await hkdf(salt, ikm, enc.encode('Content-Encoding: aes128gcm\0'), 16), nonce = await hkdf(salt, ikm, enc.encode('Content-Encoding: nonce\0'), 12);
+  const key = await crypto.subtle.importKey('raw', cek, 'AES-GCM', false, ['encrypt']);
+  const body = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv: nonce }, key, glue(enc.encode(text), new Uint8Array([2]))));
+  const head = new Uint8Array(21); head.set(salt); new DataView(head.buffer).setUint32(16, 4096); head[20] = ours.length;
+  return glue(head, ours, body);
+}
+let vapidKept = null;
+async function vapid(db) {   // the server's own signing key. It is made the first time it is needed and kept in the database
+  if (vapidKept) return vapidKept;
+  let row = await db.prepare("SELECT v FROM settings WHERE k = 'vapid'").first();
+  if (!row) {
+    const pair = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+    const v = JSON.stringify({ jwk: await crypto.subtle.exportKey('jwk', pair.privateKey), pub: b64u(await crypto.subtle.exportKey('raw', pair.publicKey)) });
+    await db.prepare("INSERT OR IGNORE INTO settings (k, v) VALUES ('vapid', ?)").bind(v).run();
+    row = await db.prepare("SELECT v FROM settings WHERE k = 'vapid'").first();
+  }
+  const kept = JSON.parse(row.v);
+  return vapidKept = { pub: kept.pub, key: await crypto.subtle.importKey('jwk', kept.jwk, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']) };
+}
+async function sendPush(db, sub, message, topic) {
+  let status = 0;
+  try {
+    const v = await vapid(db), enc = new TextEncoder(), where = new URL(sub.endpoint);
+    const claim = b64u(enc.encode(JSON.stringify({ typ: 'JWT', alg: 'ES256' }))) + '.' + b64u(enc.encode(JSON.stringify({ aud: where.origin, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: PUSH.contact })));
+    const sig = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, v.key, enc.encode(claim));
+    const r = await fetch(sub.endpoint, { method: 'POST', body: await lockPush(sub, JSON.stringify(message)),
+      headers: { authorization: 'vapid t=' + claim + '.' + b64u(sig) + ', k=' + v.pub, 'content-encoding': 'aes128gcm', 'content-type': 'application/octet-stream', ttl: String(PUSH.ttl), urgency: 'high', ...(topic ? { topic } : {}) } });
+    status = r.status;
+  } catch (e) { console.error('push', e); status = -1 }
+  if (status === 404 || status === 410) await db.prepare('DELETE FROM push_subs WHERE id = ?').bind(sub.id).run();   // that browser has switched notifications off
+  else await db.prepare("UPDATE push_subs SET last_status = ?, last_at = datetime('now'), fails = CASE WHEN ? BETWEEN 200 AND 299 THEN 0 ELSE fails + 1 END WHERE id = ?").bind(status, status, sub.id).run();
+  return status;
+}
+async function tell(db, playerId, kind, from, game, matchId) {   // tell every device of one player, each in its own language
+  const subs = await db.prepare('SELECT id, endpoint, p256dh, auth, lang FROM push_subs WHERE player_id = ? AND fails < 8').bind(playerId).all(), out = [];
+  for (const sub of subs.results) { const lang = sub.lang === 'fr' ? 'fr' : 'en';
+    out.push(await sendPush(db, sub, { title: "Léon's World", body: PUSH.says[lang][kind](from, PUSH.games[lang][game] || game), tag: matchId ? 'm' + matchId : kind,
+      url: kind === 'test' ? '/#me' : kind === 'invite' ? (PUSH.arcade.includes(game) ? '/#arcade' : '/#library') : '/#' + game + '=m' + matchId }, matchId ? 'm' + matchId : '')) }
+  return out;
+}
 
 function checkNickname(raw) {
   const nickname = String(raw || '').replace(/\s+/g, ' ').trim();
@@ -73,7 +136,7 @@ async function newDevice(db, playerId) {
 async function whoIs(request, db) {
   const m = /^Bearer ([a-f0-9]{48})$/.exec(request.headers.get('authorization') || '');
   if (!m) return null;
-  return db.prepare('SELECT p.id, p.nickname, p.class_id, c.code AS class_code FROM devices d JOIN players p ON p.id = d.player_id JOIN classes c ON c.id = p.class_id WHERE d.token_hash = ?')
+  return db.prepare('SELECT p.id, p.nickname, p.class_id, c.code AS class_code, d.token_hash AS device FROM devices d JOIN players p ON p.id = d.player_id JOIN classes c ON c.id = p.class_id WHERE d.token_hash = ?')
     .bind(await sha(m[1])).first();
 }
 const card = p => ({ id: p.id, nickname: p.nickname, classCode: p.class_code });
@@ -172,7 +235,7 @@ async function parentApi(db, path, body) {
     if (body.action === 'unlock') await db.prepare('UPDATE players SET key_fails = 0 WHERE id = ?').bind(id).run();
     else if (body.action === 'owner') await db.prepare('UPDATE classes SET owner_player_id = ? WHERE id = ?').bind(id, cls.id).run();   // this player's mailbox gets the letters
     else if (body.action === 'remove') await db.batch([db.prepare('DELETE FROM entry_stars WHERE player_id = ? OR entry_id IN (SELECT id FROM entries WHERE player_id = ?)').bind(id, id)]
-      .concat([db.prepare('UPDATE classes SET owner_player_id = NULL WHERE owner_player_id = ?').bind(id)], [db.prepare('DELETE FROM matches WHERE a_id = ? OR b_id = ?').bind(id, id)], ['scores', 'devices', 'media', 'stories', 'entries', 'letters', 'ghosts'].map(t => db.prepare(`DELETE FROM ${t} WHERE player_id = ?`).bind(id)), db.prepare('DELETE FROM players WHERE id = ?').bind(id)));
+      .concat([db.prepare('UPDATE classes SET owner_player_id = NULL WHERE owner_player_id = ?').bind(id)], [db.prepare('DELETE FROM matches WHERE a_id = ? OR b_id = ?').bind(id, id)], ['scores', 'devices', 'media', 'stories', 'entries', 'letters', 'ghosts', 'push_subs'].map(t => db.prepare(`DELETE FROM ${t} WHERE player_id = ?`).bind(id)), db.prepare('DELETE FROM players WHERE id = ?').bind(id)));
     else return fail('bad-action');
     return json({ ok: true });
   }
@@ -184,8 +247,9 @@ const tidyStory = s => String(s || '').replace(/\r\n?/g, '\n').replace(/[\u0000-
 const pagesOf = s => { try { const p = JSON.parse(s.pages || ''); if (Array.isArray(p) && p.length) return p } catch {} return [{ text: s.body, pic: null, sound: null }] };
 const sendMedia = m => new Response(new Uint8Array(m.data), { headers: { 'content-type': m.mime, 'cache-control': 'private, max-age=86400', 'x-content-type-options': 'nosniff' } });
 
-async function api(request, env, path) {
+async function api(request, env, path, ctx) {
   const db = env.DB, method = request.method;
+  const later = work => { const p = work.catch(e => console.error('push', e)); if (ctx && ctx.waitUntil) ctx.waitUntil(p) };   // send notifications after the answer has gone back, so nobody waits for them
   if (path === '/api/media' && method === 'POST') {   // a picture or a voice recording for a story. It arrives as the file itself, not as JSON
     const me = await whoIs(request, db); if (!me) return fail('who-are-you', 401);
     const kind = new URL(request.url).searchParams.get('kind'), rule = MEDIA[kind], mime = (request.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
@@ -243,6 +307,23 @@ async function api(request, env, path) {
   const me = await whoIs(request, db);
   if (!me) return fail('who-are-you', 401);
 
+  if (path === '/api/push/key') return json({ key: (await vapid(db)).pub });
+  if (path === '/api/push/on' && method === 'POST') {   // this device wants notifications. The browser gives us an address to send them to
+    let where; try { where = new URL(String(body.endpoint || '')) } catch { return fail('bad-push') }
+    if (where.protocol !== 'https:' || !PUSH.hosts.test(where.hostname) || where.href.length > 1000 || !/^[\w-]{80,100}$/.test(body.p256dh || '') || !/^[\w-]{16,30}$/.test(body.auth || '')) return fail('bad-push');
+    await db.prepare('INSERT INTO push_subs (player_id, device, endpoint, p256dh, auth, lang) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (endpoint) DO UPDATE SET player_id = excluded.player_id, device = excluded.device, p256dh = excluded.p256dh, auth = excluded.auth, lang = excluded.lang, fails = 0')
+      .bind(me.id, me.device, where.href, body.p256dh, body.auth, body.lang === 'fr' ? 'fr' : 'en').run();
+    await db.prepare('DELETE FROM push_subs WHERE player_id = ?1 AND id NOT IN (SELECT id FROM push_subs WHERE player_id = ?1 ORDER BY id DESC LIMIT ?2)').bind(me.id, PUSH.perPlayer).run();
+    return json({ ok: true });
+  }
+  if (path === '/api/push/off' && method === 'POST') { await db.prepare('DELETE FROM push_subs WHERE player_id = ? AND endpoint = ?').bind(me.id, String(body.endpoint || '')).run(); return json({ ok: true }) }
+  if (path === '/api/push/test' && method === 'POST') {   // send one to myself, to see that it arrives
+    const mine = await db.prepare('SELECT id, endpoint, p256dh, auth, lang FROM push_subs WHERE player_id = ? AND endpoint = ?').bind(me.id, String(body.endpoint || '')).first();
+    if (!mine) return fail('bad-push', 404);
+    const lang = mine.lang === 'fr' ? 'fr' : 'en', status = await sendPush(db, mine, { title: "Léon's World", body: PUSH.says[lang].test(), tag: 'test', url: '/#me', always: true });
+    return json({ ok: status >= 200 && status < 300, status });
+  }
+
   if (path === '/api/stories' && method === 'GET') {   // the class's stories that a parent has approved, plus your own that are still waiting
     const rows = await db.prepare("SELECT s.id, s.title, s.body, s.pages, s.lang, s.status, s.player_id, p.nickname FROM stories s JOIN players p ON p.id = s.player_id WHERE s.class_id = ? AND (s.status = 'ok' OR s.player_id = ?) ORDER BY s.id").bind(me.class_id, me.id).all();
     return json({ stories: rows.results.map(s => ({ id: s.id, title: s.title, pages: pagesOf(s), lang: s.lang, author: s.nickname, mine: s.player_id === me.id, waiting: s.status !== 'ok' })) });
@@ -290,7 +371,7 @@ async function api(request, env, path) {
       ...(full && m.game === 'ships' ? { ready: [!!m.secret_a, !!m.secret_b], secret: mine ? m.secret_b : m.secret_a, theirSecret: m.status === 'done' ? (mine ? m.secret_a : m.secret_b) : '' } : {}) } };
   const MATCH_ROW = 'SELECT m.*, pa.nickname AS a_name, pb.nickname AS b_name FROM matches m JOIN players pa ON pa.id = m.a_id JOIN players pb ON pb.id = m.b_id';
   if (path === '/api/matches' && method === 'GET') {
-    await db.prepare("DELETE FROM matches WHERE class_id = ? AND updated_at < datetime('now', ?)").bind(me.class_id, '-' + MATCH.keepDays + ' days').run();
+    if (!pick(50)) await db.prepare("DELETE FROM matches WHERE class_id = ? AND updated_at < datetime('now', ?)").bind(me.class_id, '-' + MATCH.keepDays + ' days').run();   // tidy old games now and then, not on every ask
     const rows = await db.prepare(MATCH_ROW + " WHERE ((m.a_id = ?1 AND m.hide_a = 0) OR (m.b_id = ?1 AND m.hide_b = 0)) AND m.status != 'declined' ORDER BY m.status = 'done', m.updated_at DESC LIMIT 40").bind(me.id).all();
     const list = rows.results.map(m => seeMatch(m));
     return json({ matches: list, waiting: list.filter(m => m.myTurn || (m.status === 'invited' && m.me === 1)).length });
@@ -308,6 +389,7 @@ async function api(request, env, path) {
       if (n.same) return fail('match-same', 409);
       if (n.open >= MATCH.openEach) return fail('match-many', 429);
       const made = await db.prepare('INSERT INTO matches (class_id, game, a_id, b_id, seed) VALUES (?, ?, ?, ?, ?)').bind(me.class_id, body.game, me.id, other.id, 1 + pick(2147483000)).run();
+      later(tell(db, other.id, 'invite', me.nickname, body.game, made.meta.last_row_id));
       return json({ id: made.meta.last_row_id });
     }
     if (path === '/api/match/forget') {   // clear finished games out of my own list: one game, or all of them. The other player still has theirs
@@ -322,6 +404,7 @@ async function api(request, env, path) {
     if (path === '/api/match/answer') {   // the invited player says yes or no
       if (mine !== 1 || m.status !== 'invited') return fail('bad-action');
       await db.prepare(`UPDATE matches SET status = ?, ${touch} WHERE id = ?`).bind(body.yes ? 'playing' : 'declined', m.id).run();
+      if (body.yes) later(tell(db, m.a_id, 'yes', me.nickname, m.game, m.id));
       return json({ ok: true });
     }
     if (path === '/api/match/secret') {   // battleships: where I hid my ships. It can be set once, and the other player never sees it until the game is over
@@ -345,12 +428,14 @@ async function api(request, env, path) {
       }
       moves.push(move);
       const result = over === 'win' ? (mine ? 'b' : 'a') : over === 'lose' ? (mine ? 'a' : 'b') : over === 'draw' ? 'draw' : '';
-      await db.prepare(`UPDATE matches SET moves = ?, status = ?, result = ?, ${touch} WHERE id = ?`).bind(JSON.stringify(moves), result ? 'done' : 'playing', result, m.id).run();
+      const saved = await db.prepare(`UPDATE matches SET moves = ?, status = ?, result = ?, ${touch} WHERE id = ? AND status = 'playing' AND json_array_length(moves) = ?`).bind(JSON.stringify(moves), result ? 'done' : 'playing', result, m.id, moves.length - 1).run();
+      if (!saved.meta.changes) return fail('not-your-turn', 409);   // two moves arrived at the same moment: only the first one counts
+      later(tell(db, mine ? m.a_id : m.b_id, result ? 'done' : 'turn', me.nickname, m.game, m.id));
       return json({ ok: true });
     }
     if (path === '/api/match/resign') {   // give up, or take back an invitation nobody has answered
       if (m.status === 'invited' && mine === 0) await db.prepare('DELETE FROM matches WHERE id = ?').bind(m.id).run();
-      else if (m.status === 'playing') await db.prepare(`UPDATE matches SET status = 'done', result = ?, ${touch} WHERE id = ?`).bind(mine ? 'a' : 'b', m.id).run();
+      else if (m.status === 'playing') { await db.prepare(`UPDATE matches SET status = 'done', result = ?, ${touch} WHERE id = ?`).bind(mine ? 'a' : 'b', m.id).run(); later(tell(db, mine ? m.a_id : m.b_id, 'done', me.nickname, m.game, m.id)) }
       else return fail('bad-action');
       return json({ ok: true });
     }
@@ -451,17 +536,17 @@ async function api(request, env, path) {
 
   if (path === '/api/leave' && method === 'POST') {   // forget this tablet. The player and the scores stay.
     const m = /^Bearer ([a-f0-9]{48})$/.exec(request.headers.get('authorization') || '');
-    await db.prepare('DELETE FROM devices WHERE token_hash = ?').bind(await sha(m[1])).run();
+    await db.batch([db.prepare('DELETE FROM push_subs WHERE device = ?').bind(me.device), db.prepare('DELETE FROM devices WHERE token_hash = ?').bind(await sha(m[1]))]);
     return json({ ok: true });
   }
   return fail('not-found', 404);
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (url.pathname.startsWith('/api/')) {
-      try { return await api(request, env, url.pathname) } catch (e) { console.error(e); return fail('server', 500) }
+      try { return await api(request, env, url.pathname, ctx) } catch (e) { console.error(e); return fail('server', 500) }
     }
     return env.ASSETS.fetch(request);
   }

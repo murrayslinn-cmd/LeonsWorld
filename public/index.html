@@ -2,7 +2,16 @@
 <html lang="en"><head><meta charset="utf-8">
 <title>Léon's World</title>
 <meta name="claude:search" content="Léon's World is a little planet of games for kids. Tap the mountain for the Winter Resort, a ski resort full of games, or the Summer Resort for wakeboarding, archery, skydiving, dirt bikes, mini golf and boxing a yeti. The Library has chess and four in a row against a robot yeti, stories to read or have read aloud, a joke machine and a number magic trick. The Trophy Room counts bronze, silver and gold medals from every game. It works in English and French, and friends who share a class code can compare scores.">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="A little planet of games that Léon and his dad make together.">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0b1840">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Léon's World">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;900&display=swap">
 <style>
 /* One world, one look: night sky, a globe with winter on top and summer underneath, and the colours of Léon's Resort. Each room gets one loud colour. */
@@ -40,6 +49,9 @@ a:focus-visible,button:focus-visible{outline:4px solid var(--sun);outline-offset
 #lang button{font-family:var(--show);font-size:19px;min-width:50px;min-height:44px;border-radius:12px;background:none;color:var(--ink)}
 #lang [aria-pressed=true]{background:var(--orange);color:#fff}
 @media (min-aspect-ratio:1/1){#grown{left:auto;right:12px;transform:none}}
+#install{position:absolute;left:50%;bottom:calc(max(10px,1.5vh) + 46px);transform:translateX(-50%);min-height:44px;padding:4px 18px;border-radius:22px;background:#fff;color:var(--ink);font-weight:900;font-size:16px;box-shadow:0 4px 0 #0005;white-space:nowrap}
+@media (min-aspect-ratio:1/1){#install{left:12px;bottom:max(10px,1.5vh);transform:none}}
+#bell{background:var(--snow);border-radius:16px;padding:12px 14px;display:grid;gap:8px;justify-items:start;text-align:left}#bell div{display:flex;gap:8px;flex-wrap:wrap}
 @keyframes bob{to{transform:translateY(14px)}}
 @keyframes peek{from{transform:rotate(-109deg)}to{transform:rotate(-101deg)}}
 </style>
@@ -105,6 +117,7 @@ a:focus-visible,button:focus-visible{outline:4px solid var(--sun);outline-offset
   <text x="400" y="872" font-size="22" fill="#bfe3ff" data-t="tap">Tap a place to go there</text>
 </svg>
 <a id="who" href="#me" hidden></a>
+<button id="install" type="button" hidden data-t="install">Install the app</button>
 <a id="grown" href="#parents" data-t="parents">For parents</a>
 <div id="lang" role="group" aria-label="Language / Langue"><button data-lang="en" aria-pressed="true">EN</button><button data-lang="fr" aria-pressed="false">FR</button></div>
 </main>
@@ -220,6 +233,7 @@ a:focus-visible,button:focus-visible{outline:4px solid var(--sun);outline-offset
     </form>
     <div id="mine" hidden>
       <div id="keybox"></div>
+      <div id="bell" hidden></div>
       <div id="board" aria-live="polite"></div>
       <button class="linky" id="leave"></button>
     </div>
@@ -826,6 +840,9 @@ const WORDS = {
     parents: 'For parents', friends: 'Play with friends', lblClass: 'Class code', lblNick: 'Your nickname', lblKey: 'Your player key',
     joinSay: 'Ask a grown-up for the class code. Then choose a nickname. Do not use your real name!', backSay: 'Type your class code, your nickname and your player key.',
     join: 'Join!', comeIn: 'Come in!', haveKey: 'I already have a player key', amNew: 'I am new here',
+    install: 'Install the app', bellTitle: 'Notifications', bellOff: 'Get a message on this device when a classmate wants to play, even when Léon\'s World is closed.', bellOnBtn: 'Turn notifications on', bellIsOn: 'Notifications are on for this device.', bellStop: 'Turn off', bellTest: 'Send me a test',
+    bellBlocked: 'Notifications are blocked for this site. A grown-up can allow them in the browser settings (the padlock next to the address).', bellApple: 'On an iPhone or iPad, first add Léon\'s World to the Home Screen (Share, then "Add to Home Screen") and open it from there. Then you can turn notifications on here.',
+    bellTestSent: 'Sent! It should arrive in a few seconds.', bellTestFail: 'That did not go through. Turn notifications off and on again.', bellErr: 'Could not turn notifications on. Try again.', vsBell: 'Tell me when a classmate wants to play',
     keyTitle: 'Your player key', keyHelp: 'Keep it safe! It brings your scores back on another tablet or phone.',
     boardTitle: code => 'Scoreboard for ' + code, noScores: 'No scores yet. Go and play in the Winter Resort!', loading: 'Looking for scores...', you: 'you',
     leave: 'Change player on this tablet', leaveSure: 'Sure? Tap again. Your scores stay safe.', onlyLive: 'Scores only work at leonsworld.app.',
@@ -844,6 +861,7 @@ const WORDS = {
       '<h2>Playing a classmate</h2><p>Two children in the same class can play the board games against each other, each on their own device. One invites, the other says yes or no. They cannot type to each other: there are six fixed stickers such as "Nice move!" and "Good game!", and nothing else.</p>' +
       '<h2>The Letterbox</h2><p>A child who has joined a class can post a short letter: an idea, a question, a problem or a hello. It is not chat. Only the parent who runs the class sees a letter. That parent can answer it, and can pass it to one chosen player\'s mailbox (Léon\'s). Children cannot write to each other. This is also how to reach us: post a letter from your child\'s tablet.</p>' +
       '<h2>What is kept</h2><p>Nothing, unless your child joins a class scoreboard. Then we keep a made-up nickname, the class code, their best scores, any stories they send (with their pictures and voice recordings), any challenge clip and letters they send and a scrambled copy of their player key. The tablet or phone itself remembers the language, the jokes heard and the best scores.</p>' +
+      '<h2>Notifications</h2><p>A child can switch on notifications on a device, to hear that a classmate has invited them or has played a move while the site is closed. A notification says only the classmate\'s nickname and the name of the game. To send them, the site keeps an address that the browser provides for that device. It is deleted when notifications are switched off or when the player leaves that device.</p>' +
       '<h2>What is never asked for</h2><p>No real names, email addresses, photos, birthdays or locations. Please help your child choose a nickname that is not their real name.</p>' +
       '<h2>Who can see it</h2><p>Only people who have the same class code can see that class\'s nicknames and scores.</p>' +
       '<h2>Removing a player</h2><p>Ask the parent who gave you the class code. The player and all their scores will be deleted.</p>' +
@@ -907,6 +925,9 @@ const WORDS = {
     parents: 'Pour les parents', friends: 'Jouer avec les copains', lblClass: 'Code de la classe', lblNick: 'Ton surnom', lblKey: 'Ta clé de joueur',
     joinSay: 'Demande le code de la classe à un adulte. Puis choisis un surnom. Pas ton vrai nom !', backSay: 'Tape le code de la classe, ton surnom et ta clé de joueur.',
     join: 'C\'est parti !', comeIn: 'Entrer !', haveKey: 'J\'ai déjà une clé de joueur', amNew: 'Je suis nouveau',
+    install: 'Installer l\'appli', bellTitle: 'Notifications', bellOff: 'Reçois un message sur cet appareil quand un camarade veut jouer, même quand Le Monde de Léon est fermé.', bellOnBtn: 'Activer les notifications', bellIsOn: 'Les notifications sont activées sur cet appareil.', bellStop: 'Désactiver', bellTest: 'M\'envoyer un essai',
+    bellBlocked: 'Les notifications sont bloquées pour ce site. Un adulte peut les autoriser dans les réglages du navigateur (le cadenas à côté de l\'adresse).', bellApple: 'Sur iPhone ou iPad, ajoute d\'abord Le Monde de Léon à l\'écran d\'accueil (Partager, puis « Sur l\'écran d\'accueil ») et ouvre-le depuis là. Ensuite tu pourras activer les notifications ici.',
+    bellTestSent: 'Envoyé ! Il devrait arriver dans quelques secondes.', bellTestFail: 'Ça n\'est pas passé. Désactive puis réactive les notifications.', bellErr: 'Impossible d\'activer les notifications. Réessaie.', vsBell: 'Me prévenir quand un camarade veut jouer',
     keyTitle: 'Ta clé de joueur', keyHelp: 'Garde-la bien ! Elle te rend tes scores sur une autre tablette ou un autre téléphone.',
     boardTitle: code => 'Classement de ' + code, noScores: 'Pas encore de scores. Va jouer à la Station d\'Hiver !', loading: 'Je cherche les scores...', you: 'toi',
     leave: 'Changer de joueur sur cette tablette', leaveSure: 'Sûr ? Touche encore. Tes scores restent en sécurité.', onlyLive: 'Les scores marchent seulement sur leonsworld.app.',
@@ -925,6 +946,7 @@ const WORDS = {
       '<h2>Jouer contre un camarade</h2><p>Deux enfants de la même classe peuvent jouer aux jeux de société l\'un contre l\'autre, chacun sur son appareil. L\'un invite, l\'autre dit oui ou non. Ils ne peuvent rien s\'écrire : il y a six autocollants tout prêts, comme « Joli coup ! » et « Bien joué ! », et rien d\'autre.</p>' +
       '<h2>La Boîte aux lettres</h2><p>Un enfant qui a rejoint une classe peut poster une courte lettre : une idée, une question, un problème ou un bonjour. Ce n\'est pas une messagerie. Seul le parent qui gère la classe voit la lettre. Il peut y répondre, et la transmettre à la boîte d\'un seul joueur choisi (celle de Léon). Les enfants ne peuvent pas s\'écrire entre eux. C\'est aussi le moyen de nous joindre : postez une lettre depuis la tablette de votre enfant.</p>' +
       '<h2>Ce qui est conservé</h2><p>Rien, sauf si votre enfant rejoint le classement d\'une classe. Dans ce cas, nous gardons un surnom inventé, le code de la classe, ses meilleurs scores, les histoires envoyées (avec leurs images et leurs enregistrements), le clip envoyé pour un défi, les lettres postées et une copie brouillée de sa clé de joueur. La tablette ou le téléphone retient la langue, les blagues écoutées et les meilleurs scores.</p>' +
+      '<h2>Notifications</h2><p>Un enfant peut activer les notifications sur un appareil, pour savoir qu\'un camarade l\'a invité ou a joué son coup quand le site est fermé. Une notification ne contient que le surnom du camarade et le nom du jeu. Pour les envoyer, le site garde une adresse fournie par le navigateur pour cet appareil. Elle est supprimée quand les notifications sont désactivées ou quand le joueur quitte cet appareil.</p>' +
       '<h2>Ce qui n\'est jamais demandé</h2><p>Ni vrai nom, ni adresse e-mail, ni photo, ni date de naissance, ni position. Aidez votre enfant à choisir un surnom qui n\'est pas son vrai nom.</p>' +
       '<h2>Qui peut voir</h2><p>Seules les personnes qui ont le même code de classe voient les surnoms et les scores de cette classe.</p>' +
       '<h2>Supprimer un joueur</h2><p>Demandez au parent qui vous a donné le code de la classe. Le joueur et tous ses scores seront supprimés.</p>' +
@@ -998,7 +1020,7 @@ function speak() {   // put every word on the page into the chosen language
   starSign(); libDraw(); starsDraw(); writeDraw(); approveDraw(); chDraw(); ltDraw(); vsDraw(); if (!$('read').hidden) show();
   if (!$('secret').hidden) $('secret').innerHTML = T.secret(add, answer, 3);
 }
-for (const b of document.querySelectorAll('#lang button')) b.onclick = () => { lang = b.dataset.lang; put('lang', lang); sound.pop(); speak(); $('game').removeAttribute('src') };   // the game reads the language when it loads, so it loads again next time
+for (const b of document.querySelectorAll('#lang button')) b.onclick = () => { lang = b.dataset.lang; put('lang', lang); sound.pop(); speak(); $('game').removeAttribute('src'); bellCheck() };   // the game reads the language when it loads, so it loads again next time
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitSigns);
 
 // ----- going from place to place -----
@@ -1110,7 +1132,7 @@ function meDraw() {
   $('joinf').hidden = !!player; $('mine').hidden = !player;
   $('keyrow').hidden = !comeback; $('joinsay').textContent = online ? (comeback ? T.backSay : T.joinSay) : T.onlyLive;
   $('joingo').textContent = comeback ? T.comeIn : T.join; $('swap').textContent = comeback ? T.amNew : T.haveKey;
-  $('joingo').disabled = !online; $('leave').textContent = sureLeave ? T.leaveSure : T.leave;
+  $('joingo').disabled = !online; $('leave').textContent = sureLeave ? T.leaveSure : T.leave; bellDraw();
   if (player) {
     const box = $('keybox'); box.textContent = '';
     const a = document.createElement('span'), b = document.createElement('b'), c = document.createElement('span');
@@ -1153,12 +1175,13 @@ $('joinf').onsubmit = async e => {
     if (comeback) body.key = $('playerkey').value;
     const d = await call(comeback ? '/api/comeback' : '/api/join', body);
     player = { ...d.player, token: d.token, key: d.key || $('playerkey').value.trim().toLowerCase() }; put('player', JSON.stringify(player));
-    $('joinf').reset(); comeback = false; board = null; sent = ''; sound.magic(); meOpen(); storiesLoad();
+    $('joinf').reset(); comeback = false; board = null; sent = ''; sound.magic(); meOpen(); storiesLoad(); bellCheck();
   } catch (err) { $('joinerr').textContent = T.err[err.message] || T.err.server; sound.oops() }
   $('joingo').disabled = false;
 };
 $('leave').onclick = async () => {
   if (!sureLeave) { sureLeave = true; return meDraw() }
+  try { if (bell.sub) await bell.sub.unsubscribe() } catch {} bell.sub = null; if (bell.state === 'on') bell.state = 'off';
   try { await call('/api/leave', {}) } catch {}
   player = null; board = null; sent = ''; sureLeave = false; classStories = []; try { localStorage.removeItem('leons-world-player') } catch {}
   meDraw(); boardDraw(); libDraw();
@@ -1484,7 +1507,61 @@ function vsBox(el, games) {
   for (const p of vsMates) { const o = mk('option', '', p.nickname); o.value = p.id; who.append(o) }
   row.append(g, who, btn(T.vsInvite, 'yes', () => call('/api/match/new', { game: g.value, opponent: +who.value }))); el.append(mk('p', 'small', T.vsNew), row);
   if (vsNote) el.append(mk('p', 'small', vsNote));
+  if (bell.state === 'off') { const b = mk('button', 'mini', '🔔 ' + T.vsBell); b.type = 'button'; b.onclick = bellOn; el.append(b) }
 }
+
+// ----- the app on the home screen, and notifications when the site is closed -----
+// The helper script sw.js runs behind the pages. A notification says only a classmate's nickname and the game.
+const bell = { state: 'none', sub: null, note: '', sentFor: '' }; let swReg = null, installAsk = null, bellBusy = false;
+const canPush = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+const isApple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const standalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+const bellKey = sub => { const j = sub.toJSON(); return { endpoint: sub.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, lang } };
+const unb64 = t => Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+async function bellCheck() {   // how do things stand on this device?
+  if (!canPush || !swReg) { bell.state = isApple && !standalone ? 'apple' : 'none'; return bellDraw() }
+  if (Notification.permission === 'denied') { bell.state = 'blocked'; return bellDraw() }
+  let sub = null; try { sub = await swReg.pushManager.getSubscription() } catch {}
+  bell.sub = sub; bell.state = sub && Notification.permission === 'granted' ? 'on' : 'off';
+  if (sub && bell.state === 'on' && online && player && bell.sentFor !== player.id + lang) { try { await call('/api/push/on', bellKey(sub)); bell.sentFor = player.id + lang } catch {} }   // keep the server in step with the player and the language
+  bellDraw(); vsDraw();
+}
+async function bellOn() {
+  if (bellBusy || !swReg || !player) return; bellBusy = true; bell.note = '';
+  try {
+    const answer = await Notification.requestPermission();
+    if (answer !== 'granted') bell.state = answer === 'denied' ? 'blocked' : 'off';
+    else {
+      const sub = await swReg.pushManager.getSubscription() || await swReg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: unb64((await call('/api/push/key')).key) });
+      await call('/api/push/on', bellKey(sub)); bell.sub = sub; bell.state = 'on'; bell.sentFor = player.id + lang; sound.magic();
+    }
+  } catch { bell.note = T.bellErr }
+  bellBusy = false; bellDraw(); vsDraw();
+}
+async function bellOff() {
+  if (bellBusy) return; bellBusy = true; bell.note = '';
+  try { if (bell.sub) { await call('/api/push/off', { endpoint: bell.sub.endpoint }).catch(() => {}); await bell.sub.unsubscribe() } } catch {}
+  bell.sub = null; bell.state = 'off'; bell.sentFor = ''; bellBusy = false; bellDraw(); vsDraw();
+}
+async function bellTest() { try { bell.note = (await call('/api/push/test', { endpoint: bell.sub.endpoint })).ok ? T.bellTestSent : T.bellTestFail } catch { bell.note = T.bellTestFail } bellDraw() }
+function bellDraw() {
+  const el = $('bell'); el.textContent = ''; el.hidden = !online || !player || bell.state === 'none';
+  if (el.hidden) return;
+  const btn = (label, cls, run) => { const b = mk('button', 'mini ' + cls, label); b.type = 'button'; b.onclick = run; return b }, row = mk('div');
+  el.append(mk('b', '', '🔔 ' + T.bellTitle));
+  if (bell.state === 'apple') el.append(mk('span', 'small', T.bellApple));
+  else if (bell.state === 'blocked') el.append(mk('span', 'small', T.bellBlocked));
+  else if (bell.state === 'on') { row.append(btn(T.bellTest, 'yes', bellTest), btn(T.bellStop, '', bellOff)); el.append(mk('span', 'small', T.bellIsOn), row) }
+  else { row.append(btn(T.bellOnBtn, 'yes', bellOn)); el.append(mk('span', 'small', T.bellOff), row) }
+  if (bell.note) el.append(mk('span', 'small', bell.note));
+}
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/sw.js').then(r => { swReg = r; bellCheck() }).catch(() => {});
+  navigator.serviceWorker.addEventListener('message', e => { const go = e.data && e.data.leonsWorldGo; if (typeof go === 'string' && /^#[\w=-]+$/.test(go)) location.hash = go; vsLoad() });   // a notification was tapped while the site was open
+}
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installAsk = e; $('install').hidden = false });   // the browser says the site can go on the home screen as an app
+addEventListener('appinstalled', () => { installAsk = null; $('install').hidden = true });
+$('install').onclick = async () => { if (!installAsk) return; installAsk.prompt(); try { await installAsk.userChoice } catch {} installAsk = null; $('install').hidden = true };
 
 // ----- the Letterbox: write to the people who run the class. A grown-up reads every letter first. Answers come back as envelopes -----
 let ltData = null, ltKind = 'idea', ltBusy = false, ltOpen = new Set();
@@ -1602,7 +1679,7 @@ $('apForm').onsubmit = async e => {
   approveDraw();
 };
 
-fetch('/api/ping').then(r => r.ok ? r.json() : 0).then(d => { if (d && d.ok) { online = true; meDraw(); writeDraw(); approveDraw(); storiesLoad(); if (location.hash === '#challenge') chLoad(); ltLoad(); vsLoad(); if (location.hash === '#stars') starsLoad(); location.hash === '#me' ? meOpen() : sync() } }).catch(() => {});
+fetch('/api/ping').then(r => r.ok ? r.json() : 0).then(d => { if (d && d.ok) { online = true; bellCheck(); meDraw(); writeDraw(); approveDraw(); storiesLoad(); if (location.hash === '#challenge') chLoad(); ltLoad(); vsLoad(); if (location.hash === '#stars') starsLoad(); location.hash === '#me' ? meOpen() : sync() } }).catch(() => {});
 
 speak(); show();
 

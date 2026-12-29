@@ -10,6 +10,10 @@ A little planet of games that Léon and his dad make together.
 - `public/archery.html`: Archery, in the Summer Resort. It is a game in its own file, opened from the summer map
 - `public/leons-resort.html`: Léon's Resort, the ski resort game (it was called Léon's Line, and its saves still use `leons-line-` keys)
 
+- `public/manifest.webmanifest` and `public/icons/`: what lets a phone install the site as an app, and the home screen icon
+- `public/sw.js`: the helper that shows notifications when the site is closed and keeps copies of pages for when there is no internet
+- `public/_headers`: a few safety headers Cloudflare adds to every page
+
 Everything in `public/` is the website. Each page is one file of plain HTML, CSS and JavaScript, with no build step.
 Each file has a rules block near the top of its script that Léon can change.
 

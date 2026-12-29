@@ -432,7 +432,7 @@ const JOKES = {
 // A real voice: record each page, save the files as stories/<story>-<page>-<en or fr>.mp3 (for example stories/moon-start-fr.mp3),
 // then add  voice: { fr: 'Léon' }  to the story. The button then says "Read by Léon" and plays the recording. Without it, the tablet's own voice reads.
 const STORIES = [
-  { id: 'moon', title: { en: 'Who Bit the Moon?', fr: 'Qui a croqué la lune ?' }, by: { en: 'A choose-your-way story', fr: 'Une histoire dont tu choisis le chemin' }, pages: {
+  { id: 'moon', voice: { en: 'George', fr: 'Mélinda' }, title: { en: 'Who Bit the Moon?', fr: 'Qui a croqué la lune ?' }, by: { en: 'A choose-your-way story', fr: 'Une histoire dont tu choisis le chemin' }, pages: {
     start: { en: ['Every night, the cookie moon rises over Léon\'s World. But tonight something is wrong. There is a big bite missing!',
         '"Who bit my moon?" shouts Margot the marmot. She pulls on her detective hat. It is a saucepan, but it is the only hat she has.',
         'There are crumbs on the snow, going up the mountain. There are also crumbs on the sand, going down to the lake.'],
@@ -478,7 +478,7 @@ const STORIES = [
       fr: ['« Tu dois une lune au monde entier, dit Margot. Mais d\'abord, tu me dois un tour dans les airs. »',
         'Alors l\'aigle l\'emmène tout là-haut, jusqu\'à la lune en cookie, en soufflant comme une locomotive. Margot regarde le cookie géant. Elle regarde l\'aigle. Personne ne les voit.',
         'Elle en croque un tout petit bout. Juste pour goûter.'] } } },
-  { id: 'crow', title: { en: 'The Crow and the Fox', fr: 'Le Corbeau et le Renard' }, by: { en: 'A fable by Jean de La Fontaine, 1668, told again in English', fr: 'Jean de La Fontaine, Fables, 1668' }, pages: {
+  { id: 'crow', voice: { en: 'George', fr: 'Mélinda' }, title: { en: 'The Crow and the Fox', fr: 'Le Corbeau et le Renard' }, by: { en: 'A fable by Jean de La Fontaine, 1668, told again in English', fr: 'Jean de La Fontaine, Fables, 1668' }, pages: {
     start: { en: ['A crow sat high in a tree with a fine piece of cheese in his beak.',
         'A fox smelled the cheese and trotted over. "Good morning, Mister Crow!" he called. "How handsome you are! If your singing is as lovely as your feathers, you must be the king of this whole forest."',
         'The crow was so pleased that he wanted to show off his voice. He opened his beak wide to sing, and the cheese fell out.',
@@ -991,7 +991,17 @@ $('rSpeak').onclick = () => {
   if (!voiceName()) return sayFrom(0);
   const mine = talkId, fallBack = () => { if (talkId === mine && talking) { tape = null; 'speechSynthesis' in window ? sayFrom(0) : hush() } };
   const src = cur.voice ? Promise.resolve('stories/' + cur.id + '-' + pageId + '-' + lang + '.mp3') : media(nowPage().sound);   // a real recording, when the story has one
-  src.then(url => { if (talkId !== mine || !talking) return; tape = new Audio(url); tape.onended = () => { if (talkId === mine) hush() }; tape.onerror = fallBack; tape.play().catch(fallBack) }).catch(fallBack);
+  src.then(url => {
+    if (talkId !== mine || !talking) return;
+    tape = new Audio(url); tape.onended = () => { if (talkId === mine) hush() }; tape.onerror = fallBack;
+    const sizes = spans.map(s => s.textContent.trim().length + 12), all = sizes.reduce((a, b) => a + b, 0); let lit = -1;   // light up roughly the sentence being read: longer sentences take longer
+    tape.ontimeupdate = () => {
+      if (talkId !== mine || !tape || !(tape.duration > 0) || tape.duration === Infinity) return;
+      let want = tape.currentTime / tape.duration * all, i = 0; while (i < sizes.length - 1 && want > sizes[i]) want -= sizes[i++];
+      if (i !== lit) { lit = i; for (const s of spans) s.classList.remove('now'); spans[i].classList.add('now'); try { spans[i].scrollIntoView({ block: 'nearest', behavior: 'smooth' }) } catch {} }
+    };
+    tape.play().catch(fallBack);
+  }).catch(fallBack);
 };
 function readOpen(id) { cur = allStories().find(s => s.id === id) || null; pageId = 'start'; readDraw() }
 function readDraw() {

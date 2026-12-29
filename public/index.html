@@ -41,6 +41,7 @@ a:focus-visible,button:focus-visible{outline:4px solid var(--sun);outline-offset
 .place:hover .thing,.place:focus-visible .thing{transform:scale(1.1)}
 .place:hover .tag,.place:focus-visible .tag{fill:var(--orange)}
 .place:focus-visible .tag{stroke:var(--sun);stroke-width:5}
+.tile .thing{transform-origin:50% 50%}.tile:focus-visible circle{stroke:var(--sun)}
 #moon{animation:bob 5s ease-in-out infinite alternate}
 #yeti{animation:peek 4s ease-in-out infinite alternate;transform-origin:400px 590px}
 #who{position:absolute;top:12px;left:12px;max-width:calc(100% - 150px);display:inline-flex;align-items:center;min-height:52px;padding:0 16px;border-radius:16px;background:var(--sun);color:var(--ink);font-family:var(--show);font-size:19px;text-decoration:none;box-shadow:0 4px 0 #0004;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -106,13 +107,20 @@ a:focus-visible,button:focus-visible{outline:4px solid var(--sun);outline-offset
 
   <!-- signs: tap these too. The script sizes each one to fit its words. -->
   <a class="place sign" href="#resort" tabindex="-1" aria-hidden="true" data-cx="400"><rect class="tag" y="374" height="52" rx="26" fill="#12275a"/><text y="410" font-size="29" fill="#fff" data-t="line">Winter Resort</text></a>
-  <a class="place sign" href="#library" tabindex="-1" aria-hidden="true" data-cx="300"><rect class="tag" y="468" height="52" rx="26" fill="#12275a"/><text id="libsign" y="504" font-size="28" fill="#fff">Library</text></a>
-  <a class="place sign" href="#arcade" data-cx="500" data-ta="arAria" aria-label="Open the Arcade"><rect class="tag" y="468" height="52" rx="26" fill="#8b4be8"/><text id="arcsign" y="504" font-size="28" fill="#fff">Arcade</text></a>
-  <a class="place sign" href="#stars" tabindex="-1" aria-hidden="true" data-cx="500"><rect class="tag" y="528" height="52" rx="26" fill="#12275a"/><text id="starsign" y="564" font-size="28" fill="#fff">Trophies</text></a>
-
-  <!-- not built yet -->
-  <a class="place sign" href="#challenge" data-cx="400" data-ta="chAria" aria-label="Open the Challenge"><rect class="tag" y="588" height="52" rx="26" fill="#ff7a1a"/><text y="624" font-size="28" fill="#2a1000" data-t="challenge">Challenge</text></a>
-  <a class="place sign" href="#letters" data-cx="400" data-ta="ltAria" aria-label="Open the Letterbox"><rect class="tag" y="647" height="52" rx="26" fill="#c8102e"/><text id="lettersign" y="683" font-size="28" fill="#fff">Letterbox</text></a>
+  <!-- five round badges in two tidy rows. Each has a picture, its name underneath, and a red dot with a number when something is waiting -->
+  <a class="place sign tile" href="#library" data-cx="248" data-pad="24" data-max="122" tabindex="-1" aria-hidden="true"><rect class="tag" y="516" height="36" rx="18" fill="#12275a"/><text id="libsign" y="541" font-size="20" fill="#fff">Library</text>
+    <g transform="translate(248 476)"><g class="thing"><circle r="34" fill="#1769e0" stroke="#fff" stroke-width="4"/><path d="M-20 -13q10 -5 20 0q10 -5 20 0v25q-10 -5 -20 0q-10 -5 -20 0z" fill="#fff"/><path d="M0 -13v25" stroke="#12275a" stroke-width="3"/></g></g>
+    <g class="dot" id="libdot" hidden transform="translate(275 449)"><circle r="15" fill="#e0162b" stroke="#fff" stroke-width="3"/><text y="6.5" font-size="18" fill="#fff"></text></g></a>
+  <a class="place sign tile" href="#arcade" data-cx="400" data-pad="24" data-max="122" data-ta="arAria" aria-label="Open the Arcade"><rect class="tag" y="516" height="36" rx="18" fill="#12275a"/><text id="arcsign" y="541" font-size="20" fill="#fff">Arcade</text>
+    <g transform="translate(400 476)"><g class="thing"><circle r="34" fill="#8b4be8" stroke="#fff" stroke-width="4"/><path d="M-18 9h36v6q0 5 -5 5h-26q-5 0 -5 -5z" fill="#fff"/><path d="M0 9V-8" stroke="#fff" stroke-width="6" stroke-linecap="round"/><circle cy="-13" r="9" fill="#ffd21f"/><circle cx="11" cy="14.5" r="3" fill="#8b4be8"/></g></g>
+    <g class="dot" id="arcdot" hidden transform="translate(427 449)"><circle r="15" fill="#e0162b" stroke="#fff" stroke-width="3"/><text y="6.5" font-size="18" fill="#fff"></text></g></a>
+  <a class="place sign tile" href="#stars" data-cx="552" data-pad="24" data-max="122" tabindex="-1" aria-hidden="true"><rect class="tag" y="516" height="36" rx="18" fill="#12275a"/><text id="starsign" y="541" font-size="20" fill="#fff">Trophies</text>
+    <g transform="translate(552 476)"><g class="thing"><circle r="34" fill="#ffd21f" stroke="#fff" stroke-width="4"/><path d="M-12 -17h24v8q0 15 -12 18q-12 -3 -12 -18z" fill="#12275a"/><path d="M-12 -13q-9 0 -8 8t9 7M12 -13q9 0 8 8t-9 7" fill="none" stroke="#12275a" stroke-width="3.5" stroke-linecap="round"/><path d="M-3 8h6v7h-6z" fill="#12275a"/><path d="M-11 15h22v5h-22z" fill="#12275a"/></g></g></a>
+  <a class="place sign tile" href="#challenge" data-cx="316" data-pad="24" data-ta="chAria" aria-label="Open the Challenge"><rect class="tag" y="640" height="36" rx="18" fill="#12275a"/><text id="chsign" y="665" font-size="20" fill="#fff" data-t="challenge">Challenge</text>
+    <g transform="translate(316 600)"><g class="thing"><circle r="34" fill="#ff7a1a" stroke="#fff" stroke-width="4"/><path d="M-12 -19v38" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M-10 -17h26l-8 9l8 9h-26z" fill="#fff"/></g></g></a>
+  <a class="place sign tile" href="#letters" data-cx="484" data-pad="24" data-ta="ltAria" aria-label="Open the Letterbox"><rect class="tag" y="640" height="36" rx="18" fill="#12275a"/><text id="lettersign" y="665" font-size="20" fill="#fff">Letterbox</text>
+    <g transform="translate(484 600)"><g class="thing"><circle r="34" fill="#c8102e" stroke="#fff" stroke-width="4"/><path d="M-20 -14h40v28h-40z" fill="#fff" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><path d="M-19 -12l19 14l19 -14" fill="none" stroke="#c8102e" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></g></g>
+    <g class="dot" id="ltdot" hidden transform="translate(511 573)"><circle r="15" fill="#e0162b" stroke="#fff" stroke-width="3"/><text y="6.5" font-size="18" fill="#fff"></text></g></a>
   <a class="place sign" href="#summer" data-cx="400" data-ta="summerAria" aria-label="Play Léon's Summer Resort"><rect class="tag" y="706" height="52" rx="26" fill="#12275a"/><text y="742" font-size="28" fill="#fff" data-t="summer">Summer Resort</text></a>
   <text x="400" y="872" font-size="22" fill="#bfe3ff" data-t="tap">Tap a place to go there</text>
 </svg>
@@ -1001,7 +1009,8 @@ function fitSigns() {   // make each sign on the planet as wide as its words
   if ($('world').hidden) return;
   for (const a of document.querySelectorAll('.sign')) {
     const cx = +a.dataset.cx, t = a.querySelector('text'), r = a.querySelector('rect');
-    t.setAttribute('x', cx); const w = t.getComputedTextLength() + 48; r.setAttribute('x', cx - w / 2); r.setAttribute('width', w);
+    t.setAttribute('x', cx); t.removeAttribute('textLength'); const max = +a.dataset.max; if (max && t.getComputedTextLength() > max) { t.setAttribute('textLength', max); t.setAttribute('lengthAdjust', 'spacingAndGlyphs') }   // a long name is squeezed a little so three badges always fit side by side
+    const w = (max ? Math.min(max, t.getComputedTextLength()) : t.getComputedTextLength()) + (+a.dataset.pad || 48); r.setAttribute('x', cx - w / 2); r.setAttribute('width', w);
   }
   for (const s of document.querySelectorAll('.soon')) {
     const cx = +s.dataset.cx, nm = s.querySelector('.nm'), sn = s.querySelector('.sn'), pill = s.querySelector('.pill'), dash = s.querySelector('.dash');
@@ -1225,6 +1234,7 @@ function starsDraw() {
 let TIMES = {}; fetch('stories/timings.json').then(r => r.ok ? r.json() : {}).then(d => { TIMES = d || {} }).catch(() => {});
 let classStories = [], cur = null, pageId = 'start', talking = false, talkId = 0, spans = [];
 const BOOKC = ['#c8102e', '#12a150', '#8b4be8', '#e0a000', '#0a6fae', '#d0327f', '#087482', '#1769e0'];
+const dot = (id, n) => { const g = $(id); g.toggleAttribute('hidden', !n); g.querySelector('text').textContent = n > 9 ? '9+' : n || '' };   // the red dot on a badge on the globe
 const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e };
 async function storiesLoad() {   // the class's stories, once a parent has approved them
   if (online && player) { try { classStories = (await call('/api/stories')).stories } catch {} } else classStories = [];
@@ -1483,7 +1493,7 @@ async function vsLoad() { vsDraw(); if (!online || !player) return; try { vsData
 const VS_GAMES = { vsBox: ['chess', 'four', 'draughts', 'times', 'target', 'sudoku', 'cards', 'ships'], vsBoxA: ['pool', 'darts'] };   // which games each room's box looks after
 function vsDraw() {
   if (!$('libsign')) return; const wait = id => online && player && vsData ? vsData.matches.filter(m => VS_GAMES[id].includes(m.game) && (m.myTurn || (m.status === 'invited' && m.me === 1))).length : 0;
-  $('libsign').textContent = T.library + (wait('vsBox') ? '  ● ' + wait('vsBox') : ''); $('arcsign').textContent = T.arcade + (wait('vsBoxA') ? '  ● ' + wait('vsBoxA') : ''); fitSigns();
+  $('libsign').textContent = T.library; $('arcsign').textContent = T.arcade; dot('libdot', wait('vsBox')); dot('arcdot', wait('vsBoxA')); fitSigns();
   for (const id in VS_GAMES) vsBox($(id), VS_GAMES[id]);
 }
 function vsBox(el, games) {
@@ -1581,7 +1591,7 @@ function binButton(key, id, what, label) {   // tap twice to throw a letter away
   d.onclick = async () => { if (ltSure !== key) { ltSure = key; return ltDraw() } ltSure = ''; try { await call('/api/letters/hide', { id, what }) } catch {} ltLoad() };
   return d;
 }
-function letterSign() { const t = $('lettersign'); if (!t) return; t.textContent = T.ltTitle + (ltData && ltData.unread ? '  ✉ ' + ltData.unread : ''); fitSigns() }
+function letterSign() { const t = $('lettersign'); if (!t) return; t.textContent = T.ltTitle; dot('ltdot', ltData && ltData.unread); fitSigns() }
 function ltDraw() {
   if (!$('ltSay')) return; letterSign();
   const ok = online && !!player, d = ok ? ltData : null, box = $('ltIn'), sent = $('ltSent');

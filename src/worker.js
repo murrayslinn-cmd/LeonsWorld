@@ -3,7 +3,7 @@
 
 /* ===== RULES ===== */
 const LOWER_IS_BETTER = /^(swim|sled|rescue|rings|mx|golf|bob-|loon-)/;   // these scores are times or golf shots, so the smallest wins
-const NOT_ON_BOARD = /^mypark/;                                   // everyone's own park is different, so no board
+const NOT_ON_BOARD = /^(mypark|stars)/;                                   // everyone's own park is different, so no board
 const GAME_NAME = /^[a-z0-9]+(-[a-z0-9]+){0,3}$/;
 const MAX_PLAYERS_PER_CLASS = 60;
 const MAX_KEY_FAILS = 10;
@@ -442,7 +442,7 @@ async function api(request, env, path) {
   }
 
   if (path === '/api/board') {
-    const rows = await db.prepare('SELECT s.game, s.score, p.nickname, p.id FROM scores s JOIN players p ON p.id = s.player_id WHERE p.class_id = ? AND p.hidden = 0').bind(me.class_id).all();
+    const rows = await db.prepare("SELECT s.game, s.score, p.nickname, p.id FROM scores s JOIN players p ON p.id = s.player_id WHERE p.class_id = ? AND p.hidden = 0 AND s.game != 'stars'").bind(me.class_id).all();
     const games = {};
     for (const r of rows.results) (games[r.game] = games[r.game] || []).push({ nickname: r.nickname, score: r.score, me: r.id === me.id });
     for (const g in games) { const low = LOWER_IS_BETTER.test(g); games[g].sort((a, b) => low ? a.score - b.score : b.score - a.score) }

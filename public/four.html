@@ -134,11 +134,11 @@ function think(b, side, level, rules, rnd) {
 /* ===== THE WORDS, in English and in French ===== */
 const WORDS = {
   en: { title: 'Four in a Row', short: 'Four in a Row', text: 'Drop your counters. Get four in a line before Robo-Yeti does: across, up or diagonally.',
-    levels: ['Two players', 'Easy', 'Medium', 'Hard'], none: 'Beat Robo-Yeti to win a medal!', bestWin: l => 'Hardest Robo-Yeti beaten: ' + l, library: 'Library', menu: 'Menu',
+    levels: ['Two players', 'Easy', 'Medium', 'Hard'], none: 'Can you beat Robo-Yeti?', bestWin: l => 'Hardest Robo-Yeti beaten: ' + l, library: 'Library', menu: 'Menu',
     you: 'Your turn', think: 'Robo-Yeti is thinking...', turn: ['Yellow to play', '', 'Orange to play'], win: 'You win!', lose: 'Robo-Yeti wins!', loseText: 'So close. Have another go!', winText: l => 'You beat Robo-Yeti on ' + l + '!',
     sideWin: ['Yellow wins!', '', 'Orange wins!'], draw: 'Draw!', drawText: 'The rack is full and nobody got four.', undo: 'Take back', fresh: 'New game', again: 'Play again', look: 'Look at the board', col: n => 'Column ' + n },
   fr: { title: 'Puissance Quatre', short: 'Puissance Quatre', text: 'Lâche tes jetons. Alignes-en quatre avant Robo-Yéti : en ligne, en colonne ou en diagonale.',
-    levels: ['Deux joueurs', 'Facile', 'Moyen', 'Difficile'], none: 'Bats Robo-Yéti pour gagner une médaille !', bestWin: l => 'Robo-Yéti le plus fort battu : ' + l, library: 'Bibliothèque', menu: 'Menu',
+    levels: ['Deux joueurs', 'Facile', 'Moyen', 'Difficile'], none: 'Sauras-tu battre Robo-Yéti ?', bestWin: l => 'Robo-Yéti le plus fort battu : ' + l, library: 'Bibliothèque', menu: 'Menu',
     you: 'À toi de jouer', think: 'Robo-Yéti réfléchit...', turn: ['Aux jaunes de jouer', '', 'Aux orange de jouer'], win: 'Tu as gagné !', lose: 'Robo-Yéti a gagné !', loseText: 'C\'était serré. Retente ta chance !', winText: l => 'Tu as battu Robo-Yéti en niveau ' + l + ' !',
     sideWin: ['Les jaunes gagnent !', '', 'Les orange gagnent !'], draw: 'Match nul !', drawText: 'La grille est pleine et personne n\'a aligné quatre jetons.', undo: 'Reprendre', fresh: 'Nouvelle partie', again: 'Rejouer', look: 'Regarder la grille', col: n => 'Colonne ' + n }
 };

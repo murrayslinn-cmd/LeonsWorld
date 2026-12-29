@@ -106,11 +106,11 @@ function think(p, level, R, rand) { const ms = legal(p), rnd = rand || Math.rand
 
 const WORDS = {
   en: { title: 'Times-Table Four', short: 'Times Four', text: 'Multiply two numbers to claim a square. Get four in a row!', rules: 'On your turn, change ONE of the two numbers. The answer to the multiplication is the square you win. You cannot land on a square that is taken. Orange goes first.',
-    levels: ['Two players', 'Easy', 'Medium', 'Hard'], none: 'Beat Robo-Yeti to win a medal!', bestWin: l => 'Hardest Robo-Yeti beaten: ' + l, library: 'Library', menu: 'Menu', fresh: 'New game', again: 'Play again', look: 'Look at the board',
+    levels: ['Two players', 'Easy', 'Medium', 'Hard'], none: 'Can you beat Robo-Yeti?', bestWin: l => 'Hardest Robo-Yeti beaten: ' + l, library: 'Library', menu: 'Menu', fresh: 'New game', again: 'Play again', look: 'Look at the board',
     first: 'Pick the first number.', second: 'Pick the second number.', you: 'Your turn: change one number.', think: 'Robo-Yeti is thinking...', turn: ['Blue: change one number.', '', 'Orange: change one number.'], n0: '1st', n1: '2nd',
     win: 'You win!', lose: 'Robo-Yeti wins!', loseText: 'Have another go!', winText: l => 'You beat Robo-Yeti on ' + l + '!', sideWin: ['Blue wins!', '', 'Orange wins!'], draw: 'A draw!', drawText: 'No moves left.' },
   fr: { title: 'Puissance Tables', short: 'Puissance Tables', text: 'Multiplie deux nombres pour gagner une case. Aligne-en quatre !', rules: 'À ton tour, change UN des deux nombres. Le résultat de la multiplication est la case que tu gagnes. Tu ne peux pas tomber sur une case déjà prise. Les orange commencent.',
-    levels: ['Deux joueurs', 'Facile', 'Moyen', 'Difficile'], none: 'Bats Robo-Yéti pour gagner une médaille !', bestWin: l => 'Robo-Yéti le plus fort battu : ' + l, library: 'Bibliothèque', menu: 'Menu', fresh: 'Nouvelle partie', again: 'Rejouer', look: 'Regarder le plateau',
+    levels: ['Deux joueurs', 'Facile', 'Moyen', 'Difficile'], none: 'Sauras-tu battre Robo-Yéti ?', bestWin: l => 'Robo-Yéti le plus fort battu : ' + l, library: 'Bibliothèque', menu: 'Menu', fresh: 'Nouvelle partie', again: 'Rejouer', look: 'Regarder le plateau',
     first: 'Choisis le premier nombre.', second: 'Choisis le deuxième nombre.', you: 'À toi : change un nombre.', think: 'Robo-Yéti réfléchit...', turn: ['Bleus : changez un nombre.', '', 'Orange : changez un nombre.'], n0: '1er', n1: '2e',
     win: 'Tu as gagné !', lose: 'Robo-Yéti a gagné !', loseText: 'Retente ta chance !', winText: l => 'Tu as battu Robo-Yéti en niveau ' + l + ' !', sideWin: ['Les bleus gagnent !', '', 'Les orange gagnent !'], draw: 'Match nul !', drawText: 'Plus aucun coup possible.' }
 };

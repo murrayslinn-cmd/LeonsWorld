@@ -94,10 +94,10 @@ function makeSudoku(L, rnd) {   // a full answer, then squares rubbed out one at
 
 const WORDS = {
   en: { title: 'Sudoku', short: 'Sudoku', text: 'Fill every row, every column and every box with each number once.', rules: 'Tap a square, then tap a number. A number turns red if the same one is already in its row, column or box.',
-    levels: ['', 'Small (4 by 4)', 'Medium (6 by 6)', 'Big (9 by 9)'], none: 'Finish a grid to win a medal!', best: l => 'Biggest grid finished: ' + l, library: 'Library', menu: 'Menu', fresh: 'New grid', again: 'Another grid', look: 'Look at the grid', rub: 'Rub out',
+    levels: ['', 'Small (4 by 4)', 'Medium (6 by 6)', 'Big (9 by 9)'], none: 'Can you finish the big one?', best: l => 'Biggest grid finished: ' + l, library: 'Library', menu: 'Menu', fresh: 'New grid', again: 'Another grid', look: 'Look at the grid', rub: 'Rub out',
     say: t => 'Time: ' + t, win: 'Solved!', winText: (t, r) => 'Your time: ' + t + '. Robo-Yeti took ' + r + '.', wait: n => 'Your time is in. Waiting for ' + n + ' to finish.', their: (n, t) => n + ' took ' + t + '.', mine: t => 'Your time: ' + t },
   fr: { title: 'Sudoku', short: 'Sudoku', text: 'Remplis chaque ligne, chaque colonne et chaque boîte avec chaque nombre une seule fois.', rules: 'Touche une case, puis un nombre. Un nombre devient rouge si le même est déjà dans sa ligne, sa colonne ou sa boîte.',
-    levels: ['', 'Petit (4 sur 4)', 'Moyen (6 sur 6)', 'Grand (9 sur 9)'], none: 'Termine une grille pour gagner une médaille !', best: l => 'Plus grande grille terminée : ' + l, library: 'Bibliothèque', menu: 'Menu', fresh: 'Nouvelle grille', again: 'Une autre grille', look: 'Regarder la grille', rub: 'Effacer',
+    levels: ['', 'Petit (4 sur 4)', 'Moyen (6 sur 6)', 'Grand (9 sur 9)'], none: 'Sauras-tu finir la grande ?', best: l => 'Plus grande grille terminée : ' + l, library: 'Bibliothèque', menu: 'Menu', fresh: 'Nouvelle grille', again: 'Une autre grille', look: 'Regarder la grille', rub: 'Effacer',
     say: t => 'Temps : ' + t, win: 'Résolu !', winText: (t, r) => 'Ton temps : ' + t + '. Robo-Yéti a mis ' + r + '.', wait: n => 'Ton temps est envoyé. On attend que ' + n + ' finisse.', their: (n, t) => n + ' a mis ' + t + '.', mine: t => 'Ton temps : ' + t }
 };
 const $ = i => document.getElementById(i);

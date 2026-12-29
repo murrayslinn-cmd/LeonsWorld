@@ -130,13 +130,13 @@ function think(b, side, level, R, rand) {
 const WORDS = {
   en: { title: "Léon's Draughts", short: 'Draughts', text: 'Play against Robo-Yeti, or a friend on the same tablet. You are orange and you go first.',
     rules: 'Tap a piece, then tap where it goes. You must take when you can: pieces that can move have a yellow ring. Reach the far side to get a king, which can go backwards too.',
-    levels: ['Two players', 'Easy', 'Medium', 'Hard'], none: 'Beat Robo-Yeti to win a medal!', bestWin: l => 'Hardest Robo-Yeti beaten: ' + l, library: 'Library', menu: 'Menu',
+    levels: ['Two players', 'Easy', 'Medium', 'Hard'], none: 'Can you beat Robo-Yeti?', bestWin: l => 'Hardest Robo-Yeti beaten: ' + l, library: 'Library', menu: 'Menu',
     you: 'Your turn', must: 'Your turn: you must take!', more: 'Keep jumping!', think: 'Robo-Yeti is thinking...', turn: ['Blue to play', '', 'Orange to play'],
     win: 'You win!', lose: 'Robo-Yeti wins!', loseText: 'Have another go!', winText: l => 'You beat Robo-Yeti on ' + l + '!', sideWin: ['Blue wins!', '', 'Orange wins!'], draw: 'A draw!', drawText: 'Nobody could break through.',
     undo: 'Take back', fresh: 'New game', again: 'Play again', look: 'Look at the board', sq: (r, c) => 'row ' + r + ', column ' + c, pieces: ['blue king', 'blue piece', 'empty', 'orange piece', 'orange king'] },
   fr: { title: 'Les Dames de Léon', short: 'Dames', text: 'Joue contre Robo-Yéti, ou contre un copain sur la même tablette. Tu as les orange et tu commences.',
     rules: 'Touche un pion, puis la case où il va. Tu dois prendre quand tu peux : les pions qui peuvent bouger ont un cercle jaune. Arrive de l\'autre côté pour avoir une dame, qui peut aussi reculer.',
-    levels: ['Deux joueurs', 'Facile', 'Moyen', 'Difficile'], none: 'Bats Robo-Yéti pour gagner une médaille !', bestWin: l => 'Robo-Yéti le plus fort battu : ' + l, library: 'Bibliothèque', menu: 'Menu',
+    levels: ['Deux joueurs', 'Facile', 'Moyen', 'Difficile'], none: 'Sauras-tu battre Robo-Yéti ?', bestWin: l => 'Robo-Yéti le plus fort battu : ' + l, library: 'Bibliothèque', menu: 'Menu',
     you: 'À toi de jouer', must: 'À toi : tu dois prendre !', more: 'Continue à sauter !', think: 'Robo-Yéti réfléchit...', turn: ['Aux bleus de jouer', '', 'Aux orange de jouer'],
     win: 'Tu as gagné !', lose: 'Robo-Yéti a gagné !', loseText: 'Retente ta chance !', winText: l => 'Tu as battu Robo-Yéti en niveau ' + l + ' !', sideWin: ['Les bleus gagnent !', '', 'Les orange gagnent !'], draw: 'Match nul !', drawText: 'Personne n\'a réussi à passer.',
     undo: 'Reprendre', fresh: 'Nouvelle partie', again: 'Rejouer', look: 'Regarder le damier', sq: (r, c) => 'rangée ' + r + ', colonne ' + c, pieces: ['dame bleue', 'pion bleu', 'vide', 'pion orange', 'dame orange'] }

@@ -300,11 +300,16 @@ a:focus-visible,button:focus-visible{outline:4px solid var(--sun);outline-offset
 #letters h1{text-align:center;color:#c8102e;font-size:clamp(34px,9vw,46px)}
 #ltJoin{text-decoration:none;text-align:center;display:grid;place-items:center}
 #ltForm{display:grid;gap:8px}#ltKinds{display:flex;gap:6px;flex-wrap:wrap}
-#ltKinds button{min-height:44px;padding:4px 14px;border-radius:22px;background:var(--snow);color:var(--ink);font-weight:900;border:3px solid transparent}
+#ltKinds button{min-height:44px;padding:4px 14px;border-radius:22px;background:#fff;color:var(--ink);font-weight:900;border:3px solid transparent}
 #ltKinds button[aria-pressed="true"]{background:var(--sun);border-color:#e0a000}
 #ltBody{text-align:left;padding:10px 12px;min-height:130px;font-size:18px;resize:vertical}
 #ltErr{min-height:1.4em;margin:0;font-weight:900;color:#c2182b}
 #ltIn,#ltSent{display:grid;gap:10px}
+.ltpart{background:var(--snow);border-radius:18px;padding:12px;display:grid;gap:10px}.ltpart h2{font-size:22px;margin:0}.ltpart>.go{width:100%}
+.ltrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.ltrow .go{flex:1}
+.envwrap{display:grid;gap:6px}.envwrap .mini{justify-self:end}
+#ltSent .tagrow{background:#fff;align-items:center}#ltSent .tagrow button{min-height:40px;min-width:40px;border-radius:10px;background:#c2182b;color:#fff;font-weight:900}
+.env .paper small{display:block;color:#5b78c7;font-size:14px;margin-bottom:6px;white-space:normal}
 /* an envelope: tap it and the flap lifts and the letter comes out */
 .env{position:relative;display:block;width:100%;text-align:left;border-radius:10px;background:#fbf3df;border:3px solid #d9c9a0;padding:34px 14px 12px;color:var(--ink);overflow:hidden;box-shadow:0 4px 0 #0002}
 .env::before{content:"";position:absolute;left:0;right:0;top:0;height:60px;background:#f0e3c0;clip-path:polygon(0 0,100% 0,50% 100%);transition:transform .35s;transform-origin:top}
@@ -406,15 +411,19 @@ a:focus-visible,button:focus-visible{outline:4px solid var(--sun);outline-offset
     <h1 data-t="ltTitle">Letterbox</h1>
     <p class="small" id="ltSay"></p>
     <a class="alt" id="ltJoin" href="#me" data-t="writeJoinGo" hidden></a>
-    <div id="ltIn"></div>
-    <form id="ltForm">
-      <b data-t="ltWrite">Write a letter</b>
-      <div id="ltKinds" role="group"></div>
-      <textarea id="ltBody" class="field" maxlength="600" rows="5"></textarea>
-      <button class="go" id="ltSend" data-t="ltSend">Post it</button>
+    <div class="ltpart" id="ltBoxPart"><h2 id="ltBoxH"></h2><div id="ltIn"></div></div>
+    <div class="ltpart" id="ltWritePart">
+      <button type="button" class="go" id="ltOpenForm" data-t="ltWrite">Write a letter</button>
+      <form id="ltForm" hidden>
+        <h2 data-t="ltWrite">Write a letter</h2>
+        <p class="small" data-t="ltRules"></p>
+        <div id="ltKinds" role="group"></div>
+        <textarea id="ltBody" class="field" maxlength="600" rows="5"></textarea>
+        <div class="ltrow"><button class="go" id="ltSend" data-t="ltSend">Post it</button><button type="button" class="alt" id="ltCancel" data-t="ltCancel">Cancel</button></div>
+      </form>
       <p id="ltErr" aria-live="polite"></p>
-    </form>
-    <div id="ltSent"></div>
+    </div>
+    <div class="ltpart" id="ltSentPart"><h2 data-t="ltMine"></h2><div id="ltSent"></div></div>
   </div>
 </section>
 <section id="challenge" class="room" hidden>
@@ -759,10 +768,12 @@ const WORDS = {
     vsNew: 'Start a game: you each play on your own tablet, whenever you like.', vsGame: 'Which game', vsWho: 'Which classmate', vsInvite: 'Invite', vsYes: 'Yes, play!', vsNo: 'No thanks', vsCancel: 'Cancel', vsPlay: 'Play', vsLook: 'Look',
     vsInvites: (n, g) => n + ' invites you to play ' + g + '.', vsAsked: (n, g) => g + ': waiting for ' + n + ' to say yes.', vsPlaying: (g, n, mine) => g + ' against ' + n + ': ' + (mine ? 'your turn!' : 'their turn.'),
     vsDone: (g, n, r) => g + ' against ' + n + ': ' + (r > 0 ? 'you won!' : r < 0 ? n + ' won.' : 'a draw.'),
-    ltTitle: 'Letterbox', ltAria: 'Open the Letterbox', ltWrite: 'Write a letter', ltSend: 'Post it', ltHint: 'Dear Léon...', ltNew: 'NEW: tap to open',
-    ltSay: 'Got an idea for a new game? A question? Something not working? Write to Léon and his dad. A grown-up reads every letter first, and the answer comes back here in an envelope. Do not write your real name, your address or a phone number.',
+    ltTitle: 'Letterbox', ltAria: 'Open the Letterbox', ltWrite: 'Write a letter', ltSend: 'Post it', ltCancel: 'Cancel', ltHint: 'Dear Léon...', ltNew: 'NEW: tap to open', ltBin: 'Throw this letter away',
+    ltSay: 'Write to Léon and his dad: an idea for a game, a question, or something that is not working. Answers arrive here as envelopes.', ltRules: 'A grown-up reads every letter first. Do not write your real name, your address or a phone number.',
     ltLive: 'The Letterbox only works at leonsworld.app.', ltJoin: 'Join your class to write a letter.', ltKinds: { idea: 'An idea', question: 'A question', problem: 'Something is broken', hello: 'Just saying hello' },
-    ltForYou: 'Letters for you', ltEmpty: 'No letters yet.', ltFrom: (n, k) => 'From ' + n + ': ' + k.toLowerCase(), ltAnswers: 'Answers for you', ltAnswerTo: t => 'About your letter: "' + t + '"', ltMine: 'Letters you posted', ltPosted: 'posted', ltAnswered: 'answered', ltDone: 'Posted! Look here for an answer.',
+    ltBox: n => 'Your mailbox' + (n ? ': ' + n + ' new' : ''), ltEmpty: 'No letters in your mailbox.', ltFrom: (n, k) => 'From ' + n + ': ' + k.toLowerCase(), ltAnswer: "An answer from Léon's World", ltYouWrote: t => 'You wrote: "' + t + '"',
+    ltMine: 'Posted, waiting for an answer', ltPosted: 'posted', ltDone: 'Posted! The answer will arrive in your mailbox.',
+
     apLetters: 'Letters', apNoLetters: 'No letters.', apNoOwner: 'Nobody has a mailbox yet. In Players below, choose whose mailbox gets the letters you pass on.', apOwnerIs: n => 'Letters you pass on go to the mailbox of ' + n + '. Only you see a letter until you pass it on.',
     apPass: n => 'Put it in the mailbox of ' + n, apPassed: 'In the mailbox, not opened yet.', apPassedOpen: 'In the mailbox, opened.', apReply: 'Send this answer', apReplyAgain: 'Change the answer', apReplyHint: 'Write an answer. It goes back to the child in an envelope.', apMakeOwner: 'Give this player the mailbox', apIsOwner: 'This player has the mailbox.',
     chTitle: 'Challenge', chStudio: 'Slow-Mo Studio', chNone: 'No challenge yet', chOpen: 'Open now: send your clip!', chClosed: 'Finished. Here are the results.',
@@ -838,10 +849,12 @@ const WORDS = {
     vsNew: 'Lance une partie : chacun joue sur sa tablette, quand il veut.', vsGame: 'Quel jeu', vsWho: 'Quel camarade', vsInvite: 'Inviter', vsYes: 'Oui, on joue !', vsNo: 'Non merci', vsCancel: 'Annuler', vsPlay: 'Jouer', vsLook: 'Voir',
     vsInvites: (n, g) => n + ' t\'invite à jouer : ' + g + '.', vsAsked: (n, g) => g + ' : on attend que ' + n + ' dise oui.', vsPlaying: (g, n, mine) => g + ' contre ' + n + ' : ' + (mine ? 'à toi de jouer !' : 'à son tour.'),
     vsDone: (g, n, r) => g + ' contre ' + n + ' : ' + (r > 0 ? 'tu as gagné !' : r < 0 ? n + ' a gagné.' : 'match nul.'),
-    ltTitle: 'Boîte aux lettres', ltAria: 'Ouvrir la Boîte aux lettres', ltWrite: 'Écrire une lettre', ltSend: 'Poster', ltHint: 'Cher Léon...', ltNew: 'NOUVEAU : touche pour ouvrir',
-    ltSay: 'Une idée de nouveau jeu ? Une question ? Quelque chose ne marche pas ? Écris à Léon et à son papa. Un adulte lit chaque lettre avant, et la réponse revient ici dans une enveloppe. N\'écris pas ton vrai nom, ton adresse ni un numéro de téléphone.',
+    ltTitle: 'Boîte aux lettres', ltAria: 'Ouvrir la Boîte aux lettres', ltWrite: 'Écrire une lettre', ltSend: 'Poster', ltCancel: 'Annuler', ltHint: 'Cher Léon...', ltNew: 'NOUVEAU : touche pour ouvrir', ltBin: 'Jeter cette lettre',
+    ltSay: 'Écris à Léon et à son papa : une idée de jeu, une question, ou quelque chose qui ne marche pas. Les réponses arrivent ici dans des enveloppes.', ltRules: 'Un adulte lit chaque lettre avant. N\'écris pas ton vrai nom, ton adresse ni un numéro de téléphone.',
     ltLive: 'La Boîte aux lettres marche seulement sur leonsworld.app.', ltJoin: 'Rejoins ta classe pour écrire une lettre.', ltKinds: { idea: 'Une idée', question: 'Une question', problem: 'Quelque chose est cassé', hello: 'Juste un bonjour' },
-    ltForYou: 'Des lettres pour toi', ltEmpty: 'Pas encore de lettre.', ltFrom: (n, k) => 'De ' + n + ' : ' + k.toLowerCase(), ltAnswers: 'Des réponses pour toi', ltAnswerTo: t => 'Pour ta lettre : « ' + t + ' »', ltMine: 'Tes lettres postées', ltPosted: 'postée', ltAnswered: 'réponse reçue', ltDone: 'Postée ! La réponse arrivera ici.',
+    ltBox: n => 'Ta boîte aux lettres' + (n ? ' : ' + n + (n > 1 ? ' nouvelles' : ' nouvelle') : ''), ltEmpty: 'Pas de lettre dans ta boîte.', ltFrom: (n, k) => 'De ' + n + ' : ' + k.toLowerCase(), ltAnswer: 'Une réponse du Monde de Léon', ltYouWrote: t => 'Tu avais écrit : « ' + t + ' »',
+    ltMine: 'Postées, en attente d\'une réponse', ltPosted: 'postée', ltDone: 'Postée ! La réponse arrivera dans ta boîte.',
+
     apLetters: 'Lettres', apNoLetters: 'Aucune lettre.', apNoOwner: 'Personne n\'a encore de boîte aux lettres. Dans Joueurs, plus bas, choisissez qui reçoit les lettres que vous transmettez.', apOwnerIs: n => 'Les lettres transmises vont dans la boîte de ' + n + '. Vous seul voyez une lettre tant que vous ne la transmettez pas.',
     apPass: n => 'Mettre dans la boîte de ' + n, apPassed: 'Dans la boîte, pas encore ouverte.', apPassedOpen: 'Dans la boîte, ouverte.', apReply: 'Envoyer cette réponse', apReplyAgain: 'Modifier la réponse', apReplyHint: 'Écrivez une réponse. Elle revient à l\'enfant dans une enveloppe.', apMakeOwner: 'Donner la boîte aux lettres à ce joueur', apIsOwner: 'Ce joueur a la boîte aux lettres.',
     chTitle: 'Défi', chStudio: 'Studio Ralenti', chNone: 'Pas encore de défi', chOpen: 'Ouvert : envoie ton clip !', chClosed: 'Terminé. Voici les résultats.',
@@ -1422,29 +1435,40 @@ function vsDraw() {
 // ----- the Letterbox: write to the people who run the class. A grown-up reads every letter first. Answers come back as envelopes -----
 let ltData = null, ltKind = 'idea', ltBusy = false, ltOpen = new Set();
 async function ltLoad() { ltDraw(); if (!online || !player) return; try { ltData = await call('/api/letters') } catch { ltData = null } ltDraw() }
-function envelope(key, to, text, fresh, id) {
-  const b = mk('button', 'env' + (ltOpen.has(key) ? ' open' : '')); b.type = 'button'; b.setAttribute('aria-expanded', ltOpen.has(key));
-  b.append(mk('span', 'stamp', 'L'), mk('span', 'to', to)); if (fresh) b.append(mk('span', 'new', T.ltNew)); b.append(mk('span', 'paper', text));
-  b.onclick = () => { const was = ltOpen.has(key); was ? ltOpen.delete(key) : ltOpen.add(key); b.classList.toggle('open', !was); b.setAttribute('aria-expanded', !was);
-    if (!was && fresh) { fresh = false; sound.magic(); call('/api/letters/open', { id }).then(() => { if (ltData) ltData.unread = Math.max(0, ltData.unread - 1); letterSign() }).catch(() => {}) } else sound.pop() };
-  return b;
+let ltSure = '', ltWriting = false;
+function envelope(key, to, text, fresh, id, what, about) {   // what = 'inbox' or 'sent': which side of the letter this envelope is
+  const wrap = mk('div', 'envwrap'), b = mk('button', 'env' + (ltOpen.has(key) ? ' open' : '')), paper = mk('span', 'paper'); b.type = 'button'; b.setAttribute('aria-expanded', ltOpen.has(key));
+  if (about) paper.append(mk('small', '', about)); paper.append(text);
+  b.append(mk('span', 'stamp', 'L'), mk('span', 'to', to)); if (fresh) b.append(mk('span', 'new', T.ltNew)); b.append(paper);
+  b.onclick = () => { const was = ltOpen.has(key); was ? ltOpen.delete(key) : ltOpen.add(key);
+    if (!was && fresh) { sound.magic(); call('/api/letters/open', { id }).then(ltLoad).catch(() => {}) } else { sound.pop(); ltDraw() } };
+  wrap.append(b); if (ltOpen.has(key)) wrap.append(binButton(key, id, what, T.ltBin));
+  return wrap;
+}
+function binButton(key, id, what, label) {   // tap twice to throw a letter away
+  const d = mk('button', 'mini no', ltSure === key ? T.sure : label); d.type = 'button';
+  d.onclick = async () => { if (ltSure !== key) { ltSure = key; return ltDraw() } ltSure = ''; try { await call('/api/letters/hide', { id, what }) } catch {} ltLoad() };
+  return d;
 }
 function letterSign() { const t = $('lettersign'); if (!t) return; t.textContent = T.ltTitle + (ltData && ltData.unread ? '  ✉ ' + ltData.unread : ''); fitSigns() }
 function ltDraw() {
   if (!$('ltSay')) return; letterSign();
   const ok = online && !!player, d = ok ? ltData : null, box = $('ltIn'), sent = $('ltSent');
-  $('ltSay').textContent = !online ? T.ltLive : !ok ? T.ltJoin : T.ltSay; $('ltJoin').hidden = !online || ok; $('ltForm').hidden = !ok; $('ltSend').disabled = ltBusy;
+  $('ltSay').textContent = !online ? T.ltLive : !ok ? T.ltJoin : T.ltSay; $('ltJoin').hidden = !online || ok;
+  $('ltBoxPart').hidden = $('ltWritePart').hidden = !ok; $('ltForm').hidden = !ltWriting; $('ltOpenForm').hidden = ltWriting; $('ltSend').disabled = ltBusy;
   $('ltBody').placeholder = T.ltHint; box.textContent = ''; sent.textContent = '';
   const kinds = $('ltKinds'); kinds.textContent = ''; for (const k of ['idea', 'question', 'problem', 'hello']) { const b = mk('button', '', T.ltKinds[k]); b.type = 'button'; b.setAttribute('aria-pressed', k === ltKind); b.onclick = () => { ltKind = k; ltDraw() }; kinds.append(b) }
-  if (!d) return;
-  if (d.owner) { box.append(mk('h2', '', T.ltForYou)); d.inbox.length ? d.inbox.forEach(l => box.append(envelope('i' + l.id, T.ltFrom(l.nickname, T.ltKinds[l.kind]), l.body, !l.opened, l.id))) : box.append(mk('p', 'small', T.ltEmpty)) }
-  const answers = d.sent.filter(l => l.reply);
-  if (answers.length) { box.append(mk('h2', '', T.ltAnswers)); answers.forEach(l => box.append(envelope('a' + l.id, T.ltAnswerTo(l.body.slice(0, 40) + (l.body.length > 40 ? '…' : '')), l.reply, !l.replyOpened, l.id))) }
-  if (d.sent.length) { sent.append(mk('h2', '', T.ltMine)); for (const l of d.sent) { const row = mk('div', 'tagrow'); row.append(mk('span', '', l.body.slice(0, 60) + (l.body.length > 60 ? '…' : '')), mk('i', '', l.reply ? T.ltAnswered : T.ltPosted)); sent.append(row) } }
+  const mail = d ? [...d.inbox.map(l => ['i' + l.id, T.ltFrom(l.nickname, T.ltKinds[l.kind]), l.body, !l.opened, l.id, 'inbox', '']), ...d.sent.filter(l => l.reply).map(l => ['a' + l.id, T.ltAnswer, l.reply, !l.replyOpened, l.id, 'sent', T.ltYouWrote(l.body)])] : [];
+  $('ltBoxH').textContent = T.ltBox(mail.filter(m => m[3]).length);
+  mail.length ? mail.forEach(m => box.append(envelope(...m))) : box.append(mk('p', 'small', T.ltEmpty));
+  const waiting = d ? d.sent.filter(l => !l.reply) : []; $('ltSentPart').hidden = !waiting.length;
+  for (const l of waiting) { const row = mk('div', 'tagrow'), x = binButton('s' + l.id, l.id, 'sent', '✕'); x.className = ''; x.setAttribute('aria-label', T.ltBin); row.append(mk('span', '', l.body.slice(0, 70) + (l.body.length > 70 ? '…' : '')), mk('i', '', T.ltPosted), x); sent.append(row) }
 }
+$('ltOpenForm').onclick = () => { ltWriting = true; $('ltErr').textContent = ''; ltDraw(); $('ltBody').focus() };
+$('ltCancel').onclick = () => { ltWriting = false; ltDraw() };
 $('ltForm').onsubmit = async e => {
   e.preventDefault(); if (ltBusy) return; ltBusy = true; $('ltErr').textContent = ''; ltDraw();
-  try { await call('/api/letters', { kind: ltKind, body: $('ltBody').value }); $('ltBody').value = ''; sound.magic(); ltBusy = false; await ltLoad(); $('ltErr').textContent = T.ltDone }
+  try { await call('/api/letters', { kind: ltKind, body: $('ltBody').value }); $('ltBody').value = ''; sound.magic(); ltBusy = false; ltWriting = false; await ltLoad(); $('ltErr').textContent = T.ltDone }
   catch (err) { ltBusy = false; ltDraw(); $('ltErr').textContent = T.err[err.message] || T.err.server; sound.oops() }
 };
 

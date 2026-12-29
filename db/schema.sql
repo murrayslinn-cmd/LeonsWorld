@@ -96,6 +96,8 @@ CREATE TABLE IF NOT EXISTS letters (        -- the Letterbox: a letter from a pl
   opened INTEGER NOT NULL DEFAULT 0,        -- 1 once the mailbox owner has opened the envelope
   reply TEXT NOT NULL DEFAULT '',           -- the answer, written on the class parent page
   reply_opened INTEGER NOT NULL DEFAULT 0,
+  hide_sender INTEGER NOT NULL DEFAULT 0,   -- 1 once the writer has cleared it out of their letterbox. The class parent still has it
+  hide_owner INTEGER NOT NULL DEFAULT 0,    -- 1 once the mailbox owner has cleared it out
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE INDEX IF NOT EXISTS letters_class ON letters(class_id, id);

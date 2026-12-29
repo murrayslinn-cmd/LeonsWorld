@@ -12,8 +12,8 @@ const MEDIA = { pic: { max: 500000, types: ['image/jpeg', 'image/png', 'image/we
   clip: { max: 1900000, types: ['video/mp4', 'video/webm'] }, spare: 40 };   // pictures and voice recordings for stories, and short clips for a challenge, in bytes. The database takes 2 MB at most in one row
 const CHALLENGE = { titleMax: 60, entryTitleMax: 40, starsEach: 3, keep: 12 };   // each player has 3 stars to give in a challenge, never to their own clip. The class keeps its last 12 challenges
 const LETTER = { min: 3, max: 600, perDay: 3, perClass: 300, kinds: ['idea', 'question', 'problem', 'hello'] };   // letters to the people who run the class. Nobody but the class parent sees one unless the parent passes it on
-const MATCH = { games: ['chess', 'four'], openEach: 8, movesMax: 600, stickers: 6, keepDays: 30 };   // board games against a classmate on another tablet. Stickers are numbers from a fixed list: no typed words
-const MOVE = { chess: /^[a-h][1-8][a-h][1-8][nbrq]?$/, four: /^[0-6]$/ };
+const MATCH = { games: ['chess', 'four', 'draughts'], openEach: 8, movesMax: 600, stickers: 6, keepDays: 30 };   // board games against a classmate on another tablet. Stickers are numbers from a fixed list: no typed words
+const MOVE = { chess: /^[a-h][1-8][a-h][1-8][nbrq]?$/, four: /^[0-6]$/, draughts: /^\d{1,2}(-\d{1,2}){1,12}$/ };
 const PARENT = { passwordMin: 8, tries: 8, lockSeconds: 900 };   // 8 wrong parent passwords locks the parents' page for 15 minutes
 const RUDE = ['fuck', 'shit', 'bitch', 'cunt', 'dick', 'cock', 'pussy', 'nigg', 'fag', 'whore', 'slut', 'bastard', 'wank', 'penis', 'vagin', 'sex', 'porn', 'nazi', 'hitler', 'rape', 'kill',
   'merde', 'putain', 'pute', 'salope', 'salaud', 'connard', 'connasse', 'encul', 'nique', 'couille', 'batard', 'bordel', 'zizi', 'viol', 'tuer'];
@@ -312,9 +312,9 @@ async function api(request, env, path) {
   }
 
   if (path === '/api/letters' && method === 'GET') {   // the letters you sent (with any answer), and, for the mailbox owner, the letters passed on to you
-    const mine = await db.prepare('SELECT id, kind, body, reply, reply_opened, created_at AS at FROM letters WHERE player_id = ? ORDER BY id DESC LIMIT 30').bind(me.id).all();
+    const mine = await db.prepare('SELECT id, kind, body, reply, reply_opened, created_at AS at FROM letters WHERE player_id = ? AND hide_sender = 0 ORDER BY id DESC LIMIT 30').bind(me.id).all();
     const own = await db.prepare('SELECT owner_player_id AS id FROM classes WHERE id = ?').bind(me.class_id).first(), owner = own.id === me.id;
-    const inbox = owner ? (await db.prepare("SELECT l.id, l.kind, l.body, l.opened, l.created_at AS at, p.nickname FROM letters l JOIN players p ON p.id = l.player_id WHERE l.class_id = ? AND l.status = 'passed' ORDER BY l.id DESC LIMIT 60").bind(me.class_id).all()).results : [];
+    const inbox = owner ? (await db.prepare("SELECT l.id, l.kind, l.body, l.opened, l.created_at AS at, p.nickname FROM letters l JOIN players p ON p.id = l.player_id WHERE l.class_id = ? AND l.status = 'passed' AND l.hide_owner = 0 ORDER BY l.id DESC LIMIT 60").bind(me.class_id).all()).results : [];
     const sent = mine.results.map(l => ({ id: l.id, kind: l.kind, body: l.body, reply: l.reply, replyOpened: !!l.reply_opened, at: l.at }));
     return json({ owner, sent, inbox: inbox.map(l => ({ id: l.id, kind: l.kind, body: l.body, nickname: l.nickname, opened: !!l.opened, at: l.at })),
       unread: sent.filter(l => l.reply && !l.replyOpened).length + inbox.filter(l => !l.opened).length });
@@ -326,6 +326,12 @@ async function api(request, env, path) {
     if (n.today >= LETTER.perDay) return fail('letter-wait', 429);
     if (n.everyone >= LETTER.perClass) return fail('letter-full', 429);
     await db.prepare('INSERT INTO letters (class_id, player_id, kind, body) VALUES (?, ?, ?, ?)').bind(me.class_id, me.id, kind, text).run();
+    return json({ ok: true });
+  }
+  if (path === '/api/letters/hide' && method === 'POST') {   // clear a letter out of your own letterbox. what = 'sent' for one you wrote, 'inbox' for one in the owner's mailbox
+    const id = Number(body.id) || 0;
+    if (body.what === 'inbox') await db.prepare("UPDATE letters SET hide_owner = 1, opened = 1 WHERE id = ? AND class_id = ? AND status = 'passed' AND (SELECT owner_player_id FROM classes WHERE id = ?) = ?").bind(id, me.class_id, me.class_id, me.id).run();
+    else await db.prepare('UPDATE letters SET hide_sender = 1, reply_opened = 1 WHERE id = ? AND player_id = ?').bind(id, me.id).run();
     return json({ ok: true });
   }
   if (path === '/api/letters/open' && method === 'POST') {   // an envelope has been opened: your own answer, or a letter in the owner's mailbox

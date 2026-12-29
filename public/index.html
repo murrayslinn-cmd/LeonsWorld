@@ -49,6 +49,11 @@ a:focus-visible,button:focus-visible{outline:4px solid var(--sun);outline-offset
 #lang{position:absolute;top:12px;right:12px;display:flex;background:#fff;border-radius:16px;padding:4px;gap:2px;box-shadow:0 4px 0 #0004}
 #lang button{font-family:var(--show);font-size:19px;min-width:50px;min-height:44px;border-radius:12px;background:none;color:var(--ink)}
 #lang [aria-pressed=true]{background:var(--orange);color:#fff}
+#lang{z-index:6}
+#hello{position:absolute;inset:0;z-index:5;background:#0b1840d9;display:grid;place-items:center;padding:76px 16px 16px;overflow-y:auto}
+#hello>div{background:var(--snow);color:var(--ink);border-radius:28px;padding:22px 20px;width:min(430px,100%);display:grid;gap:12px;text-align:center;box-shadow:0 8px 0 #0006}
+#hello h1{font-size:clamp(30px,8vw,40px);color:#1769e0}#hello p{margin:0}#hello .row{display:grid;grid-template-columns:44px 1fr;gap:10px;align-items:center;text-align:left;background:#fff;border-radius:16px;padding:10px 12px}
+#hello .row span{font-size:30px;text-align:center}#hello .go{width:100%}#hello .mini{min-height:48px;background:var(--sun);color:var(--ink)}#hello a{color:#1769e0;font-size:15px}
 @media (min-aspect-ratio:1/1){#grown{left:auto;right:12px;transform:none}}
 #install{position:absolute;left:50%;bottom:calc(max(10px,1.5vh) + 46px);transform:translateX(-50%);min-height:44px;padding:4px 18px;border-radius:22px;background:#fff;color:var(--ink);font-weight:900;font-size:16px;box-shadow:0 4px 0 #0005;white-space:nowrap}
 @media (min-aspect-ratio:1/1){#install{left:12px;bottom:max(10px,1.5vh);transform:none}}
@@ -127,6 +132,16 @@ a:focus-visible,button:focus-visible{outline:4px solid var(--sun);outline-offset
 <a id="who" href="#me" hidden></a>
 <button id="install" type="button" hidden data-t="install">Install the app</button>
 <a id="grown" href="#parents" data-t="parents">For parents</a>
+<!-- the welcome card: shown once, the first time a device opens the site -->
+<div id="hello" hidden><div role="dialog" aria-labelledby="helloT">
+  <h1 id="helloT" data-t="helloT"></h1>
+  <p data-t="helloWho"></p>
+  <div class="row"><span aria-hidden="true">🌍</span><b data-t="helloTap"></b></div>
+  <div class="row"><span aria-hidden="true">🤝</span><b data-t="helloCrew"></b></div>
+  <button class="go" id="helloGo" type="button" data-t="helloGo"></button>
+  <button class="mini" id="helloJoin" type="button" data-t="helloJoin"></button>
+  <a href="#parents" data-t="helloParents"></a>
+</div></div>
 <div id="lang" role="group" aria-label="Language / Langue"><button data-lang="en" aria-pressed="true">EN</button><button data-lang="fr" aria-pressed="false">FR</button></div>
 </main>
 
@@ -848,6 +863,8 @@ const WORDS = {
     parents: 'For parents', friends: 'Play with friends', lblClass: 'Secret code', lblNick: 'Your nickname', lblKey: 'Your player key',
     joinSay: 'Ask a grown-up for the secret code. Then choose a nickname. Do not use your real name!', backSay: 'Type your secret code, your nickname and your player key.',
     join: 'Join!', comeIn: 'Come in!', haveKey: 'I already have a player key', amNew: 'I am new here',
+    helloT: 'Welcome to Léon\'s World!', helloWho: 'Léon and his dad made these games. No adverts, nothing to buy.', helloTap: 'Tap a place on the globe to play.', helloCrew: 'Got the secret code? Join the crew to play with friends.',
+    helloGo: 'Let\'s go!', helloJoin: 'I have the secret code', helloParents: 'Grown-ups: what this is',
     install: 'Install the app', bellTitle: 'Notifications', bellOff: 'Get a message on this device when a friend wants to play, even when Léon\'s World is closed.', bellOnBtn: 'Turn notifications on', bellIsOn: 'Notifications are on for this device.', bellStop: 'Turn off', bellTest: 'Send me a test',
     bellBlocked: 'Notifications are blocked for this site. A grown-up can allow them in the browser settings (the padlock next to the address).', bellApple: 'On an iPhone or iPad, first add Léon\'s World to the Home Screen (Share, then "Add to Home Screen") and open it from there. Then you can turn notifications on here.',
     bellTestSent: 'Sent! It should arrive in a few seconds.', bellTestFail: 'That did not go through. Turn notifications off and on again.', bellErr: 'Could not turn notifications on. Try again.', vsBell: 'Tell me when a friend wants to play',
@@ -933,6 +950,8 @@ const WORDS = {
     parents: 'Pour les parents', friends: 'Jouer avec les copains', lblClass: 'Code secret', lblNick: 'Ton surnom', lblKey: 'Ta clé de joueur',
     joinSay: 'Demande le code secret à un adulte. Puis choisis un surnom. Pas ton vrai nom !', backSay: 'Tape le code secret, ton surnom et ta clé de joueur.',
     join: 'C\'est parti !', comeIn: 'Entrer !', haveKey: 'J\'ai déjà une clé de joueur', amNew: 'Je suis nouveau',
+    helloT: 'Bienvenue dans Le Monde de Léon !', helloWho: 'Léon et son papa ont créé ces jeux. Pas de pub, rien à acheter.', helloTap: 'Touche un endroit sur le globe pour jouer.', helloCrew: 'Tu as le code secret ? Rejoins la bande pour jouer avec les copains.',
+    helloGo: 'C\'est parti !', helloJoin: 'J\'ai le code secret', helloParents: 'Pour les parents : c\'est quoi ?',
     install: 'Installer l\'appli', bellTitle: 'Notifications', bellOff: 'Reçois un message sur cet appareil quand un copain veut jouer, même quand Le Monde de Léon est fermé.', bellOnBtn: 'Activer les notifications', bellIsOn: 'Les notifications sont activées sur cet appareil.', bellStop: 'Désactiver', bellTest: 'M\'envoyer un essai',
     bellBlocked: 'Les notifications sont bloquées pour ce site. Un adulte peut les autoriser dans les réglages du navigateur (le cadenas à côté de l\'adresse).', bellApple: 'Sur iPhone ou iPad, ajoute d\'abord Le Monde de Léon à l\'écran d\'accueil (Partager, puis « Sur l\'écran d\'accueil ») et ouvre-le depuis là. Ensuite tu pourras activer les notifications ici.',
     bellTestSent: 'Envoyé ! Il devrait arriver dans quelques secondes.', bellTestFail: 'Ça n\'est pas passé. Désactive puis réactive les notifications.', bellErr: 'Impossible d\'activer les notifications. Réessaie.', vsBell: 'Me prévenir quand un copain veut jouer',
@@ -1476,8 +1495,11 @@ function chDraw() {
 let vsData = null, vsMates = null, vsNote = '', vsSig = ''; const vsOpen = new Set();
 // ----- every few seconds, ask whether anyone has invited you, said yes, or played their move, and say so wherever you are -----
 const KNOCK_EVERY = 6000, vsTold = new Set(); let knockNow = '', knockHide = 0;
+let vsTick = 0;
 const vsMark = d => JSON.stringify(d.matches.map(m => [m.id, m.status, m.count, m.myTurn, m.result]));
-setInterval(async () => { if (!online || !player || document.hidden) return; let d; try { d = await call('/api/matches') } catch { return } const sig = vsMark(d); if (sig === vsSig) return; vsSig = sig; vsData = d; vsDraw(); knock() }, KNOCK_EVERY);
+setInterval(async () => { if (!online || !player || document.hidden) return;
+  if (++vsTick % 4 === 0 && (!$('library').hidden || !$('arcade').hidden) && !['SELECT', 'OPTION'].includes((document.activeElement || {}).tagName)) { try { const now = (await call('/api/classmates')).players; if (JSON.stringify(now) !== JSON.stringify(vsMates)) { vsMates = now; vsDraw() } } catch {} }   // a friend who has just joined appears in the list within half a minute
+  let d; try { d = await call('/api/matches') } catch { return } const sig = vsMark(d); if (sig === vsSig) return; vsSig = sig; vsData = d; vsDraw(); knock() }, KNOCK_EVERY);
 function knock() {
   if (!vsData || !player) return; const here = m => location.hash === '#' + m.game + '=m' + m.id, go = m => { location.hash = m.game + '=m' + m.id };
   const show = (key, text, buttons, stay) => { if (knockNow === key) return; knockNow = key; $('knockText').textContent = text; const box = $('knockBtns'); box.textContent = '';
@@ -1704,6 +1726,11 @@ $('apForm').onsubmit = async e => {
 fetch('/api/ping').then(r => r.ok ? r.json() : 0).then(d => { if (d && d.ok) { online = true; bellCheck(); meDraw(); writeDraw(); approveDraw(); storiesLoad(); if (location.hash === '#challenge') chLoad(); ltLoad(); vsLoad(); if (location.hash === '#stars') starsLoad(); location.hash === '#me' ? meOpen() : sync() } }).catch(() => {});
 
 speak(); show();
+// ----- the welcome card: once per device, only for someone who has not joined yet, and only on the globe -----
+if (player) put('hello', '1');
+$('hello').hidden = !!get('hello') || (location.hash.length > 1 && location.hash !== '#world');
+$('helloGo').onclick = () => { put('hello', '1'); $('hello').hidden = true; sound.magic() };
+$('helloJoin').onclick = () => { put('hello', '1'); $('hello').hidden = true; location.hash = 'me' };
 
 </script>
 </body></html>

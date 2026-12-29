@@ -12,10 +12,11 @@ const MEDIA = { pic: { max: 500000, types: ['image/jpeg', 'image/png', 'image/we
   clip: { max: 1900000, types: ['video/mp4', 'video/webm'] }, spare: 40 };   // pictures and voice recordings for stories, and short clips for a challenge, in bytes. The database takes 2 MB at most in one row
 const CHALLENGE = { titleMax: 60, entryTitleMax: 40, starsEach: 3, keep: 12 };   // each player has 3 stars to give in a challenge, never to their own clip. The class keeps its last 12 challenges
 const LETTER = { min: 3, max: 600, perDay: 3, perClass: 300, kinds: ['idea', 'question', 'problem', 'hello'] };   // letters to the people who run the class. Nobody but the class parent sees one unless the parent passes it on
-const MATCH = { games: ['chess', 'four', 'draughts', 'times', 'target', 'sudoku', 'cards', 'ships', 'pool', 'darts'], openEach: 8, movesMax: 600, stickers: 16, keepDays: 30 };   // board games against a classmate on another tablet. Stickers are numbers from a fixed list: no typed words
+const MATCH = { games: ['chess', 'four', 'draughts', 'times', 'target', 'sudoku', 'cards', 'ships', 'pool', 'darts', 'golf'], openEach: 8, movesMax: 600, stickers: 16, keepDays: 30 };   // board games against a classmate on another tablet. Stickers are numbers from a fixed list: no typed words
 const MOVE = { chess: /^[a-h][1-8][a-h][1-8][nbrq]?$/, four: /^[0-6]$/, draughts: /^\d{1,2}(-\d{1,2}){1,12}$/, times: /^[01][1-9]$/, target: /^s\d{1,2}$/, sudoku: /^t\d{1,5}$/, cards: /^(d|p-([abcd][1-9p]|w[0-3]-[abcd]))$/, ships: /^[0-7][0-7]$/,
   pool: /^[0-9a-z.,;:|>-]{3,2400}$/,   // one visit to the table: each shot (angle, power) and where every ball stopped. The tablets do the physics; the server only passes it on
-  darts: /^[stdbm]\d{1,2}(,[stdbm]\d{1,2}){0,2}$/ };   // one visit: up to three darts, like t20,s5,d16 (single, double, triple, bull, miss)
+  darts: /^[stdbm]\d{1,2}(,[stdbm]\d{1,2}){0,2}$/,
+  golf: /^g\d{1,2}(;-?\d{1,5}\.\d{1,4}\.\d{1,7}\.-?\d{1,6}\.-?\d{1,6}\.[0-3]){0,9}$/ };   // one hole played by one player: the number of shots, then each shot (angle, power, when, where the ball stopped, what happened) so the other tablet can show it   // one visit: up to three darts, like t20,s5,d16 (single, double, triple, bull, miss)
 // Yeti Cards: 44 cards. Four colours (a b c d), each with 1 to 9 and a +2 (p), and four wild yetis (w0 to w3). The server shuffles and only tells each player their own cards.
 const CARDS = { hand: 6 };
 function deal(seed) { const d = []; for (const c of 'abcd') for (const v of '123456789p') d.push(c + v); for (let i = 0; i < 4; i++) d.push('w' + i);
@@ -34,14 +35,32 @@ function shipsOk(secret) { const ships = String(secret || '').split(';').map(s =
   return ships.every((cells, i) => { if (cells.length !== SHIPS[i] || !cells.every(c => /^[0-7][0-7]$/.test(c) && !seen.has(c) && seen.add(c))) return false;
     const rs = cells.map(c => +c[0]), cs = cells.map(c => +c[1]), row = rs.every(r => r === rs[0]), col = cs.every(c => c === cs[0]), line = (row ? cs : rs).slice().sort((x, y) => x - y);
     return (row || col) && line.every((v, k) => !k || v === line[k - 1] + 1) }) }
+// Mini golf holes that children build. The green is always the same rectangle; the pieces are checked one by one, so nothing odd can be stored.
+const GOLF = { perClass: 60, waitingEach: 3, nameMax: 24, pieces: 14, courseMax: 9 };
+function tidyHole(h) {
+  if (!h || typeof h !== 'object') return null;
+  const int = (v, lo, hi) => { const n = Math.round(Number(v)); return Number.isFinite(n) && n >= lo && n <= hi ? n : NaN }, dec = (v, lo, hi) => { const n = Math.round(Number(v) * 10) / 10; return Number.isFinite(n) && Math.abs(n) >= lo && Math.abs(n) <= hi ? n : NaN };
+  const ok = a => a.every(n => !Number.isNaN(n)), X = v => int(v, 40, 320), Y = v => int(v, 40, 560);
+  const out = { tee: [int(h.tee && h.tee[0], 52, 308), int(h.tee && h.tee[1], 52, 548)], cup: [int(h.cup && h.cup[0], 56, 304), int(h.cup && h.cup[1], 56, 544)], green: [[40, 40, 320, 40, 320, 560, 40, 560]] };
+  if (!ok(out.tee) || !ok(out.cup) || Math.hypot(out.tee[0] - out.cup[0], out.tee[1] - out.cup[1]) < 60) return null;
+  const box = z => { const b = [X(z[0]), Y(z[1]), int(z[2], 20, 280), int(z[3], 20, 520)]; return ok(b) && b[0] + b[2] <= 320 && b[1] + b[3] <= 560 ? b : [NaN] };
+  const kinds = { wall: z => [X(z[0]), Y(z[1]), X(z[2]), Y(z[3])], sand: box, water: box, ice: box, slope: z => [...box(z), int(z[4], -300, 300), int(z[5], -300, 300)],
+    bump: z => [X(z[0]), Y(z[1]), int(z[2], 10, 26)], mill: z => [X(z[0]), Y(z[1]), int(z[2], 40, 90), dec(z[3], .5, 2)], block: z => [X(z[0]), Y(z[1]), int(z[2], 30, 120), int(z[3], 10, 30), int(z[4], -200, 200), int(z[5], -200, 200), dec(z[6], 1, 5)] };
+  let count = 0;
+  for (const k in kinds) { if (h[k] === undefined) continue; if (!Array.isArray(h[k])) return null; const list = [];
+    for (const z of h[k]) { if (!Array.isArray(z)) return null; const piece = kinds[k](z); if (!ok(piece)) return null; list.push(piece); if (++count > GOLF.pieces) return null }
+    if (list.length) out[k] = list }
+  return out;
+}
+const holeOut = r => ({ ...JSON.parse(r.data), name: [r.name, r.name], par: r.par, by: r.nickname, id: r.id });
 const PARENT = { passwordMin: 8, tries: 8, lockSeconds: 900 };   // 8 wrong parent passwords locks the parents' page for 15 minutes
 const RUDE = ['fuck', 'shit', 'bitch', 'cunt', 'dick', 'cock', 'pussy', 'nigg', 'fag', 'whore', 'slut', 'bastard', 'wank', 'penis', 'vagin', 'sex', 'porn', 'nazi', 'hitler', 'rape', 'kill',
   'merde', 'putain', 'pute', 'salope', 'salaud', 'connard', 'connasse', 'encul', 'nique', 'couille', 'batard', 'bordel', 'zizi', 'viol', 'tuer'];
 const PUSH = { perPlayer: 6, ttl: 86400, contact: 'https://leonsworld.app',   // notifications when the site is closed. A player can switch them on for up to 6 devices
   hosts: /^(fcm\.googleapis\.com|android\.googleapis\.com|[a-z0-9.-]+\.push\.services\.mozilla\.com|[a-z0-9.-]+\.notify\.windows\.com|[a-z0-9.-]+\.push\.apple\.com)$/,   // the only places the server will ever send one to
-  arcade: ['pool', 'darts'],
-  games: { en: { chess: 'Chess', four: 'Four in a Row', draughts: 'Draughts', times: 'Times-Table Four', target: 'Number Target', sudoku: 'Sudoku', cards: 'Yeti Cards', ships: 'Battleships', pool: 'Pool', darts: 'Darts' },
-    fr: { chess: 'Échecs', four: 'Puissance Quatre', draughts: 'Dames', times: 'Puissance Tables', target: 'Le Compte est Bon', sudoku: 'Sudoku', cards: 'Cartes Yéti', ships: 'Bataille Navale', pool: 'Billard', darts: 'Fléchettes' } },
+  arcade: ['pool', 'darts', 'golf'],
+  games: { en: { chess: 'Chess', four: 'Four in a Row', draughts: 'Draughts', times: 'Times-Table Four', target: 'Number Target', sudoku: 'Sudoku', cards: 'Yeti Cards', ships: 'Battleships', pool: 'Pool', darts: 'Darts', golf: 'Mini Golf' },
+    fr: { chess: 'Échecs', four: 'Puissance Quatre', draughts: 'Dames', times: 'Puissance Tables', target: 'Le Compte est Bon', sudoku: 'Sudoku', cards: 'Cartes Yéti', ships: 'Bataille Navale', pool: 'Billard', darts: 'Fléchettes', golf: 'Mini-golf' } },
   says: { en: { invite: (n, g) => n + ' invites you to play ' + g + '!', yes: (n, g) => n + ' said yes! Time to play ' + g + '.', turn: (n, g) => 'Your turn! ' + n + ' has played in ' + g + '.', done: (n, g) => 'Your game of ' + g + ' with ' + n + ' is finished. Come and see!', test: () => 'It works! This is how you will hear that a classmate wants to play.' },
     fr: { invite: (n, g) => n + ' t\'invite à jouer : ' + g + ' !', yes: (n, g) => n + ' a dit oui ! C\'est parti : ' + g + '.', turn: (n, g) => 'À toi de jouer ! ' + n + ' a joué (' + g + ').', done: (n, g) => 'Ta partie avec ' + n + ' est finie (' + g + '). Viens voir !', test: () => 'Ça marche ! C\'est comme ça que tu sauras qu\'un camarade veut jouer.' } } };
 const KEY_WORDS = ['yeti', 'cookie', 'croco', 'marmotte', 'flocon', 'luge', 'igloo', 'pingouin', 'turbo', 'banane', 'pizza', 'robot', 'fusee', 'dragon', 'tigre', 'panda',
@@ -184,7 +203,8 @@ async function parentApi(db, path, body) {
     const challenges = ch.results.map(c => ({ id: c.id, title: { en: c.title_en, fr: c.title_fr }, open: c.status === 'open', entries: en.results.filter(e => e.challenge_id === c.id).map(e => ({ id: e.id, title: e.title, clip: e.media_id, nickname: e.nickname, waiting: e.status !== 'ok', stars: e.stars })) }));
     const lt = await db.prepare('SELECT l.id, l.kind, l.body, l.status, l.opened, l.reply, l.created_at AS at, p.nickname FROM letters l JOIN players p ON p.id = l.player_id WHERE l.class_id = ? ORDER BY l.id DESC').bind(cls.id).all();
     const own = await db.prepare('SELECT owner_player_id AS id FROM classes WHERE id = ?').bind(cls.id).first();
-    return json({ classCode: cls.code, challenges, ownerId: own.id || 0, letters: lt.results.map(l => ({ id: l.id, kind: l.kind, body: l.body, nickname: l.nickname, passed: l.status === 'passed', opened: !!l.opened, reply: l.reply, at: l.at })), waiting: stories.results.filter(s => s.status !== 'ok').map(tidy), shelf: stories.results.filter(s => s.status === 'ok').map(tidy),
+    const hl = await db.prepare('SELECT h.id, h.name, h.par, h.data, h.status, p.nickname FROM holes h JOIN players p ON p.id = h.player_id WHERE h.class_id = ? ORDER BY h.id DESC').bind(cls.id).all();
+    return json({ classCode: cls.code, challenges, holes: hl.results.map(r => ({ ...holeOut(r), waiting: r.status !== 'ok' })), ownerId: own.id || 0, letters: lt.results.map(l => ({ id: l.id, kind: l.kind, body: l.body, nickname: l.nickname, passed: l.status === 'passed', opened: !!l.opened, reply: l.reply, at: l.at })), waiting: stories.results.filter(s => s.status !== 'ok').map(tidy), shelf: stories.results.filter(s => s.status === 'ok').map(tidy),
       players: players.results.map(p => ({ id: p.id, nickname: p.nickname, scores: p.scores, locked: p.key_fails >= MAX_KEY_FAILS, at: p.at })) });
   }
   if (path === '/api/parent/media') {   // the parent looks at a picture or listens to a recording before approving
@@ -194,6 +214,12 @@ async function parentApi(db, path, body) {
   if (path === '/api/parent/story') {
     if (body.action === 'approve') await db.prepare("UPDATE stories SET status = 'ok' WHERE id = ? AND class_id = ?").bind(id, cls.id).run();
     else if (body.action === 'delete') await db.batch([db.prepare('DELETE FROM media WHERE story_id = ? AND class_id = ?').bind(id, cls.id), db.prepare('DELETE FROM stories WHERE id = ? AND class_id = ?').bind(id, cls.id)]);
+    else return fail('bad-action');
+    return json({ ok: true });
+  }
+  if (path === '/api/parent/hole') {   // a mini golf hole a child built: let the class play it, or delete it
+    if (body.action === 'approve') await db.prepare("UPDATE holes SET status = 'ok' WHERE id = ? AND class_id = ?").bind(id, cls.id).run();
+    else if (body.action === 'delete') await db.prepare('DELETE FROM holes WHERE id = ? AND class_id = ?').bind(id, cls.id).run();
     else return fail('bad-action');
     return json({ ok: true });
   }
@@ -235,7 +261,7 @@ async function parentApi(db, path, body) {
     if (body.action === 'unlock') await db.prepare('UPDATE players SET key_fails = 0 WHERE id = ?').bind(id).run();
     else if (body.action === 'owner') await db.prepare('UPDATE classes SET owner_player_id = ? WHERE id = ?').bind(id, cls.id).run();   // this player's mailbox gets the letters
     else if (body.action === 'remove') await db.batch([db.prepare('DELETE FROM entry_stars WHERE player_id = ? OR entry_id IN (SELECT id FROM entries WHERE player_id = ?)').bind(id, id)]
-      .concat([db.prepare('UPDATE classes SET owner_player_id = NULL WHERE owner_player_id = ?').bind(id)], [db.prepare('DELETE FROM matches WHERE a_id = ? OR b_id = ?').bind(id, id)], ['scores', 'devices', 'media', 'stories', 'entries', 'letters', 'ghosts', 'push_subs'].map(t => db.prepare(`DELETE FROM ${t} WHERE player_id = ?`).bind(id)), db.prepare('DELETE FROM players WHERE id = ?').bind(id)));
+      .concat([db.prepare('UPDATE classes SET owner_player_id = NULL WHERE owner_player_id = ?').bind(id)], [db.prepare('DELETE FROM matches WHERE a_id = ? OR b_id = ?').bind(id, id)], ['scores', 'devices', 'media', 'stories', 'entries', 'letters', 'ghosts', 'push_subs', 'holes'].map(t => db.prepare(`DELETE FROM ${t} WHERE player_id = ?`).bind(id)), db.prepare('DELETE FROM players WHERE id = ?').bind(id)));
     else return fail('bad-action');
     return json({ ok: true });
   }
@@ -307,6 +333,22 @@ async function api(request, env, path, ctx) {
   const me = await whoIs(request, db);
   if (!me) return fail('who-are-you', 401);
 
+  if (path === '/api/holes' && method === 'GET') {   // the class's approved mini golf holes, plus my own that are still waiting
+    const rows = await db.prepare("SELECT h.id, h.name, h.par, h.data, h.status, h.player_id, p.nickname FROM holes h JOIN players p ON p.id = h.player_id WHERE h.class_id = ? AND (h.status = 'ok' OR h.player_id = ?) ORDER BY h.id").bind(me.class_id, me.id).all();
+    return json({ holes: rows.results.map(r => ({ ...holeOut(r), mine: r.player_id === me.id, waiting: r.status !== 'ok' })) });
+  }
+  if (path === '/api/holes' && method === 'POST') {   // a new hole always starts as waiting
+    const name = tidyLine(body.name), flat = plain(name).replace(/[^a-z0-9]/g, ''), hole = tidyHole(body.hole), par = Math.round(Number(body.par));
+    if (name.length < 2 || name.length > GOLF.nameMax || RUDE.some(w => flat.includes(w))) return fail('hole-name');
+    if (!hole || !(par >= 1 && par <= 8)) return fail('hole-bad');
+    const n = await db.prepare("SELECT (SELECT count(*) FROM holes WHERE player_id = ? AND status != 'ok') AS mine, (SELECT count(*) FROM holes WHERE class_id = ?) AS everyone").bind(me.id, me.class_id).first();
+    if (n.mine >= GOLF.waitingEach) return fail('hole-wait', 429);
+    if (n.everyone >= GOLF.perClass) return fail('hole-full', 429);
+    await db.prepare('INSERT INTO holes (class_id, player_id, name, par, data) VALUES (?, ?, ?, ?, ?)').bind(me.class_id, me.id, name, Math.max(2, Math.min(6, par)), JSON.stringify(hole)).run();
+    return json({ ok: true });
+  }
+  if (path === '/api/holes/delete' && method === 'POST') { await db.prepare('DELETE FROM holes WHERE id = ? AND player_id = ?').bind(Number(body.id) || 0, me.id).run(); return json({ ok: true }) }
+
   if (path === '/api/push/key') return json({ key: (await vapid(db)).pub });
   if (path === '/api/push/on' && method === 'POST') {   // this device wants notifications. The browser gives us an address to send them to
     let where; try { where = new URL(String(body.endpoint || '')) } catch { return fail('bad-push') }
@@ -368,6 +410,7 @@ async function api(request, env, path, ctx) {
     return { id: m.id, game: m.game, me: mine, opponent: mine ? m.a_name : m.b_name, status: m.status, result: m.result, count: moves.length, myTurn: m.status === 'playing' && moves.length % 2 === mine,
       ...(full ? { moves, sticker: mine ? m.sticker_a : m.sticker_b, stickerN: mine ? m.sticker_a_n : m.sticker_b_n } : {}),
       ...(full && m.game === 'cards' ? (v => ({ cards: { start: v.start, mine: v.mine, theirs: v.theirs, left: v.left } }))(cardsView(m, moves, mine)) : {}),
+      ...(full ? { next: m.next_id || 0 } : {}), ...(full && m.game === 'golf' ? { setup: (() => { try { return JSON.parse(m.setup) } catch { return 'easy' } })() } : {}),
       ...(full && m.game === 'ships' ? { ready: [!!m.secret_a, !!m.secret_b], secret: mine ? m.secret_b : m.secret_a, theirSecret: m.status === 'done' ? (mine ? m.secret_a : m.secret_b) : '' } : {}) } };
   const MATCH_ROW = 'SELECT m.*, pa.nickname AS a_name, pb.nickname AS b_name FROM matches m JOIN players pa ON pa.id = m.a_id JOIN players pb ON pb.id = m.b_id';
   if (path === '/api/matches' && method === 'GET') {
@@ -388,7 +431,14 @@ async function api(request, env, path, ctx) {
       const n = await db.prepare("SELECT (SELECT count(*) FROM matches WHERE (a_id = ?1 OR b_id = ?1) AND status IN ('invited', 'playing')) AS open, (SELECT count(*) FROM matches WHERE game = ?3 AND status IN ('invited', 'playing') AND ((a_id = ?1 AND b_id = ?2) OR (a_id = ?2 AND b_id = ?1))) AS same").bind(me.id, other.id, body.game).first();
       if (n.same) return fail('match-same', 409);
       if (n.open >= MATCH.openEach) return fail('match-many', 429);
-      const made = await db.prepare('INSERT INTO matches (class_id, game, a_id, b_id, seed) VALUES (?, ?, ?, ?, ?)').bind(me.class_id, body.game, me.id, other.id, 1 + pick(2147483000)).run();
+      let setup = '';
+      if (body.game === 'golf') {   // the course both players share: the easy nine, the hard nine, or up to nine of the class's own holes, copied so that the game still works if a hole is deleted later
+        const ids = Array.isArray(body.setup) ? [...new Set(body.setup.map(Number).filter(Number.isInteger))].slice(0, GOLF.courseMax) : null;
+        if (!ids) setup = JSON.stringify(body.setup === 'hard' ? 'hard' : 'easy');
+        else { const rows = ids.length ? await db.prepare(`SELECT h.id, h.name, h.par, h.data, p.nickname FROM holes h JOIN players p ON p.id = h.player_id WHERE h.class_id = ? AND h.status = 'ok' AND h.id IN (${ids.map(() => '?').join(',')})`).bind(me.class_id, ...ids).all() : { results: [] };
+          const holes = ids.map(i => rows.results.find(r => r.id === i)).filter(Boolean).map(holeOut); if (!holes.length) return fail('hole-bad'); setup = JSON.stringify(holes) }
+      }
+      const made = await db.prepare('INSERT INTO matches (class_id, game, a_id, b_id, seed, setup) VALUES (?, ?, ?, ?, ?, ?)').bind(me.class_id, body.game, me.id, other.id, 1 + pick(2147483000), setup).run();
       later(tell(db, other.id, 'invite', me.nickname, body.game, made.meta.last_row_id));
       return json({ id: made.meta.last_row_id });
     }
@@ -401,6 +451,18 @@ async function api(request, env, path, ctx) {
     const m = await db.prepare('SELECT * FROM matches WHERE id = ? AND (a_id = ? OR b_id = ?)').bind(Number(body.id) || 0, me.id, me.id).first();
     if (!m) return fail('no-match', 404);
     const mine = m.a_id === me.id ? 0 : 1, moves = JSON.parse(m.moves), touch = "updated_at = datetime('now')";
+    if (path === '/api/match/rematch') {   // one player asked "Play again?" and the other said yes: the next game starts at once, and the other player goes first this time
+      if (m.status !== 'done' || (m.sticker_a !== 5 && m.sticker_b !== 5)) return fail('bad-action');
+      if (m.next_id) return json({ id: m.next_id });
+      const other = mine ? m.a_id : m.b_id, n = await db.prepare("SELECT (SELECT count(*) FROM matches WHERE (a_id = ?1 OR b_id = ?1) AND status IN ('invited', 'playing')) AS open, (SELECT id FROM matches WHERE game = ?3 AND status IN ('invited', 'playing') AND ((a_id = ?1 AND b_id = ?2) OR (a_id = ?2 AND b_id = ?1)) LIMIT 1) AS same").bind(me.id, other, m.game).first();
+      if (n.same) return json({ id: n.same });
+      if (n.open >= MATCH.openEach) return fail('match-many', 429);
+      const made = await db.prepare("INSERT INTO matches (class_id, game, a_id, b_id, seed, setup, status) VALUES (?, ?, ?, ?, ?, ?, 'playing')").bind(m.class_id, m.game, m.b_id, m.a_id, 1 + pick(2147483000), m.setup).run(), next = made.meta.last_row_id;
+      const kept = await db.prepare('UPDATE matches SET next_id = ? WHERE id = ? AND next_id = 0').bind(next, m.id).run();
+      if (!kept.meta.changes) { await db.prepare('DELETE FROM matches WHERE id = ?').bind(next).run(); return json({ id: (await db.prepare('SELECT next_id FROM matches WHERE id = ?').bind(m.id).first()).next_id }) }
+      later(tell(db, other, 'yes', me.nickname, m.game, next));
+      return json({ id: next });
+    }
     if (path === '/api/match/answer') {   // the invited player says yes or no
       if (mine !== 1 || m.status !== 'invited') return fail('bad-action');
       await db.prepare(`UPDATE matches SET status = ?, ${touch} WHERE id = ?`).bind(body.yes ? 'playing' : 'declined', m.id).run();

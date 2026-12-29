@@ -34,6 +34,25 @@ button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
 #card div{background:#fff;border-radius:8px;padding:3px 0;font-weight:900;color:var(--ink);line-height:1.2}
 #card div small{display:block;font-size:11px;color:#5b78c7}
 #card .under{background:#9be04a}#card .over{background:#ffd9b8}
+#who{font:inherit;font-weight:900;min-height:46px;border-radius:14px;border:0;padding:6px 12px;background:#fff;color:var(--ink);width:100%}
+#cList{display:grid;gap:6px;text-align:left;max-height:42vh;overflow-y:auto;touch-action:pan-y}
+.hrow{display:flex;gap:6px}.hrow button{touch-action:pan-y}.hrow .pick{flex:1;text-align:left;background:#fff;border-radius:12px;min-height:46px;padding:6px 12px;color:var(--ink);font-weight:900}
+.hrow .pick small{display:block;font-weight:700;font-size:13px;color:#5b78c7}.hrow .pick.on{background:#9be04a}.hrow .pick:disabled{opacity:.6}.hrow .x{background:#c2182b;color:#fff;border-radius:12px;min-width:46px;font-weight:900}
+#sName{font:inherit;font-weight:900;min-height:52px;border-radius:14px;border:3px solid var(--ink);padding:6px 12px;text-align:center;width:100%;color:var(--ink);user-select:text;-webkit-user-select:text}
+#mkTop{position:fixed;inset:12px 14px auto;display:flex;gap:8px;align-items:center;pointer-events:none}
+#mkTop button{pointer-events:auto;background:#fff;border-radius:14px;height:48px;padding:0 14px;box-shadow:0 3px 0 #0003;white-space:nowrap;font-weight:900}
+#mkSay{background:var(--ink);color:#fff;border-radius:14px;padding:8px 12px;font-size:14px;line-height:1.25}
+#mkSay:empty{display:none}
+#mkDock{position:fixed;left:0;right:0;bottom:0;background:#12275af2;padding:8px 8px max(8px,env(safe-area-inset-bottom));display:grid;gap:6px}
+#mkKit,.mkrow{display:flex;gap:6px;justify-content:center}
+#mkKit{justify-content:flex-start;overflow-x:auto;touch-action:pan-x;scrollbar-width:none}
+#mkDock button{background:#fff;color:var(--ink);border-radius:12px;min-height:44px;padding:4px 12px;font-weight:900;font-size:15px;white-space:nowrap;flex:0 0 auto}
+#mkKit button{touch-action:pan-x}
+#mkDock button:disabled{opacity:.4}
+#mkDock .big2{flex:1 1 0;background:var(--sun);font:400 20px "Lilita One",Impact,sans-serif}
+#mkDock #mkSend{background:#9be04a}#mkDock #mkDel{background:#ffd9d9}
+body.vs #vsBar{position:fixed;left:0;right:0;bottom:8px;z-index:5;width:auto}
+body.vs #vsTray{position:fixed;left:8px;right:8px;bottom:62px;z-index:6;width:auto;margin:0;background:#12275af2}
 </style>
 </head><body>
 <canvas id="c"></canvas>
@@ -47,8 +66,12 @@ button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
   <p id="mText"></p>
   <p class="small" id="mHow"></p>
   <p class="pill small" id="mBest"></p>
+  <select id="who" hidden></select>
   <button class="go" id="start"></button>
   <button class="go" id="startHard"></button>
+  <button class="go" id="startClass"></button>
+  <p class="small" id="mErr" aria-live="polite"></p>
+  <button class="alt" id="make"></button>
   <button class="alt" id="home"></button>
 </div></div>
 <div class="panel" id="end" hidden><div class="card">
@@ -59,7 +82,35 @@ button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
   <button class="go" id="again"></button>
   <button class="alt" id="toMenu"></button>
 </div></div>
+<div class="panel" id="classP" hidden><div class="card">
+  <h1 id="cTitle"></h1>
+  <p id="cText"></p>
+  <div id="cList"></div>
+  <p class="small" id="cErr" aria-live="polite"></p>
+  <button class="go" id="cPlay"></button>
+  <button class="go" id="cRandom"></button>
+  <button class="alt" id="cMake"></button>
+  <button class="alt" id="cBack"></button>
+</div></div>
+<div class="panel" id="sendP" hidden><div class="card">
+  <h1 id="sTitle"></h1>
+  <p id="sText"></p>
+  <input id="sName" type="text" maxlength="24" autocomplete="off" spellcheck="false">
+  <p class="small" id="sErr" aria-live="polite"></p>
+  <button class="go" id="sGo"></button>
+  <button class="alt" id="sBack"></button>
+</div></div>
+<div id="mk" hidden>
+  <div id="mkTop"><button id="mkBack"></button><span id="mkSay" aria-live="polite"></span></div>
+  <div id="mkDock">
+    <div id="mkKit"></div>
+    <div class="mkrow"><button id="mkTurn"></button><button id="mkSize"></button><button id="mkDel"></button><button id="mkClear"></button></div>
+    <div class="mkrow"><button id="mkTry" class="big2"></button><button id="mkSend" class="big2"></button></div>
+  </div>
+</div>
 
+<div id="bar" hidden></div>
+<script src="versus.js"></script>
 <script>
 {
 /* ===== LÉON'S MINI GOLF RULES: change these to change the game ===== */
@@ -104,18 +155,32 @@ const HARD = [
 /* ==================================================================== */
 
 const WORDS = {
-  en: { title: 'Mini Golf', text: 'Two courses on the mountain: nine easy holes, and nine hard ones with ice, twin windmills and Léon\'s Monster. Fewest shots wins!',
+  en: { title: 'Mini Golf', text: 'Nine easy holes, nine hard ones, and the Class course: holes built by you and your classmates. Fewest shots wins!',
     how: 'Put your finger (or the mouse) anywhere, pull BACK like a catapult, and let go. Pull further for a harder shot.', start: 'Easy nine', startHard: 'Hard nine', home: 'Summer Resort', sound: 'Sound', muted: 'Muted', quit: 'Stop',
-    best: n => 'Your best: ' + n + ' shots', none: 'No round yet.', easyBest: 'Easy', hardBest: 'Hard', slide: 'Ice! It slides!', robot: n => 'Robo-Golfer: ' + n + ' shots. Can you beat it?', beat: 'You beat Robo-Golfer!', hole: (n, par) => 'Hole ' + n + ' of 9 · Par ' + par, shots: n => 'Shots: ' + n,
+    best: n => 'Your best: ' + n + ' shots', none: 'No round yet.', easyBest: 'Easy', hardBest: 'Hard', slide: 'Ice! It slides!', robot: n => 'Robo-Golfer: ' + n + ' shots. Can you beat it?', beat: 'You beat Robo-Golfer!', hole: (n, of, par) => 'Hole ' + n + ' of ' + of + ' · Par ' + par, shots: n => 'Shots: ' + n,
     names: { ace: 'HOLE IN ONE!', '-2': 'EAGLE!', '-1': 'Birdie!', 0: 'Par. Nice!', 1: 'Bogey. So close!' }, over: n => n + ' over par', splash: 'SPLASH! +1 shot', sandy: 'In the sand!', lip: 'Too fast! It skipped over the hole.',
     pick: 'Eight shots. Pick it up and try the next one!', tunnel: 'Whoosh! Through the tunnel!', bump: 'Boing!', pull: 'Pull back and let go', endT: 'Round finished!', shotsWord: 'shots', vs: (par, d) => 'Par is ' + par + '. ' + (d < 0 ? Math.abs(d) + ' under par!' : d > 0 ? d + ' over par.' : 'Level par!'),
-    record: 'New record!', again: 'Play again', menu: 'Back' },
-  fr: { title: 'Mini-golf', text: 'Deux parcours sur la montagne : neuf trous faciles, et neuf difficiles avec de la glace, deux moulins et le Monstre de Léon. Le moins de coups gagne !',
+    record: 'New record!', again: 'Play again', menu: 'Back',
+    alone: 'Play alone', against: n => 'Play against ' + n, classBtn: n => 'Class course (' + n + ')', make: 'Make a hole', classT: 'Class course', classSay: 'Tick up to nine holes, or let the game choose.', classNone: 'No holes yet. Be the first to make one!',
+    needJoin: 'Join your class first: go back to the globe and tap the yellow button.', waiting: 'Waiting for a grown-up to look at it', byPar: (n, par) => 'by ' + n + ' · par ' + par, playPicked: n => n ? 'Play these ' + n : 'Tick some holes', random: 'Surprise me!', del: 'Delete', sure: 'Sure? Tap again',
+    errs: { 'match-same': 'You already have a game of mini golf with them.', 'match-many': 'You have too many games going. Finish one first.', 'hole-name': 'Give it a name of 2 to 24 letters (nothing rude).', 'hole-wait': 'You already have three holes waiting for a grown-up.', 'hole-full': 'The class has lots of holes already. Ask a grown-up to make room.', 'hole-bad': 'Something is wrong with this hole. Change it a little and try again.', server: 'That did not work. Try again.' },
+    watch: n => n + ' is playing...', took: (n, k) => n + ': ' + k + (k === 1 ? ' shot' : ' shots'), vsLine: (a, n, b) => 'You ' + a + ' · ' + n + ' ' + b, vsTotals: (a, n, b) => 'You: ' + a + (a === 1 ? ' shot. ' : ' shots. ') + n + ': ' + b + (b === 1 ? ' shot.' : ' shots.'),
+    kit: { wall: 'Wall', sand: 'Sand', water: 'Water', ice: 'Ice', slope: 'Slope', bump: 'Bumper', mill: 'Windmill', block: 'Slider' }, myHole: 'My hole', startWord: 'START',
+    mkHint: 'Drag the start and the flag. Add pieces, then drag them.', mkTurn: 'Turn', mkSize: 'Size', mkDel: 'Remove', mkClear: 'Start again', mkTry: 'Try it', mkSend: 'Send it', mkFull: 'That is a lot of pieces! Remove one first.', mkClose: 'Move the flag further from the start.',
+    mkFail: 'Not finished in eight shots. Make it a bit easier, or try again.', mkProven: n => 'You did it in ' + n + '! Now you can send it.', sendT: 'Send your hole', sendSay: n => 'You finished it in ' + n + ', so that is its par. A grown-up will look at it before the class can play it.', sendName: 'Name of your hole', sentNote: 'Sent! It is waiting for a grown-up.' },
+  fr: { title: 'Mini-golf', text: 'Neuf trous faciles, neuf difficiles, et le Parcours de la classe : des trous construits par toi et tes camarades. Le moins de coups gagne !',
     how: 'Pose ton doigt (ou la souris) n\'importe où, tire EN ARRIÈRE comme une catapulte, puis lâche. Tire plus loin pour taper plus fort.', start: 'Les neuf faciles', startHard: 'Les neuf difficiles', home: 'Station d\'Été', sound: 'Son', muted: 'Son coupé', quit: 'Arrêter',
-    best: n => 'Ton record : ' + n + ' coups', none: 'Pas encore de partie.', easyBest: 'Faciles', hardBest: 'Difficiles', slide: 'De la glace ! Ça glisse !', robot: n => 'Robo-Golfeur : ' + n + ' coups. Peux-tu le battre ?', beat: 'Tu as battu Robo-Golfeur !', hole: (n, par) => 'Trou ' + n + ' sur 9 · Par ' + par, shots: n => 'Coups : ' + n,
+    best: n => 'Ton record : ' + n + ' coups', none: 'Pas encore de partie.', easyBest: 'Faciles', hardBest: 'Difficiles', slide: 'De la glace ! Ça glisse !', robot: n => 'Robo-Golfeur : ' + n + ' coups. Peux-tu le battre ?', beat: 'Tu as battu Robo-Golfeur !', hole: (n, of, par) => 'Trou ' + n + ' sur ' + of + ' · Par ' + par, shots: n => 'Coups : ' + n,
     names: { ace: 'TROU EN UN !', '-2': 'EAGLE !', '-1': 'Birdie !', 0: 'Par. Bien joué !', 1: 'Bogey. Presque !' }, over: n => n + ' au-dessus du par', splash: 'PLOUF ! +1 coup', sandy: 'Dans le sable !', lip: 'Trop fort ! Elle a sauté le trou.',
     pick: 'Huit coups. Ramasse la balle et essaie le suivant !', tunnel: 'Wouch ! Par le tunnel !', bump: 'Boing !', pull: 'Tire en arrière et lâche', endT: 'Partie terminée !', shotsWord: 'coups', vs: (par, d) => 'Le par est de ' + par + '. ' + (d < 0 ? Math.abs(d) + ' sous le par !' : d > 0 ? d + ' au-dessus du par.' : 'Pile dans le par !'),
-    record: 'Nouveau record !', again: 'Rejouer', menu: 'Retour' }
+    record: 'Nouveau record !', again: 'Rejouer', menu: 'Retour',
+    alone: 'Jouer seul', against: n => 'Jouer contre ' + n, classBtn: n => 'Parcours de la classe (' + n + ')', make: 'Créer un trou', classT: 'Parcours de la classe', classSay: 'Coche jusqu\'à neuf trous, ou laisse le jeu choisir.', classNone: 'Pas encore de trou. Sois le premier à en créer un !',
+    needJoin: 'Rejoins d\'abord ta classe : retourne au globe et touche le bouton jaune.', waiting: 'En attente : un adulte doit le regarder', byPar: (n, par) => 'par ' + n + ' · par ' + par, playPicked: n => n ? 'Jouer ces ' + n + ' trous' : 'Coche des trous', random: 'Surprends-moi !', del: 'Supprimer', sure: 'Sûr ? Touche encore',
+    errs: { 'match-same': 'Tu as déjà une partie de mini-golf avec ce camarade.', 'match-many': 'Tu as trop de parties en cours. Finis-en une d\'abord.', 'hole-name': 'Donne-lui un nom de 2 à 24 lettres (rien de grossier).', 'hole-wait': 'Tu as déjà trois trous qui attendent un adulte.', 'hole-full': 'La classe a déjà beaucoup de trous. Demande à un adulte de faire de la place.', 'hole-bad': 'Quelque chose ne va pas avec ce trou. Change-le un peu et réessaie.', server: 'Ça n\'a pas marché. Réessaie.' },
+    watch: n => n + ' joue...', took: (n, k) => n + ' : ' + k + (k === 1 ? ' coup' : ' coups'), vsLine: (a, n, b) => 'Toi ' + a + ' · ' + n + ' ' + b, vsTotals: (a, n, b) => 'Toi : ' + a + (a === 1 ? ' coup. ' : ' coups. ') + n + ' : ' + b + (b === 1 ? ' coup.' : ' coups.'),
+    kit: { wall: 'Mur', sand: 'Sable', water: 'Eau', ice: 'Glace', slope: 'Pente', bump: 'Bumper', mill: 'Moulin', block: 'Barrière' }, myHole: 'Mon trou', startWord: 'DÉPART',
+    mkHint: 'Déplace le départ et le drapeau. Ajoute des pièces, puis déplace-les.', mkTurn: 'Tourner', mkSize: 'Taille', mkDel: 'Enlever', mkClear: 'Recommencer', mkTry: 'Essayer', mkSend: 'Envoyer', mkFull: 'Ça fait beaucoup de pièces ! Enlèves-en une d\'abord.', mkClose: 'Éloigne le drapeau du départ.',
+    mkFail: 'Pas fini en huit coups. Rends-le un peu plus facile, ou réessaie.', mkProven: n => 'Tu l\'as fait en ' + n + ' ! Tu peux l\'envoyer.', sendT: 'Envoie ton trou', sendSay: n => 'Tu l\'as fini en ' + n + ' : ce sera son par. Un adulte le regardera avant que la classe puisse y jouer.', sendName: 'Nom de ton trou', sentNote: 'Envoyé ! Il attend qu\'un adulte le regarde.' }
 };
 
 const $ = i => document.getElementById(i), cv = $('c'), g = cv.getContext('2d'), TAU = Math.PI * 2;
@@ -127,9 +192,10 @@ let which = 'easy', course = HOLES;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a), R = 9, CUP = 13;
 const inBox = (b, x, y) => x > b[0] && x < b[0] + b[2] && y > b[1] && y < b[1] + b[3];
 
-let W = 400, H = 760, S = 1, K = 1, OX = 0, OY = 0;
-function size() { const d = Math.min(devicePixelRatio || 1, 2); cv.width = innerWidth * d; cv.height = innerHeight * d; S = innerHeight / 760; W = innerWidth / S; if (W < 340) { S = innerWidth / 340; W = 340 } H = innerHeight / S; S *= d;
-  K = Math.min(W / 372, (H - 84) / 612); OX = (W - 360 * K) / 2; OY = 78 + (H - 84 - 600 * K) / 2 }
+let W = 400, H = 760, S = 1, K = 1, OX = 0, OY = 0, U = 1, padBottom = 0;   // padBottom: room kept free under the course for buttons
+function size() { const d = Math.min(devicePixelRatio || 1, 2); cv.width = innerWidth * d; cv.height = innerHeight * d; S = innerHeight / 760; W = innerWidth / S; if (W < 340) { S = innerWidth / 340; W = 340 } H = innerHeight / S; U = S; S *= d;
+  K = Math.min(W / 372, (H - 84 - padBottom) / 612); OX = (W - 360 * K) / 2; OY = 78 + (H - 84 - padBottom - 600 * K) / 2 }
+const toCourse = e => [(e.clientX / U - OX) / K, (e.clientY / U - OY) / K];
 addEventListener('resize', size); size();
 
 let ac, mute = false;
@@ -137,6 +203,8 @@ function wake() { try { ac = ac || new (window.AudioContext || window.webkitAudi
 function tone(type, f1, f2, d, vol = .2, wait = 0) { if (!ac || mute) return; try { const t = ac.currentTime + wait, o = ac.createOscillator(), a = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(f2, t + d); a.gain.setValueAtTime(vol, t); a.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(a).connect(ac.destination); o.start(t); o.stop(t + d) } catch {} }
 const sfx = { hit: p => tone('triangle', 500 + p * 300, 200, .08, .25), wall: () => tone('square', 260, 180, .04, .1), cup: () => { tone('triangle', 300, 200, .1, .2); [660, 880, 1100, 1320].forEach((f, i) => tone('triangle', f, f * 1.02, .2, .16, .12 + i * .08)) }, splash: () => tone('triangle', 900, 180, .4, .2), boing: () => tone('square', 300, 620, .1, .16), pipe: () => tone('triangle', 240, 900, .35, .16), sad: () => tone('triangle', 300, 150, .4, .15) };
 
+const HSTEP = 1 / 300;   // the ball always moves in steps this long, so a shot plays the same on every tablet
+let ticks = 0, acc = 0, rec = [], open = null, lastPicked = false;
 let mode = 'menu', n = 0, hole = null, ball = null, card = [], shots = 0, t = 0, last = 0, words = [], aim = null, wait = 0, keyAim = { a: -Math.PI / 2, p: .5, on: false }, flash = [];
 const say = (text, c = '#12275a', big = 0) => { words.push({ t: text, c, big, age: 0 }); if (words.length > 2) words.shift() };
 
@@ -150,24 +218,26 @@ function segs() {   // every wall of this hole, right now (windmills and blocks 
   return out;
 }
 function tee() {
-  hole = course[n]; shots = 0; ball = { x: hole.tee[0], y: hole.tee[1], vx: 0, vy: 0, lx: hole.tee[0], ly: hole.tee[1], in: 0, hide: 0, sand: 0, ice: 0 }; aim = null; wait = 0; words = []; keyAim.on = false;
-  keyAim.a = Math.atan2(hole.cup[1] - hole.tee[1], hole.cup[0] - hole.tee[0]); hud(); say(hole.name[LN], '#fff', 1);
+  hole = course[n]; shots = 0; ticks = 0; t = 0; acc = 0; rec = []; open = null; ball = { x: hole.tee[0], y: hole.tee[1], vx: 0, vy: 0, lx: hole.tee[0], ly: hole.tee[1], in: 0, hide: 0, sand: 0, ice: 0 }; aim = null; wait = 0; words = []; keyAim.on = false;
+  keyAim.a = Math.atan2(hole.cup[1] - hole.tee[1], hole.cup[0] - hole.tee[0]); hud(); say(hole.name[LN] + (hole.by ? ' · ' + hole.by : ''), '#fff', 1);
 }
-function begin(w) { if (w) { which = w; course = w === 'hard' ? HARD : HOLES } mode = 'play'; n = 0; card = []; $('menu').hidden = $('end').hidden = true; $('hud').hidden = false; tee() }
-function hud() { $('hole').textContent = T.hole(n + 1, hole.par); $('strokes').textContent = T.shots(shots) }
+function begin(w, list) { if (w) { which = w; course = w === 'hard' ? HARD : list || HOLES } mode = 'play'; n = 0; card = []; $('menu').hidden = $('end').hidden = true; $('hud').hidden = false; tee() }
+function hud() { if (!hole) return; $('hole').textContent = T.hole(n + 1, course.length, hole.par); $('strokes').textContent = V.on && V.match ? T.vsLine(sum(vs.scores[V.me]) + (mode === 'play' ? shots : 0), V.opponent, sum(vs.scores[1 - V.me]) + (mode === 'replay' ? shots : 0)) : T.shots(shots) }
 const still = () => ball && !ball.in && !ball.hide && Math.hypot(ball.vx, ball.vy) < 1;
-function shoot(a, p) { if (!still() || wait > 0 || p < .06) return; ball.lx = ball.x; ball.ly = ball.y; ball.vx = Math.cos(a) * p * RULES.power; ball.vy = Math.sin(a) * p * RULES.power; shots++; sfx.hit(p); hud() }
+function closeShot(f) { if (!open) return; if (!f) { ball.x = Math.round(ball.x * 100) / 100; ball.y = Math.round(ball.y * 100) / 100 }   // tidy the resting place to a hundredth, so the next shot starts from exactly the same spot on both tablets
+  rec.push({ ...open, x: ball.x, y: ball.y, f }); open = null }   // remember where this shot stopped: 0 on the grass, 1 in the hole, 2 in the water
+function shoot(a, p) { if (!still() || wait > 0 || p < .06) return; a = Math.round(a * 1000) / 1000; p = Math.round(p * 1000) / 1000; open = { a, p, k: ticks }; ball.lx = ball.x; ball.ly = ball.y; ball.vx = Math.cos(a) * p * RULES.power; ball.vy = Math.sin(a) * p * RULES.power; shots++; sfx.hit(p); hud() }
 function holeDone(picked) {
-  card.push(shots); const d = shots - hole.par;
-  if (picked) { say(T.pick, '#8a3fd1', 1); sfx.sad() } else say(shots === 1 ? T.names.ace : T.names[d] || T.over(d), d < 0 || shots === 1 ? '#ffd21f' : '#fff', 1);
+  if (mode !== 'play') return; lastPicked = picked; card.push(shots); const d = shots - hole.par;
+  if (picked) { say(T.pick, '#8a3fd1', 1); sfx.sad() } else say(shots === 1 ? T.names.ace : which === 'test' ? T.shots(shots) : T.names[d] || T.over(d), d < 0 || shots === 1 ? '#ffd21f' : '#fff', 1);
   wait = 2.1;
 }
 function finish() {
   mode = 'end'; $('hud').hidden = true; $('end').hidden = false;
-  const total = card.reduce((a, b) => a + b, 0), par = course.reduce((a, h) => a + h.par, 0), BEST = BESTS[which], robot = which === 'hard' ? RULES.robotHard : RULES.robot, best = +get(BEST) || 0, rec = !best || total < best; if (rec) put(BEST, total);
+  const total = card.reduce((a, b) => a + b, 0), par = course.reduce((a, h) => a + h.par, 0), BEST = BESTS[which], robot = which === 'hard' ? RULES.robotHard : RULES.robot, best = BEST ? +get(BEST) || 0 : 0, rec = !!BEST && (!best || total < best); if (rec) put(BEST, total);   // a class course is different every time, so it keeps no record
   $('eTitle').textContent = T.endT; $('endbig').textContent = total; const el = $('card'); el.textContent = '';
   card.forEach((s, i) => { const c = document.createElement('div'), sm = document.createElement('small'); c.textContent = s; sm.textContent = (i + 1); c.prepend(sm); c.className = s < course[i].par ? 'under' : s > course[i].par ? 'over' : ''; el.append(c) });
-  $('eText').textContent = T.shotsWord + '. ' + T.vs(par, total - par) + ' ' + (rec ? T.record : T.best(best)) + ' ' + (total < robot ? T.beat : T.robot(robot));
+  $('eText').textContent = T.shotsWord + '. ' + T.vs(par, total - par) + (BEST ? ' ' + (rec ? T.record : T.best(best)) + ' ' + (total < robot ? T.beat : T.robot(robot)) : ''); $('again').hidden = false;
   if (rec) sfx.cup();
 }
 function physics(dt) {
@@ -188,20 +258,28 @@ function physics(dt) {
   }
   for (const q of hole.bump || []) { const ex = b.x - q[0], ey = b.y - q[1], d = Math.hypot(ex, ey); if (d < R + q[2] && d > 0) { const nx = ex / d, ny = ey / d, vn = b.vx * nx + b.vy * ny; b.x = q[0] + nx * (R + q[2]); b.y = q[1] + ny * (R + q[2]);
       if (vn < 0) { b.vx -= 2 * vn * nx; b.vy -= 2 * vn * ny; const v = Math.max(280, Math.hypot(b.vx, b.vy) * 1.05); const a = Math.atan2(b.vy, b.vx); b.vx = Math.cos(a) * v; b.vy = Math.sin(a) * v; flash.push({ q, t: .25 }); sfx.boing() } } }
-  for (const z of hole.water || []) if (inBox(z, b.x, b.y)) { b.x = b.lx; b.y = b.ly; b.vx = b.vy = 0; shots++; hud(); say(T.splash, '#1769e0', 1); sfx.splash(); return }
+  for (const z of hole.water || []) if (inBox(z, b.x, b.y)) { b.x = b.lx; b.y = b.ly; b.vx = b.vy = 0; shots++; hud(); say(T.splash, '#1769e0', 1); sfx.splash(); closeShot(2); return }
   for (const p of hole.pipe || []) if (Math.hypot(b.x - p[0], b.y - p[1]) < 13 && Math.hypot(b.vx, b.vy) < 520) { b.hide = .55; b.px = p; b.vx = b.vy = 0; say(T.tunnel, '#fff'); sfx.pipe(); return }
   const cx = hole.cup[0] - b.x, cy = hole.cup[1] - b.y, cd = Math.hypot(cx, cy); sp = Math.hypot(b.vx, b.vy);
   if (cd < CUP + 4 && cd > 0) { b.vx += cx / cd * 520 * dt; b.vy += cy / cd * 520 * dt }
-  if (cd < CUP - 2) { if (sp < 330) { b.in = .01; b.vx = b.vy = 0; sfx.cup(); holeDone(false) } else if (!b.lip) { b.lip = 1; say(T.lip, '#8a3fd1') } } else if (cd > 30) b.lip = 0;
+  if (cd < CUP - 2) { if (sp < 330) { b.in = .01; b.vx = b.vy = 0; sfx.cup(); closeShot(1); holeDone(false) } else if (!b.lip) { b.lip = 1; say(T.lip, '#8a3fd1') } } else if (cd > 30) b.lip = 0;
   if (b.x < -40 || b.x > 400 || b.y < -40 || b.y > 640) { b.x = b.lx; b.y = b.ly; b.vx = b.vy = 0 }
 }
+function roll(dt) {   // move the ball on, one small step at a time
+  acc += dt; let k = 0;
+  while (acc >= HSTEP && k++ < 14) { acc -= HSTEP; ticks++; t = ticks * HSTEP; const b = ball; if (!b) continue;
+    if (b.hide > 0) { b.hide -= HSTEP; if (b.hide <= 0) { b.hide = 0; const p = b.px, L = Math.hypot(p[4], p[5]); b.x = p[2]; b.y = p[3]; b.vx = p[4] / L * 250; b.vy = p[5] / L * 250 } }
+    else if (b.in) b.in = Math.min(1, b.in + HSTEP * 3);
+    else { physics(HSTEP); if (open && still()) closeShot(0) } }
+  if (acc > HSTEP * 14) acc = 0;
+}
 function step(dt) {
-  t += dt; for (const w of words) w.age += dt; words = words.filter(w => w.age < 2.4); for (const f of flash) f.t -= dt; flash = flash.filter(f => f.t > 0);
-  const b = ball;
-  if (b.hide > 0) { b.hide -= dt; if (b.hide <= 0) { b.hide = 0; const p = b.px, L = Math.hypot(p[4], p[5]); b.x = p[2]; b.y = p[3]; b.vx = p[4] / L * 250; b.vy = p[5] / L * 250 } }
-  else if (b.in) b.in = Math.min(1, b.in + dt * 3);
-  else { for (let i = 0; i < 5; i++) physics(dt / 5); if (!b.in && !wait && still() && shots >= RULES.maxShots) holeDone(true) }
-  if (wait > 0) { wait -= dt; if (wait <= 0) { n++; if (n >= course.length) finish(); else tee() } }
+  for (const w of words) w.age += dt; words = words.filter(w => w.age < 2.4); for (const f of flash) f.t -= dt; flash = flash.filter(f => f.t > 0);
+  if (mode === 'replay') return replayStep(dt);
+  if (mode !== 'play') { t += dt; return }
+  roll(dt); const b = ball;
+  if (!b.in && !b.hide && !wait && still() && shots >= RULES.maxShots) holeDone(true);
+  if (wait > 0) { wait -= dt; if (wait <= 0) { if (which === 'test') testOver(!lastPicked); else if (V.on) vsHoleDone(); else { n++; if (n >= course.length) finish(); else tee() } } }
 }
 
 // ----- drawing -----
@@ -217,7 +295,7 @@ function scenery() {
 }
 function draw() {
   g.setTransform(S, 0, 0, S, 0, 0); scenery();
-  const h = mode === 'menu' ? HOLES[3] : hole; if (!h) return;
+  const h = mode === 'menu' ? HOLES[3] : mode === 'make' ? built() : hole; if (!h) return;
   g.save(); g.translate(OX, OY); g.scale(K, K);
   for (const p of h.green) { path(p); g.lineJoin = 'round'; g.strokeStyle = '#0003'; g.lineWidth = 26; g.stroke(); g.strokeStyle = '#8a5a2b'; g.lineWidth = 20; g.stroke(); g.strokeStyle = '#f4e9c8'; g.lineWidth = 6; g.stroke(); g.fillStyle = '#6ad066'; g.fill();
     g.save(); path(p); g.clip(); g.fillStyle = '#62c85f'; for (let y = 0; y < 600; y += 60) g.fillRect(0, y, 360, 30);
@@ -232,48 +310,218 @@ function draw() {
   for (const p of h.pipe || []) { el(p[0], p[1], 16, 16, '#8a5a2b'); el(p[0], p[1], 12, 12, '#1b1b1b'); el(p[2], p[3], 16, 16, '#8a5a2b'); el(p[2], p[3], 12, 12, '#3b2a18'); el(p[0] + 26, p[1] - 4, 10, 8, '#8a6a3c'); el(p[0] + 26, p[1] - 15, 7, 7, '#a8824c'); el(p[0] + 23, p[1] - 17, 1.4, 1.4, '#111'); el(p[0] + 29, p[1] - 17, 1.4, 1.4, '#111') }
   for (const q of h.bump || []) { const hot = flash.some(f => f.q === q); el(q[0] + 3, q[1] + 4, q[2], q[2], '#0003'); el(q[0], q[1], q[2] + (hot ? 4 : 0), q[2] + (hot ? 4 : 0), '#e6304b'); el(q[0], q[1], q[2] * .62, q[2] * .62, hot ? '#ffd21f' : '#fff'); el(q[0], q[1], q[2] * .3, q[2] * .3, '#e6304b') }
   el(h.cup[0], h.cup[1], CUP + 2, CUP + 2, '#3f9a58'); el(h.cup[0], h.cup[1], CUP, CUP, '#16251b');
-  if (mode === 'play' && ball) {
+  if ((mode === 'play' || mode === 'replay') && ball) {
     const b = ball;
     if (!b.hide) { const k = b.in ? 1 - b.in * .6 : 1, x = b.in ? b.x + (h.cup[0] - b.x) * b.in : b.x, y = b.in ? b.y + (h.cup[1] - b.y) * b.in : b.y; if (!b.in) el(x + 3, y + 4, R, R, '#0003'); el(x, y, R * k, R * k, b.in ? '#cfd8e6' : '#fff'); el(x - 3 * k, y - 3 * k, 3 * k, 3 * k, '#ffffffcc'); g.strokeStyle = '#0002'; g.lineWidth = 1; g.beginPath(); g.arc(x, y, R * k, 0, TAU); g.stroke() }
     const A = aim && aim.p > .06 ? aim : keyAim.on ? keyAim : null;
-    if (A && still() && !wait) { const L = 40 + A.p * 150; g.setLineDash([3, 11]); line('#fff', 5, b.x + Math.cos(A.a) * 16, b.y + Math.sin(A.a) * 16, b.x + Math.cos(A.a) * L, b.y + Math.sin(A.a) * L); g.setLineDash([]);
+    if (A && mode === 'play' && still() && !wait) { const L = 40 + A.p * 150; g.setLineDash([3, 11]); line('#fff', 5, b.x + Math.cos(A.a) * 16, b.y + Math.sin(A.a) * 16, b.x + Math.cos(A.a) * L, b.y + Math.sin(A.a) * L); g.setLineDash([]);
       g.save(); g.translate(b.x + Math.cos(A.a) * (L + 8), b.y + Math.sin(A.a) * (L + 8)); g.rotate(A.a); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(12, 0); g.lineTo(-6, -9); g.lineTo(-6, 9); g.fill(); g.restore();
       if (aim) { line('#12275a66', 4, b.x, b.y, b.x - Math.cos(A.a) * A.p * 90, b.y - Math.sin(A.a) * A.p * 90); el(b.x - Math.cos(A.a) * A.p * 90, b.y - Math.sin(A.a) * A.p * 90, 8, 8, '#ff7a1a') } }
   }
   for (const b of h.block || []) { const u = (Math.sin(t / b[6] * TAU) + 1) / 2, x = b[0] + b[4] * u, y = b[1] + b[5] * u; box(x + 3, y + 4, b[2], b[3], 6, '#0003'); box(x, y, b[2], b[3], 6, '#ff7a1a'); for (let i = 10; i < b[2] - 6; i += 20) box(x + i, y + 4, 8, b[3] - 8, 2, '#12275a') }
   for (const m of h.mill || []) { box(m[0] - 96, m[1] - 124, 30, 56, 6, '#f4f9ff'); g.fillStyle = '#d3213e'; g.beginPath(); g.moveTo(m[0] - 102, m[1] - 122); g.lineTo(m[0] - 81, m[1] - 150); g.lineTo(m[0] - 60, m[1] - 122); g.fill();
     for (let k = 0; k < 4; k++) { const a = t * m[3] + k * Math.PI / 2, x = m[0] + Math.cos(a) * m[2], y = m[1] + Math.sin(a) * m[2]; line('#0003', 12, m[0] + 3, m[1] + 4, x + 3, y + 4); line('#8a5a2b', 10, m[0], m[1], x, y); line('#f4e9c8', 4, m[0] + Math.cos(a) * 16, m[1] + Math.sin(a) * 16, x, y) } el(m[0], m[1], 11, 11, '#d3213e'); el(m[0], m[1], 5, 5, '#ffd21f') }
-  { const x = h.cup[0], y = h.cup[1], near = mode === 'play' && ball && Math.hypot(ball.x - x, ball.y - y) < 46; g.globalAlpha = near ? .35 : 1; line('#f4f9ff', 3, x, y, x, y - 46); g.fillStyle = '#e6304b'; g.beginPath(); g.moveTo(x, y - 46); g.quadraticCurveTo(x + 14, y - 44 + Math.sin(t * 5) * 3, x + 26, y - 38); g.lineTo(x, y - 30); g.fill(); g.globalAlpha = 1 }
+  { const x = h.cup[0], y = h.cup[1], near = ball && Math.hypot(ball.x - x, ball.y - y) < 46; g.globalAlpha = near ? .35 : 1; line('#f4f9ff', 3, x, y, x, y - 46); g.fillStyle = '#e6304b'; g.beginPath(); g.moveTo(x, y - 46); g.quadraticCurveTo(x + 14, y - 44 + Math.sin(t * 5) * 3, x + 26, y - 38); g.lineTo(x, y - 30); g.fill(); g.globalAlpha = 1 }
+  if (mode === 'make') mkOverlay();
   g.restore();
-  if (mode === 'play') {
-    if (aim && aim.p > .06) { const bx = W / 2 - 100, by = H - 34; box(bx - 4, by - 4, 208, 22, 11, '#12275a'); box(bx, by, 200 * aim.p, 14, 7, aim.p > .85 ? '#e6304b' : aim.p > .5 ? '#ffd21f' : '#9be04a') }
-    else if (still() && !wait && shots === 0 && n === 0) text(T.pull, W / 2, H - 22, 22, '#fff', '#12275a');
+  if (mode === 'wait' && V.on) text(V.say(), W / 2, H - 22 - padBottom, 22, '#fff', '#12275a');
+  if (mode === 'play' || mode === 'replay' || mode === 'wait') {
+    if (mode !== 'play') {} else if (aim && aim.p > .06) { const bx = W / 2 - 100, by = H - 34 - padBottom; box(bx - 4, by - 4, 208, 22, 11, '#12275a'); box(bx, by, 200 * aim.p, 14, 7, aim.p > .85 ? '#e6304b' : aim.p > .5 ? '#ffd21f' : '#9be04a') }
+    else if (still() && !wait && shots === 0 && n === 0) text(T.pull, W / 2, H - 22 - padBottom, 22, '#fff', '#12275a');
     words.forEach((w, i) => { g.globalAlpha = clamp(2.4 - w.age, 0, 1); text(w.t, W / 2, H * .42 + i * 40, w.big ? (W < 600 ? 30 : 40) : 22, w.c, '#12275a'); g.globalAlpha = 1 });
   }
 }
-function frame(now) { const dt = Math.min(.033, (now - last) / 1000 || 0); last = now; if (mode === 'play') step(dt); else t += dt; draw(); requestAnimationFrame(frame) }
+function frame(now) { const dt = Math.min(.033, (now - last) / 1000 || 0); last = now; if (mode === 'play' || mode === 'replay' || mode === 'wait') step(dt); else t += dt; draw(); requestAnimationFrame(frame) }
 
 // ----- hands on: pull back like a catapult -----
 let drag = null;
-cv.addEventListener('pointerdown', e => { wake(); if (mode !== 'play' || !still() || wait > 0) return; drag = { id: e.pointerId, x: e.clientX, y: e.clientY }; aim = { a: 0, p: 0 }; keyAim.on = false });
-addEventListener('pointermove', e => { if (!drag || drag.id !== e.pointerId) return; const k = 760 / innerHeight / K, dx = (drag.x - e.clientX) * k, dy = (drag.y - e.clientY) * k, d = Math.hypot(dx, dy); aim = { a: Math.atan2(dy, dx), p: clamp(d / 150, 0, 1) } });
-addEventListener('pointerup', e => { if (!drag || drag.id !== e.pointerId) return; drag = null; const a = aim; aim = null; if (a) shoot(a.a, a.p) });
-addEventListener('pointercancel', () => { drag = null; aim = null });
+cv.addEventListener('pointerdown', e => { wake(); if (mode === 'make') return mkDown(e); if (mode !== 'play' || !still() || wait > 0) return; drag = { id: e.pointerId, x: e.clientX, y: e.clientY }; aim = { a: 0, p: 0 }; keyAim.on = false });
+addEventListener('pointermove', e => { if (mode === 'make') { if (M.drag && M.drag.id === e.pointerId) mkMove(e); return } if (!drag || drag.id !== e.pointerId) return; const k = 1 / (U * K), dx = (drag.x - e.clientX) * k, dy = (drag.y - e.clientY) * k, d = Math.hypot(dx, dy); aim = { a: Math.atan2(dy, dx), p: clamp(d / 150, 0, 1) } });
+addEventListener('pointerup', e => { if (mode === 'make') { if (M.drag) { const moved = M.drag.moved; M.drag = null; if (moved) changed() } return } if (!drag || drag.id !== e.pointerId) return; drag = null; const a = aim; aim = null; if (a) shoot(a.a, a.p) });
+addEventListener('pointercancel', () => { drag = null; aim = null; M.drag = null });
 addEventListener('keydown', e => { if (mode !== 'play') return; const k = e.key; if (k.startsWith('Arrow') || k === ' ') e.preventDefault(); wake();
   if (k === 'ArrowLeft') { keyAim.a -= e.shiftKey ? .01 : .04; keyAim.on = true } if (k === 'ArrowRight') { keyAim.a += e.shiftKey ? .01 : .04; keyAim.on = true }
   if (k === 'ArrowUp') { keyAim.p = clamp(keyAim.p + .04, .08, 1); keyAim.on = true } if (k === 'ArrowDown') { keyAim.p = clamp(keyAim.p - .04, .08, 1); keyAim.on = true }
   if (k === ' ' && !e.repeat) { if (keyAim.on) shoot(keyAim.a, keyAim.p); else keyAim.on = true } });
 
+// ----- other players: the class's own holes, and playing a classmate on another tablet -----
+let token = ''; try { token = JSON.parse(get('leons-world-player')).token || '' } catch {}
+async function api(path, body) {
+  const r = await fetch(path, { method: body ? 'POST' : 'GET', headers: { authorization: 'Bearer ' + token, ...(body ? { 'content-type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined });
+  const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || 'server'); return d;
+}
+let holes = [], mates = [], joined = false; const picked = new Set();
+async function load() { if (!token) return; try { holes = (await api('/api/holes')).holes; joined = true; mates = (await api('/api/classmates')).players } catch {} menuDraw(); if (!$('classP').hidden) classDraw() }
+const approved = () => holes.filter(h => !h.waiting);
+function goMatch(id) { try { if (parent !== window) { parent.location.hash = 'golf=m' + id; return } } catch {} location.href = 'minigolf.html?m=' + id }
+async function play(kind, list) {   // alone, or against the classmate chosen at the top of the menu
+  wake(); const other = +$('who').value || 0; $('mErr').textContent = $('cErr').textContent = '';
+  if (!other) { $('classP').hidden = true; return begin(kind, list) }
+  try { goMatch((await api('/api/match/new', { game: 'golf', opponent: other, setup: kind === 'class' ? list.map(h => h.id) : kind })).id) } catch (e) { $('mErr').textContent = $('cErr').textContent = T.errs[e.message] || T.errs.server }
+}
+function classOpen(note) { $('menu').hidden = true; $('classP').hidden = false; $('cErr').textContent = note || ''; classDraw(); load() }
+function classDraw() {
+  const el = $('cList'), ok = approved(); el.textContent = '';
+  $('cTitle').textContent = T.classT; $('cText').textContent = !joined ? T.needJoin : holes.length ? T.classSay : T.classNone;
+  for (const h of holes) { const row = document.createElement('div'), b = document.createElement('button'), sm = document.createElement('small'); row.className = 'hrow'; b.type = 'button'; b.className = 'pick' + (picked.has(h.id) ? ' on' : '');
+    b.textContent = (picked.has(h.id) ? '✔ ' : '') + h.name[0]; sm.textContent = h.waiting ? T.waiting : T.byPar(h.by, h.par); b.append(sm); b.disabled = h.waiting;
+    b.onclick = () => { if (picked.has(h.id)) picked.delete(h.id); else if (picked.size < 9) picked.add(h.id); classDraw() }; row.append(b);
+    if (h.mine && h.waiting) { const x = document.createElement('button'); x.type = 'button'; x.className = 'x'; x.textContent = '✕'; x.setAttribute('aria-label', T.del); x.onclick = async () => { try { await api('/api/holes/delete', { id: h.id }) } catch {} load() }; row.append(x) }
+    el.append(row) }
+  for (const id of [...picked]) if (!ok.some(h => h.id === id)) picked.delete(id);
+  $('cPlay').textContent = T.playPicked(picked.size); $('cPlay').hidden = !ok.length; $('cPlay').disabled = !picked.size; $('cRandom').textContent = T.random; $('cRandom').hidden = !ok.length; $('cMake').textContent = T.make; $('cBack').textContent = T.menu;
+}
+const shuffled = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]] } return a };
+
+// a classmate's shots on a hole, shown before your own turn
+const vs = { count: 0, scores: [[], []], queue: [], shown: false }, sum = a => a.reduce((x, y) => x + y, 0);
+let rp = null;
+const V = Versus({
+  start() { const st = V.match.setup; course = st === 'hard' ? HARD : Array.isArray(st) && st.length ? st : HOLES; which = 'vs'; vs.count = 0; vs.scores = [[], []]; vs.queue = []; vs.shown = false; rp = null;
+    $('menu').hidden = $('classP').hidden = true; $('hud').hidden = false; mode = 'wait'; n = 0; hole = course[0]; ball = null; hud() },
+  apply(move, quiet, i) { const parts = move.split(';'), who = i % 2, total = +parts[0].slice(1); vs.scores[who].push(total); vs.count = i + 1;
+    if (!quiet && who !== V.me) vs.queue.push({ n: i >> 1, total, shots: parts.slice(1).map(s => { const [a, p, k, x, y, f] = s.split('.').map(Number); return { a: a / 1000, p: p / 1000, k, x: x / 100, y: y / 100, f } }) }) },
+  finished: () => vs.count >= course.length * 2, ended() {}, redraw() { vsSync() }
+});
+function vsSync() {   // whose turn is it, and what should this tablet be showing?
+  if (!V.on || !V.match || mode === 'replay' || vs.shown) return;
+  if (vs.queue.length) return replayStart(vs.queue.shift());
+  if (V.status === 'done') return vsEnd();
+  const idx = vs.count >> 1;
+  if (V.status === 'playing' && vs.count % 2 === V.me && idx < course.length) { if (mode !== 'play' || n !== idx) { n = idx; mode = 'play'; tee() } }
+  else if (mode !== 'play') { mode = 'wait'; n = Math.min(idx, course.length - 1); hole = course[n]; ball = null; hud() }
+}
+function vsHoleDone() {   // my hole is finished: send every shot of it, so the other tablet can show them
+  const last = vs.count + 1 >= course.length * 2, mine = sum(vs.scores[V.me]) + shots, theirs = sum(vs.scores[1 - V.me]);
+  V.sent('g' + shots + rec.map(s => ';' + [Math.round(s.a * 1000), Math.round(s.p * 1000), s.k, Math.round(s.x * 100), Math.round(s.y * 100), s.f].join('.')).join(''), last ? (mine < theirs ? 'win' : mine > theirs ? 'lose' : 'draw') : '');
+  vs.scores[V.me].push(shots); vs.count++; mode = 'wait'; ball = null; hud(); if (last) vsEnd(); else vsSync();
+}
+function vsEnd() {
+  vs.shown = true; mode = 'end'; $('hud').hidden = true; $('end').hidden = false; const me = vs.scores[V.me], them = vs.scores[1 - V.me];
+  $('eTitle').textContent = T.endT; $('endbig').textContent = V.endText(); const el = $('card'); el.textContent = '';
+  me.forEach((s, i) => { const c = document.createElement('div'), sm = document.createElement('small'); c.textContent = s + (them[i] !== undefined ? ' : ' + them[i] : ''); sm.textContent = (i + 1); c.prepend(sm); c.className = them[i] === undefined ? '' : s < them[i] ? 'under' : s > them[i] ? 'over' : ''; el.append(c) });
+  $('eText').textContent = T.vsTotals(sum(me), V.opponent, sum(them)); $('again').hidden = true; $('toMenu').textContent = T.home; $('toMenu').onclick = goHome;
+}
+function replayStart(q) {
+  rp = { ...q, i: 0, phase: 'pause', timer: 1.1, roll: 0 }; mode = 'replay'; n = q.n; hole = course[n]; shots = 0; words = []; ticks = 0; t = 0; acc = 0; open = null;
+  ball = { x: hole.tee[0], y: hole.tee[1], vx: 0, vy: 0, lx: hole.tee[0], ly: hole.tee[1], in: 0, hide: 0, sand: 0, ice: 0 }; hud(); say(T.watch(V.opponent), '#fff', 1);
+}
+function replayStep(dt) {
+  const r = rp, b = ball;
+  if (r.phase === 'pause') { roll(dt); r.timer -= dt; if (r.timer > 0) return;
+    if (r.i >= r.shots.length) { if (!r.told) { r.told = true; r.timer = 1.7; say(T.took(V.opponent, r.total), '#ffd21f', 1); return } rp = null; mode = 'wait'; return vsSync() }
+    const s = r.shots[r.i]; ticks = s.k; t = ticks * HSTEP; acc = 0; b.in = 0; b.lx = b.x; b.ly = b.y; b.vx = Math.cos(s.a) * s.p * RULES.power; b.vy = Math.sin(s.a) * s.p * RULES.power; shots++; sfx.hit(s.p); hud(); r.phase = 'roll'; r.roll = 0; return }
+  roll(dt); r.roll += dt; const s = r.shots[r.i];
+  if (b.in || (!b.hide && b.vx === 0 && b.vy === 0 && r.roll > .1) || r.roll > 14) {   // the shot has stopped here: put the ball exactly where it stopped on the other tablet
+    if (window.__golf) (window.__golf.drift = window.__golf.drift || []).push(s.f === 1 ? (b.in ? 0 : 99) : Math.round(Math.hypot(b.x - s.x, b.y - s.y) * 10) / 10);   // for the test robot: how far this tablet's copy of the shot ended from the real one
+    b.vx = b.vy = 0; b.hide = 0; if (s.f === 1) { b.in = b.in || .01 } else { b.in = 0; b.x = s.x; b.y = s.y } r.i++; r.phase = 'pause'; r.timer = s.f === 1 ? 1.3 : .6 }
+}
+function goHome() { if (V.on) { try { if (parent !== window) { parent.location.hash = 'summer'; return } } catch {} } location.href = 'leons-resort.html#summer' }
+
+// ----- the hole maker: build a hole from pieces, prove it can be finished, then send it to the class -----
+/* ===== HOLE MAKER RULES ===== */
+const KIT = {   // every piece, the sizes it can be (the Size button goes round them), and how many ways it can turn
+  wall:  { sizes: [70, 110, 150, 200], turns: 4 },                                 // how long. It turns flat, slanted, upright, slanted the other way
+  sand:  { sizes: [[70, 50], [100, 70], [140, 90], [200, 60]], turns: 2 },
+  water: { sizes: [[70, 50], [100, 70], [140, 90], [200, 60]], turns: 2 },
+  ice:   { sizes: [[120, 90], [180, 140], [240, 200]], turns: 2 },
+  slope: { sizes: [[160, 100], [220, 140], [260, 170]], turns: 4 },                // it pushes the ball down, left, up or right
+  bump:  { sizes: [14, 18, 22], turns: 1 },
+  mill:  { sizes: [60, 72, 84], turns: 4 },                                        // blade length. Turning changes which way and how fast it spins
+  block: { sizes: [2.4, 1.6, 3.4], turns: 2 }                                      // seconds for one slide there and back. It slides across or up and down
+};
+const MAKER = { pieces: 14, slide: 110, push: 250, spins: [1, -1, 1.5, -1.5] };
+/* ============================ */
+const M = { tee: [180, 510], cup: [180, 90], pieces: [], sel: -1, proven: 0, drag: null, note: '' };
+const snap = v => Math.round(v / 5) * 5;
+function reach(p) {   // how far a piece sticks out from its middle, across and down
+  const z = KIT[p.k].sizes[p.s];
+  if (p.k === 'wall') { const a = p.r * Math.PI / 4; return [Math.abs(Math.cos(a)) * z / 2 + 2, Math.abs(Math.sin(a)) * z / 2 + 2] }
+  if (p.k === 'bump') return [z, z]; if (p.k === 'mill') return [z, z];
+  if (p.k === 'block') return p.r ? [35, 8 + MAKER.slide / 2] : [35 + MAKER.slide / 2, 8];
+  return p.k !== 'slope' && p.r % 2 ? [z[1] / 2, z[0] / 2] : [z[0] / 2, z[1] / 2];
+}
+function fitIn(p) { const [hx, hy] = reach(p); p.x = clamp(snap(p.x), 40 + Math.ceil(hx), 320 - Math.ceil(hx)); p.y = clamp(snap(p.y), 40 + Math.ceil(hy), 560 - Math.ceil(hy)) }
+function built() {   // turn the pieces into a hole, in the same shape as the holes at the top of this file
+  const h = { name: [T.myHole, T.myHole], par: M.proven || '?', tee: M.tee.slice(), cup: M.cup.slice(), green: [[40, 40, 320, 40, 320, 560, 40, 560]] }, add = (k, v) => (h[k] = h[k] || []).push(v.map(n => Math.round(n * 10) / 10));
+  for (const p of M.pieces) { const z = KIT[p.k].sizes[p.s], [hx, hy] = reach(p);
+    if (p.k === 'wall') { const a = p.r * Math.PI / 4, dx = Math.cos(a) * z / 2, dy = Math.sin(a) * z / 2; add('wall', [p.x - dx, p.y - dy, p.x + dx, p.y + dy].map(Math.round)) }
+    else if (p.k === 'bump') add('bump', [p.x, p.y, z]);
+    else if (p.k === 'mill') add('mill', [p.x, p.y, z, MAKER.spins[p.r]]);
+    else if (p.k === 'block') add('block', p.r ? [p.x - 35, p.y - 8 - MAKER.slide / 2, 70, 16, 0, MAKER.slide, z] : [p.x - 35 - MAKER.slide / 2, p.y - 8, 70, 16, MAKER.slide, 0, z]);
+    else if (p.k === 'slope') add('slope', [p.x - hx, p.y - hy, hx * 2, hy * 2, [0, -MAKER.push, 0, MAKER.push][p.r], [MAKER.push, 0, -MAKER.push, 0][p.r]]);
+    else add(p.k, [p.x - hx, p.y - hy, hx * 2, hy * 2]) }
+  return h;
+}
+const draftSave = () => put('leons-world-golf-draft', JSON.stringify({ tee: M.tee, cup: M.cup, pieces: M.pieces, proven: M.proven }));
+function draftLoad() { try { const d = JSON.parse(get('leons-world-golf-draft')); if (d && Array.isArray(d.pieces)) { M.tee = d.tee; M.cup = d.cup; M.pieces = d.pieces.filter(p => KIT[p.k] && KIT[p.k].sizes[p.s] !== undefined).slice(0, MAKER.pieces); M.proven = +d.proven || 0 } } catch {} }
+function changed() { M.proven = 0; M.note = ''; draftSave(); mkDraw() }
+function mkOpen(note) { mode = 'make'; hole = null; ball = null; $('menu').hidden = $('classP').hidden = $('end').hidden = $('sendP').hidden = true; $('hud').hidden = true; $('mk').hidden = false; padBottom = 176; size(); M.sel = -1; M.note = note || ''; mkDraw() }
+function mkClose() { $('mk').hidden = true; padBottom = 0; size(); menu() }
+function mkDraw() {
+  const p = M.pieces[M.sel]; $('mkSay').textContent = M.note || (M.proven ? T.mkProven(M.proven) : p ? T.kit[p.k] : T.mkHint);
+  $('mkTurn').disabled = !p || KIT[p.k].turns < 2; $('mkSize').disabled = !p; $('mkDel').disabled = !p; $('mkClear').disabled = !M.pieces.length; $('mkSend').disabled = !M.proven;
+}
+function mkDown(e) {
+  const [x, y] = toCourse(e); M.note = '';
+  if (Math.hypot(x - M.tee[0], y - M.tee[1]) < 26) { M.sel = -1; M.drag = { what: 'tee' } }
+  else if (Math.hypot(x - M.cup[0], y - M.cup[1]) < 26) { M.sel = -1; M.drag = { what: 'cup' } }
+  else { let hit = -1; M.pieces.forEach((p, i) => { const [hx, hy] = reach(p); if (Math.abs(x - p.x) < Math.max(hx, 18) + 8 && Math.abs(y - p.y) < Math.max(hy, 18) + 8) hit = i });
+    M.sel = hit; M.drag = hit < 0 ? null : { what: 'piece', dx: x - M.pieces[hit].x, dy: y - M.pieces[hit].y } }
+  if (M.drag) M.drag.id = e.pointerId; mkDraw();
+}
+function mkMove(e) {
+  const [x, y] = toCourse(e), d = M.drag;
+  if (d.what === 'tee') M.tee = [clamp(snap(x), 55, 305), clamp(snap(y), 55, 545)];
+  else if (d.what === 'cup') M.cup = [clamp(snap(x), 60, 300), clamp(snap(y), 60, 540)];
+  else { const p = M.pieces[M.sel]; p.x = x - d.dx; p.y = y - d.dy; fitIn(p) }
+  if (!d.moved) { d.moved = true; M.proven = 0 }
+}
+function mkOverlay() {   // drawn on top of the hole while building: a ring round the start and the flag, and a dashed box round the chosen piece
+  g.setLineDash([6, 6]); g.lineWidth = 3; g.strokeStyle = '#ffffffcc'; g.beginPath(); g.arc(M.tee[0], M.tee[1], 24, 0, TAU); g.stroke(); g.beginPath(); g.arc(M.cup[0], M.cup[1], 24, 0, TAU); g.stroke();
+  const p = M.pieces[M.sel]; if (p) { const [hx, hy] = reach(p); g.strokeStyle = '#ffd21f'; g.lineWidth = 4; g.strokeRect(p.x - hx - 6, p.y - hy - 6, hx * 2 + 12, hy * 2 + 12) } g.setLineDash([]);
+  el(M.tee[0], M.tee[1], R, R, '#fff'); text(T.startWord, M.tee[0], M.tee[1] + 44, 15, '#fff', '#12275a');
+}
+function mkTry() {
+  if (Math.hypot(M.tee[0] - M.cup[0], M.tee[1] - M.cup[1]) < 60) { M.note = T.mkClose; return mkDraw() }
+  $('mk').hidden = true; padBottom = 0; size(); begin('test', [built()]);
+}
+function testOver(done) { if (done) { M.proven = shots; draftSave() } mkOpen(done ? '' : T.mkFail) }
+
 // ----- menus -----
+function menuDraw() {
+  const sel = $('who'), keep = sel.value; sel.textContent = ''; sel.hidden = !mates.length; sel.setAttribute('aria-label', T.alone);
+  for (const [v, label] of [[0, T.alone], ...mates.map(m => [m.id, T.against(m.nickname)])]) { const o = document.createElement('option'); o.value = v; o.textContent = label; sel.append(o) } if ([...sel.options].some(o => o.value === keep)) sel.value = keep;
+  $('startClass').textContent = T.classBtn(approved().length); $('make').textContent = T.make;
+}
 function menu() {
-  mode = 'menu'; $('menu').hidden = false; $('end').hidden = true; $('hud').hidden = true; const best = +get(BESTS.easy) || 0, bestH = +get(BESTS.hard) || 0;
+  mode = 'menu'; $('classP').hidden = $('sendP').hidden = $('mk').hidden = true; menuDraw(); $('mErr').textContent = ''; $('menu').hidden = false; $('end').hidden = true; $('hud').hidden = true; const best = +get(BESTS.easy) || 0, bestH = +get(BESTS.hard) || 0;
   $('mTitle').textContent = T.title; $('mText').textContent = T.text; $('mHow').textContent = T.how; $('mBest').textContent = T.easyBest + ': ' + (best || '-') + ' / Robo ' + RULES.robot + '.   ' + T.hardBest + ': ' + (bestH || '-') + ' / Robo ' + RULES.robotHard + '.';
 }
-$('start').textContent = T.start; $('startHard').textContent = T.startHard; $('startHard').onclick = () => { wake(); begin('hard') }; $('again').textContent = T.again; $('toMenu').textContent = T.menu; $('home').textContent = T.home; $('quit').textContent = T.quit; $('snd').textContent = T.sound;
-$('start').onclick = () => { wake(); begin('easy') }; $('again').onclick = () => begin(); $('toMenu').onclick = menu; $('quit').onclick = menu;
+$('start').textContent = T.start; $('startHard').textContent = T.startHard; $('startHard').onclick = () => play('hard'); $('again').textContent = T.again; $('toMenu').textContent = T.menu; $('home').textContent = T.home; $('quit').textContent = T.quit; $('snd').textContent = T.sound;
+$('start').onclick = () => play('easy'); $('again').onclick = () => begin(); $('toMenu').onclick = menu; $('quit').onclick = () => which === 'test' && mode === 'play' ? testOver(false) : V.on ? goHome() : menu();
 $('snd').onclick = () => { mute = !mute; $('snd').textContent = mute ? T.muted : T.sound; $('snd').blur() };
-$('home').onclick = () => { location.href = 'leons-resort.html#summer' };
-if (location.hash === '#test') window.__golf = { get ball() { return ball }, get hole() { return hole }, get n() { return n }, get shots() { return shots }, get wait() { return wait }, get card() { return card }, shoot, still, HOLES, HARD, RULES, goto: i => { n = i; tee() } };
+$('home').onclick = goHome;
+// ----- the hole maker's buttons -----
+for (const k in KIT) { const b = document.createElement('button'); b.type = 'button'; b.textContent = '+ ' + T.kit[k]; b.onclick = () => { if (M.pieces.length >= MAKER.pieces) { M.note = T.mkFull; return mkDraw() } const p = { k, x: 180, y: 300, s: k === 'wall' ? 1 : 0, r: 0 }; fitIn(p); M.pieces.push(p); M.sel = M.pieces.length - 1; changed() }; $('mkKit').append(b) }
+$('mkBack').textContent = T.menu; $('mkTurn').textContent = T.mkTurn; $('mkSize').textContent = T.mkSize; $('mkDel').textContent = T.mkDel; $('mkClear').textContent = T.mkClear; $('mkTry').textContent = T.mkTry; $('mkSend').textContent = T.mkSend;
+$('mkBack').onclick = mkClose;
+$('mkTurn').onclick = () => { const p = M.pieces[M.sel]; if (!p) return; p.r = (p.r + 1) % KIT[p.k].turns; fitIn(p); changed() };
+$('mkSize').onclick = () => { const p = M.pieces[M.sel]; if (!p) return; p.s = (p.s + 1) % KIT[p.k].sizes.length; fitIn(p); changed() };
+$('mkDel').onclick = () => { if (M.sel < 0) return; M.pieces.splice(M.sel, 1); M.sel = -1; changed() };
+let sureClear = false; $('mkClear').onclick = () => { if (!sureClear) { sureClear = true; $('mkClear').textContent = T.sure; return setTimeout(() => { sureClear = false; $('mkClear').textContent = T.mkClear }, 3000) } sureClear = false; $('mkClear').textContent = T.mkClear; M.pieces = []; M.sel = -1; changed() };
+$('mkTry').onclick = () => { wake(); mkTry() };
+$('mkSend').onclick = () => { if (!M.proven) return; $('mk').hidden = true; $('sendP').hidden = false; $('sTitle').textContent = T.sendT; $('sText').textContent = token ? T.sendSay(M.proven) : T.needJoin; $('sName').placeholder = T.sendName; $('sName').setAttribute('aria-label', T.sendName); $('sErr').textContent = ''; $('sGo').textContent = T.mkSend; $('sGo').disabled = !token; $('sBack').textContent = T.menu };
+$('sBack').onclick = () => mkOpen();
+$('sGo').onclick = async () => { $('sGo').disabled = true; $('sErr').textContent = '';
+  try { const h = built(); delete h.name; delete h.par; await api('/api/holes', { name: $('sName').value, hole: h, par: M.proven }); M.pieces = []; M.proven = 0; M.tee = [180, 510]; M.cup = [180, 90]; draftSave(); $('sName').value = ''; $('sendP').hidden = true; $('mk').hidden = true; padBottom = 0; size(); mode = 'menu'; classOpen(T.sentNote) }
+  catch (e) { $('sErr').textContent = T.errs[e.message] || T.errs.server; $('sGo').disabled = false } };
+$('cPlay').onclick = () => play('class', [...picked].map(id => holes.find(h => h.id === id)).filter(Boolean));
+$('cRandom').onclick = () => play('class', shuffled(approved()).slice(0, 9));
+$('cMake').onclick = () => { draftLoad(); mkOpen() }; $('cBack').onclick = () => { $('classP').hidden = true; menu() };
+$('startClass').onclick = () => classOpen(); $('make').onclick = () => { draftLoad(); mkOpen() };
+
+if (location.hash === '#test') window.__golf = { get ball() { return ball }, get hole() { return hole }, get n() { return n }, get shots() { return shots }, get wait() { return wait }, get card() { return card }, shoot, still, HOLES, HARD, RULES, goto: i => { n = i; tee() }, get mode() { return mode }, get course() { return course }, M, vs, built, toScreen: (x, y) => [(x * K + OX) * U, (y * K + OY) * U] };
 if (location.hash === '#test') window.__golf.sim = (h, x, y, a, p, t0) => {   // one pretend shot, played instantly, for the robot that checks every hole can be finished
   const keep = { hole, ball, t, shots, wait, n: card.length, words };
   hole = h; t = t0; shots = 0; words = []; ball = { x, y, vx: Math.cos(a) * p * RULES.power, vy: Math.sin(a) * p * RULES.power, lx: x, ly: y, in: 0, hide: 0, sand: 0, ice: 0 };
@@ -282,7 +530,8 @@ if (location.hash === '#test') window.__golf.sim = (h, x, y, a, p, t0) => {   //
   const out = { x: ball.x, y: ball.y, in: !!ball.in, wet: shots > 0, t };
   hole = keep.hole; ball = keep.ball; t = keep.t; shots = keep.shots; wait = keep.wait; card.length = keep.n; words = keep.words; return out;
 };
-menu(); requestAnimationFrame(frame);
+menu(); if (V.on) { document.body.classList.add('vs'); padBottom = 62; size(); $('menu').hidden = true; mode = 'wait' } else load();
+requestAnimationFrame(frame);
 }
 </script>
 </body></html>

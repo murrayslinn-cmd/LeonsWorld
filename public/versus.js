@@ -25,9 +25,9 @@ function Versus(hooks) {
   const lang = (() => { try { return localStorage.getItem('leons-world-lang') } catch {} })() === 'fr' ? 'fr' : 'en';
   const W = {
     en: { loading: 'Opening the game...', lost: 'Cannot reach the game. Trying again...', gone: 'This game is not here any more.', invited: n => 'Waiting for ' + n + ' to say yes.', you: 'Your turn', them: n => 'Waiting for ' + n + '...',
-      win: 'You win!', lose: n => n + ' wins this one.', draw: 'A draw!', gaveUp: n => n + ' stopped the game. You win!', iGaveUp: 'You stopped the game.', stop: 'Stop the game', sure: 'Sure? Tap again', says: n => n + ':', back: 'Library', sticker: 'Send a message', talk: 'Messages', sentIt: 'Sent!' },
+      win: 'You win!', lose: n => n + ' wins this one.', draw: 'A draw!', gaveUp: n => n + ' stopped the game. You win!', iGaveUp: 'You stopped the game.', stop: 'Stop the game', sure: 'Sure? Tap again', says: n => n + ':', back: 'Library', sticker: 'Send a message', talk: 'Messages', sentIt: 'Sent!', yesAgain: 'Yes, restarting now', again: n => n + ' said yes! Here we go again...' },
     fr: { loading: 'Ouverture de la partie...', lost: 'Impossible de joindre la partie. Nouvel essai...', gone: 'Cette partie n\'existe plus.', invited: n => 'On attend que ' + n + ' dise oui.', you: 'À toi de jouer', them: n => 'On attend ' + n + '...',
-      win: 'Tu as gagné !', lose: n => n + ' gagne cette partie.', draw: 'Match nul !', gaveUp: n => n + ' a arrêté la partie. Tu as gagné !', iGaveUp: 'Tu as arrêté la partie.', stop: 'Arrêter la partie', sure: 'Sûr ? Touche encore', says: n => n + ' :', back: 'Bibliothèque', sticker: 'Envoyer un message', talk: 'Messages', sentIt: 'Envoyé !' }
+      win: 'Tu as gagné !', lose: n => n + ' gagne cette partie.', draw: 'Match nul !', gaveUp: n => n + ' a arrêté la partie. Tu as gagné !', iGaveUp: 'Tu as arrêté la partie.', stop: 'Arrêter la partie', sure: 'Sûr ? Touche encore', says: n => n + ' :', back: 'Bibliothèque', sticker: 'Envoyer un message', talk: 'Messages', sentIt: 'Envoyé !', yesAgain: 'Oui, on recommence tout de suite', again: n => n + ' a dit oui ! C\'est reparti...' }
   }[lang];
   let token = ''; try { token = JSON.parse(localStorage.getItem('leons-world-player')).token } catch {}
   let applied = 0, queue = [], sending = false, started = false, seenSticker = -1, lostLink = false, sure = false, finishedByMove = false;
@@ -57,9 +57,11 @@ function Versus(hooks) {
   stop.onclick = async () => { if (!sure) { sure = true; stop.textContent = W.sure; setTimeout(() => { sure = false; stop.textContent = W.stop }, 3000); return } try { await api('/api/match/resign', { id }); await ask() } catch {} };
   bar.append(stop);
   addEventListener('DOMContentLoaded', () => { (document.getElementById('bar') || document.body).after(bar); bar.after(tray); document.body.append(bubble) });
-  let hideBubble = 0;
+  let hideBubble = 0, noNext = false, going = false;
+  function goTo(next) { if (going || !next) return; going = true; const game = V.match && V.match.game; try { if (parent !== window && game) { parent.location.hash = game + '=m' + next; return } } catch {} location.search = '?m=' + next }
   function showSticker(k) { bubble.textContent = ''; const who = document.createElement('small'); who.textContent = W.says(V.opponent); bubble.append(who, STICKERS[lang][k] || '');
-    if (ASKS[k]) { const row = document.createElement('div'); for (const a of ASKS[k]) { const b = document.createElement('button'); b.type = 'button'; b.textContent = STICKERS[lang][a]; b.onclick = () => { bubble.hidden = true; send(a) }; row.append(b) } bubble.append(row) }
+    if (ASKS[k]) { const row = document.createElement('div'); for (const a of ASKS[k]) { const b = document.createElement('button'), restart = k === 5 && a === 6 && V.status === 'done'; b.type = 'button';   // once the game is over, "Yes" to "Play again?" starts the next game by itself, and the button says so
+        b.textContent = restart ? W.yesAgain : STICKERS[lang][a]; b.onclick = async () => { bubble.hidden = true; if (!restart) return send(a); try { goTo((await api('/api/match/rematch', { id })).id) } catch { send(a) } }; row.append(b) } bubble.append(row) }
     bubble.hidden = false; clearTimeout(hideBubble); hideBubble = setTimeout(() => { bubble.hidden = true }, ASKS[k] ? 20000 : VERSUS.stickerShows) }
 
   V.mine = () => V.status === 'playing' && applied % 2 === V.me && !queue.length && !V.posting; V.count = () => applied;
@@ -87,6 +89,7 @@ function Versus(hooks) {
     while (applied < m.moves.length) { const last = applied === m.moves.length - 1; if (hooks.apply(m.moves[applied], !last || m.status !== 'playing', applied) === false) break; applied++ }
     const was = V.status; V.status = m.status; V.result = m.result;
     if (m.status === 'done' && was !== 'done') { finishedByMove = m.moves.length > 0 && hooks.finished(); hooks.ended(V.endText()) }
+    if (!m.next) noNext = true; else if (noNext && !going) { bubble.textContent = W.again(V.opponent); bubble.hidden = false; clearTimeout(hideBubble); setTimeout(() => goTo(m.next), 1600) }   // the other player said yes to "Play again?" while this page was open
     if (m.stickerN > seenSticker) { seenSticker = m.stickerN; if (m.sticker >= 0) showSticker(m.sticker) }
     stop.hidden = m.status === 'done' || m.status === 'declined'; hooks.redraw();
   }

@@ -8,7 +8,9 @@ const GAME_NAME = /^[a-z0-9]+(-[a-z0-9]+){0,3}$/;
 const MAX_PLAYERS_PER_CLASS = 60;
 const MAX_KEY_FAILS = 10;
 const STORY = { titleMax: 60, bodyMin: 20, bodyMax: 4000, waitingEach: 3, perClass: 300, pagesMax: 8, pageMax: 1500 };
-const MEDIA = { pic: { max: 500000, types: ['image/jpeg', 'image/png', 'image/webp'] }, sound: { max: 1400000, types: ['audio/webm', 'audio/mp4', 'audio/ogg', 'audio/mpeg', 'audio/aac', 'audio/wav'] }, spare: 40 };   // pictures and voice recordings for stories, in bytes   // stories children write for the Library. A parent reads each one first
+const MEDIA = { pic: { max: 500000, types: ['image/jpeg', 'image/png', 'image/webp'] }, sound: { max: 1400000, types: ['audio/webm', 'audio/mp4', 'audio/ogg', 'audio/mpeg', 'audio/aac', 'audio/wav'] },
+  clip: { max: 1900000, types: ['video/mp4', 'video/webm'] }, spare: 40 };   // pictures and voice recordings for stories, and short clips for a challenge, in bytes. The database takes 2 MB at most in one row
+const CHALLENGE = { titleMax: 60, entryTitleMax: 40, starsEach: 3, keep: 12 };   // each player has 3 stars to give in a challenge, never to their own clip. The class keeps its last 12 challenges
 const PARENT = { passwordMin: 8, tries: 8, lockSeconds: 900 };   // 8 wrong parent passwords locks the parents' page for 15 minutes
 const RUDE = ['fuck', 'shit', 'bitch', 'cunt', 'dick', 'cock', 'pussy', 'nigg', 'fag', 'whore', 'slut', 'bastard', 'wank', 'penis', 'vagin', 'sex', 'porn', 'nazi', 'hitler', 'rape', 'kill',
   'merde', 'putain', 'pute', 'salope', 'salaud', 'connard', 'connasse', 'encul', 'nique', 'couille', 'batard', 'bordel', 'zizi', 'viol', 'tuer'];
@@ -91,7 +93,10 @@ async function parentApi(db, path, body) {
     const stories = await db.prepare('SELECT s.id, s.title, s.body, s.pages, s.lang, s.status, s.created_at AS at, p.nickname FROM stories s JOIN players p ON p.id = s.player_id WHERE s.class_id = ? ORDER BY s.id DESC').bind(cls.id).all();
     const players = await db.prepare('SELECT p.id, p.nickname, p.key_fails, p.created_at AS at, (SELECT count(*) FROM scores s WHERE s.player_id = p.id) AS scores FROM players p WHERE p.class_id = ? ORDER BY p.nick_key').bind(cls.id).all();
     const tidy = s => ({ id: s.id, title: s.title, pages: pagesOf(s), lang: s.lang, nickname: s.nickname, at: s.at });
-    return json({ classCode: cls.code, waiting: stories.results.filter(s => s.status !== 'ok').map(tidy), shelf: stories.results.filter(s => s.status === 'ok').map(tidy),
+    const ch = await db.prepare('SELECT id, title_en, title_fr, status FROM challenges WHERE class_id = ? ORDER BY id DESC').bind(cls.id).all();
+    const en = await db.prepare('SELECT e.id, e.challenge_id, e.title, e.media_id, e.status, p.nickname, (SELECT count(*) FROM entry_stars x WHERE x.entry_id = e.id) AS stars FROM entries e JOIN players p ON p.id = e.player_id WHERE e.class_id = ? ORDER BY e.id').bind(cls.id).all();
+    const challenges = ch.results.map(c => ({ id: c.id, title: { en: c.title_en, fr: c.title_fr }, open: c.status === 'open', entries: en.results.filter(e => e.challenge_id === c.id).map(e => ({ id: e.id, title: e.title, clip: e.media_id, nickname: e.nickname, waiting: e.status !== 'ok', stars: e.stars })) }));
+    return json({ classCode: cls.code, challenges, waiting: stories.results.filter(s => s.status !== 'ok').map(tidy), shelf: stories.results.filter(s => s.status === 'ok').map(tidy),
       players: players.results.map(p => ({ id: p.id, nickname: p.nickname, scores: p.scores, locked: p.key_fails >= MAX_KEY_FAILS, at: p.at })) });
   }
   if (path === '/api/parent/media') {   // the parent looks at a picture or listens to a recording before approving
@@ -104,11 +109,36 @@ async function parentApi(db, path, body) {
     else return fail('bad-action');
     return json({ ok: true });
   }
+  if (path === '/api/parent/challenge') {   // start a new challenge (the one before closes), close one, open it again, or delete it with all its clips
+    if (body.action === 'new') {
+      const en = tidyLine(body.en), fr = tidyLine(body.fr) || en;
+      if (en.length < 2 || en.length > CHALLENGE.titleMax || fr.length > CHALLENGE.titleMax) return fail('challenge-title');
+      const n = await db.prepare('SELECT count(*) AS n FROM challenges WHERE class_id = ?').bind(cls.id).first();
+      if (n.n >= CHALLENGE.keep) return fail('challenge-many', 429);
+      await db.batch([db.prepare("UPDATE challenges SET status = 'closed' WHERE class_id = ?").bind(cls.id), db.prepare('INSERT INTO challenges (class_id, title_en, title_fr) VALUES (?, ?, ?)').bind(cls.id, en, fr)]);
+    } else if (body.action === 'close') await db.prepare("UPDATE challenges SET status = 'closed' WHERE id = ? AND class_id = ?").bind(id, cls.id).run();
+    else if (body.action === 'open') await db.batch([db.prepare("UPDATE challenges SET status = 'closed' WHERE class_id = ?").bind(cls.id), db.prepare("UPDATE challenges SET status = 'open' WHERE id = ? AND class_id = ?").bind(id, cls.id)]);
+    else if (body.action === 'delete') await db.batch([
+      db.prepare('DELETE FROM entry_stars WHERE challenge_id = ? AND challenge_id IN (SELECT id FROM challenges WHERE class_id = ?)').bind(id, cls.id),
+      db.prepare('DELETE FROM media WHERE class_id = ? AND entry_id IN (SELECT id FROM entries WHERE challenge_id = ?)').bind(cls.id, id),
+      db.prepare('DELETE FROM entries WHERE challenge_id = ? AND class_id = ?').bind(id, cls.id),
+      db.prepare('DELETE FROM challenges WHERE id = ? AND class_id = ?').bind(id, cls.id)]);
+    else return fail('bad-action');
+    return json({ ok: true });
+  }
+  if (path === '/api/parent/entry') {   // watch a clip, then show it to the class or delete it
+    if (body.action === 'approve') await db.prepare("UPDATE entries SET status = 'ok' WHERE id = ? AND class_id = ?").bind(id, cls.id).run();
+    else if (body.action === 'delete') await db.batch([db.prepare('DELETE FROM entry_stars WHERE entry_id IN (SELECT id FROM entries WHERE id = ? AND class_id = ?)').bind(id, cls.id),
+      db.prepare('DELETE FROM media WHERE entry_id = ? AND class_id = ?').bind(id, cls.id), db.prepare('DELETE FROM entries WHERE id = ? AND class_id = ?').bind(id, cls.id)]);
+    else return fail('bad-action');
+    return json({ ok: true });
+  }
   if (path === '/api/parent/player') {
     const p = await db.prepare('SELECT id FROM players WHERE id = ? AND class_id = ?').bind(id, cls.id).first();
     if (!p) return fail('no-player', 404);
     if (body.action === 'unlock') await db.prepare('UPDATE players SET key_fails = 0 WHERE id = ?').bind(id).run();
-    else if (body.action === 'remove') await db.batch(['scores', 'devices', 'media', 'stories'].map(t => db.prepare(`DELETE FROM ${t} WHERE player_id = ?`).bind(id)).concat(db.prepare('DELETE FROM players WHERE id = ?').bind(id)));
+    else if (body.action === 'remove') await db.batch([db.prepare('DELETE FROM entry_stars WHERE player_id = ? OR entry_id IN (SELECT id FROM entries WHERE player_id = ?)').bind(id, id)]
+      .concat(['scores', 'devices', 'media', 'stories', 'entries'].map(t => db.prepare(`DELETE FROM ${t} WHERE player_id = ?`).bind(id)), db.prepare('DELETE FROM players WHERE id = ?').bind(id)));
     else return fail('bad-action');
     return json({ ok: true });
   }
@@ -129,15 +159,16 @@ async function api(request, env, path) {
     const data = await request.arrayBuffer();
     if (!data.byteLength) return fail('media-type');
     if (data.byteLength > rule.max) return fail('media-big', 413);
-    await db.prepare("DELETE FROM media WHERE player_id = ? AND story_id IS NULL AND created_at < datetime('now', '-1 day')").bind(me.id).run();   // tidy away files that never went into a story
-    const n = await db.prepare('SELECT count(*) AS n FROM media WHERE player_id = ? AND story_id IS NULL').bind(me.id).first();
+    await db.prepare("DELETE FROM media WHERE player_id = ? AND story_id IS NULL AND entry_id IS NULL AND created_at < datetime('now', '-1 day')").bind(me.id).run();   // tidy away files that never went into a story
+    if (kind === 'clip') await db.prepare("DELETE FROM media WHERE player_id = ? AND kind = 'clip' AND entry_id IS NULL").bind(me.id).run();   // clips are big, so only the newest unsent one is kept
+    const n = await db.prepare('SELECT count(*) AS n FROM media WHERE player_id = ? AND story_id IS NULL AND entry_id IS NULL').bind(me.id).first();
     if (n.n >= MEDIA.spare) return fail('media-many', 429);
     const made = await db.prepare('INSERT INTO media (class_id, player_id, kind, mime, size, data) VALUES (?, ?, ?, ?, ?, ?)').bind(me.class_id, me.id, kind, mime, data.byteLength, data).run();
     return json({ id: made.meta.last_row_id });
   }
   if (path.startsWith('/api/media/') && method === 'GET') {   // only your own class can fetch it, and only once the story is approved (or it is your own)
     const me = await whoIs(request, db); if (!me) return fail('who-are-you', 401);
-    const m = await db.prepare("SELECT m.mime, m.data FROM media m LEFT JOIN stories s ON s.id = m.story_id WHERE m.id = ? AND m.class_id = ? AND (m.player_id = ? OR s.status = 'ok')").bind(Number(path.slice(11)) || 0, me.class_id, me.id).first();
+    const m = await db.prepare("SELECT m.mime, m.data FROM media m LEFT JOIN stories s ON s.id = m.story_id LEFT JOIN entries e ON e.id = m.entry_id WHERE m.id = ? AND m.class_id = ? AND (m.player_id = ? OR s.status = 'ok' OR e.status = 'ok')").bind(Number(path.slice(11)) || 0, me.class_id, me.id).first();
     return m ? sendMedia(m) : fail('not-found', 404);
   }
   let body = {};
@@ -200,6 +231,40 @@ async function api(request, env, path) {
     }
     const made = await db.prepare('INSERT INTO stories (class_id, player_id, lang, title, body, pages) VALUES (?, ?, ?, ?, ?, ?)').bind(me.class_id, me.id, lang, title, text, JSON.stringify(pages)).run();
     if (ids.length) await db.batch(ids.map(([id]) => db.prepare('UPDATE media SET story_id = ? WHERE id = ? AND player_id = ?').bind(made.meta.last_row_id, id, me.id)));
+    return json({ ok: true });
+  }
+
+  if (path === '/api/challenge' && method === 'GET') {   // the newest challenge of the class, with the clips a parent has approved and your own
+    const c = await db.prepare('SELECT id, title_en, title_fr, status FROM challenges WHERE class_id = ? ORDER BY id DESC LIMIT 1').bind(me.class_id).first();
+    if (!c) return json({ challenge: null });
+    const rows = await db.prepare("SELECT e.id, e.title, e.media_id, e.status, e.player_id, p.nickname, (SELECT count(*) FROM entry_stars x WHERE x.entry_id = e.id) AS stars, (SELECT count(*) FROM entry_stars x WHERE x.entry_id = e.id AND x.player_id = ?) AS starred FROM entries e JOIN players p ON p.id = e.player_id WHERE e.challenge_id = ? AND (e.status = 'ok' OR e.player_id = ?) ORDER BY e.id").bind(me.id, c.id, me.id).all();
+    const given = await db.prepare('SELECT count(*) AS n FROM entry_stars WHERE challenge_id = ? AND player_id = ?').bind(c.id, me.id).first();
+    return json({ challenge: { id: c.id, title: { en: c.title_en, fr: c.title_fr }, open: c.status === 'open', starsLeft: Math.max(0, CHALLENGE.starsEach - given.n),
+      entries: rows.results.map(e => ({ id: e.id, title: e.title, clip: e.media_id, nickname: e.nickname, mine: e.player_id === me.id, waiting: e.status !== 'ok', stars: e.stars, starred: !!e.starred })) } });
+  }
+  if (path === '/api/challenge/enter' && method === 'POST') {   // one clip each. Sending another one replaces the first, and it waits for a parent again
+    const c = await db.prepare("SELECT id FROM challenges WHERE id = ? AND class_id = ? AND status = 'open'").bind(Number(body.challenge) || 0, me.class_id).first();
+    if (!c) return fail('no-challenge', 404);
+    const title = tidyLine(body.title), flat = plain(title).replace(/[^a-z0-9]/g, '');
+    if (title.length < 2 || title.length > CHALLENGE.entryTitleMax || RUDE.some(w => flat.includes(w))) return fail('entry-title');
+    const m = await db.prepare("SELECT id FROM media WHERE id = ? AND player_id = ? AND kind = 'clip' AND entry_id IS NULL").bind(Number(body.clip) || 0, me.id).first();
+    if (!m) return fail('media-gone');
+    const old = await db.prepare('SELECT id FROM entries WHERE challenge_id = ? AND player_id = ?').bind(c.id, me.id).first();
+    if (old) await db.batch([db.prepare('DELETE FROM entry_stars WHERE entry_id = ?').bind(old.id), db.prepare('DELETE FROM media WHERE entry_id = ? AND player_id = ?').bind(old.id, me.id), db.prepare('DELETE FROM entries WHERE id = ?').bind(old.id)]);
+    const made = await db.prepare('INSERT INTO entries (challenge_id, class_id, player_id, title, media_id) VALUES (?, ?, ?, ?, ?)').bind(c.id, me.class_id, me.id, title, m.id).run();
+    await db.prepare('UPDATE media SET entry_id = ? WHERE id = ?').bind(made.meta.last_row_id, m.id).run();
+    return json({ ok: true });
+  }
+  if (path === '/api/challenge/star' && method === 'POST') {   // give a star to a classmate's clip, or take it back
+    const e = await db.prepare("SELECT e.id, e.challenge_id, e.player_id FROM entries e JOIN challenges c ON c.id = e.challenge_id WHERE e.id = ? AND e.class_id = ? AND e.status = 'ok' AND c.status = 'open'").bind(Number(body.entry) || 0, me.class_id).first();
+    if (!e) return fail('no-challenge', 404);
+    if (e.player_id === me.id) return fail('own-clip');
+    if (body.on === false) await db.prepare('DELETE FROM entry_stars WHERE entry_id = ? AND player_id = ?').bind(e.id, me.id).run();
+    else {
+      const given = await db.prepare('SELECT count(*) AS n FROM entry_stars WHERE challenge_id = ? AND player_id = ?').bind(e.challenge_id, me.id).first();
+      if (given.n >= CHALLENGE.starsEach) return fail('no-stars', 429);
+      await db.prepare('INSERT OR IGNORE INTO entry_stars (entry_id, player_id, challenge_id) VALUES (?, ?, ?)').bind(e.id, me.id, e.challenge_id).run();
+    }
     return json({ ok: true });
   }
 

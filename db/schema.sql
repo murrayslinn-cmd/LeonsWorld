@@ -50,7 +50,8 @@ CREATE TABLE IF NOT EXISTS media (          -- pictures and voice recordings chi
   class_id INTEGER NOT NULL REFERENCES classes(id),
   player_id INTEGER NOT NULL REFERENCES players(id),
   story_id INTEGER,                         -- empty until the story is sent
-  kind TEXT NOT NULL,                       -- 'pic' or 'sound'
+  entry_id INTEGER,                         -- set when a clip is entered in a challenge
+  kind TEXT NOT NULL,                       -- 'pic', 'sound' or 'clip'
   mime TEXT NOT NULL,
   size INTEGER NOT NULL DEFAULT 0,
   data BLOB NOT NULL,
@@ -58,3 +59,29 @@ CREATE TABLE IF NOT EXISTS media (          -- pictures and voice recordings chi
 );
 CREATE INDEX IF NOT EXISTS media_story ON media(story_id);
 CREATE INDEX IF NOT EXISTS media_player ON media(player_id, story_id);
+CREATE TABLE IF NOT EXISTS challenges (     -- a challenge the class parent starts, like "best slow-mo crash". One is open at a time
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  class_id INTEGER NOT NULL REFERENCES classes(id),
+  title_en TEXT NOT NULL,
+  title_fr TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'open',      -- 'open' takes clips and stars; 'closed' shows the winners
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS challenges_class ON challenges(class_id, id);
+CREATE TABLE IF NOT EXISTS entries (        -- one clip per player per challenge
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  challenge_id INTEGER NOT NULL REFERENCES challenges(id),
+  class_id INTEGER NOT NULL REFERENCES classes(id),
+  player_id INTEGER NOT NULL REFERENCES players(id),
+  title TEXT NOT NULL,
+  media_id INTEGER NOT NULL,
+  status TEXT NOT NULL DEFAULT 'waiting',   -- 'waiting' until the class parent has watched it, then 'ok'
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE (challenge_id, player_id)
+);
+CREATE TABLE IF NOT EXISTS entry_stars (    -- who gave a star to which clip
+  entry_id INTEGER NOT NULL REFERENCES entries(id),
+  player_id INTEGER NOT NULL REFERENCES players(id),
+  challenge_id INTEGER NOT NULL,
+  PRIMARY KEY (entry_id, player_id)
+);

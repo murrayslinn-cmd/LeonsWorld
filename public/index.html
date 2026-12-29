@@ -98,8 +98,7 @@ a:focus-visible,button:focus-visible{outline:4px solid var(--sun);outline-offset
   <a class="place sign" href="#stars" tabindex="-1" aria-hidden="true" data-cx="500"><rect class="tag" y="528" height="52" rx="26" fill="#12275a"/><text id="starsign" y="564" font-size="28" fill="#fff">Trophies</text></a>
 
   <!-- not built yet -->
-  <g class="soon" data-cx="400" opacity=".95"><rect class="dash" y="590" height="50" rx="12" fill="#ffffffb0" stroke="#12275a" stroke-width="4" stroke-dasharray="9 8"/>
-    <text class="nm" y="624" font-size="23" fill="#12275a" data-t="challenge">Weekly Challenge</text><rect class="pill" y="601" height="28" rx="14" fill="#12275a"/><text class="sn" y="622" font-size="17" fill="#ffd21f" data-t="soon">SOON</text></g>
+  <a class="place sign" href="#challenge" data-cx="400" data-ta="chAria" aria-label="Open the Challenge"><rect class="tag" y="588" height="52" rx="26" fill="#ff7a1a"/><text y="624" font-size="28" fill="#2a1000" data-t="challenge">Challenge</text></a>
   <g class="soon" data-cx="400" opacity=".95"><rect class="dash" y="646" height="50" rx="12" fill="#ffffffb0" stroke="#12275a" stroke-width="4" stroke-dasharray="9 8"/>
     <text class="nm" y="680" font-size="23" fill="#12275a" data-t="ideas">Ideas Box</text><rect class="pill" y="657" height="28" rx="14" fill="#12275a"/><text class="sn" y="678" font-size="17" fill="#ffd21f" data-t="soon">SOON</text></g>
   <a class="place sign" href="#summer" data-cx="400" data-ta="summerAria" aria-label="Play Léon's Summer Resort"><rect class="tag" y="706" height="52" rx="26" fill="#12275a"/><text y="742" font-size="28" fill="#fff" data-t="summer">Summer Resort</text></a>
@@ -294,6 +293,22 @@ a:focus-visible,button:focus-visible{outline:4px solid var(--sun);outline-offset
 .md.m1{background:#c98a4a;border:3px solid #8a5a2b}.md.m2{background:#cfd8e6;border:3px solid #7f8da8}.md.m3{background:var(--sun);border:3px solid #e0a000}
 /* The class parent's page */
 #approve{background:var(--snow);color:var(--ink)}
+#challenge .card{background:#fff;box-shadow:0 8px 0 #b94a00;text-align:left;width:min(620px,100%)}
+#challenge .card{color:var(--ink)}
+#challenge h1{text-align:center;color:#b94a00;font-size:clamp(34px,9vw,46px)}
+#chNow{background:var(--orange);color:#2a1000;border-radius:18px;padding:12px 14px;text-align:center;font:400 26px/1.1 var(--show)}
+#chNow small{display:block;font:900 15px var(--talk);margin-top:4px}
+#chStudio,#chJoin{text-decoration:none;text-align:center;display:grid;place-items:center}
+#chLeft{text-align:center;font-weight:900;margin:0;min-height:1.4em}
+#chList{display:grid;gap:10px}
+.clip{background:var(--snow);border-radius:16px;padding:10px 12px;display:grid;gap:8px}
+.clip b{overflow-wrap:anywhere}.clip i{font-style:normal;font-size:15px;color:#5b78c7}
+.clip video,.apitem video{width:100%;max-height:60vh;border-radius:12px;background:#000;display:block}
+.clip div{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.star{min-height:46px;padding:4px 16px;border-radius:14px;background:#fff;border:3px solid #e0a000;color:var(--ink);font-weight:900}
+.star[aria-pressed="true"]{background:var(--sun)}.star:disabled{opacity:.55}
+.place{font-weight:900;color:#b94a00}
+.apitem input{font:900 17px var(--talk);min-height:46px;border-radius:12px;border:3px solid #9db4e6;padding:0 10px;width:100%;color:var(--ink);background:#fff}
 #approve .card{background:#fff;box-shadow:0 8px 0 #c9d9f2;text-align:left;width:min(620px,100%)}
 #approve h1{font-size:clamp(30px,8vw,40px);color:#1769e0}
 #approve h2{font-size:21px;margin-top:8px}
@@ -363,6 +378,18 @@ a:focus-visible,button:focus-visible{outline:4px solid var(--sun);outline-offset
     <div id="medals"></div>
   </div>
 </section>
+<section id="challenge" class="room" hidden>
+  <a class="back" href="#world" data-t="back">Back to Léon's World</a>
+  <div class="card">
+    <h1 data-t="chTitle">Challenge</h1>
+    <div id="chNow"></div>
+    <p class="small" id="chSay"></p>
+    <a class="go" id="chStudio" href="#slowmo" data-t="chStudio"></a>
+    <a class="alt" id="chJoin" href="#me" data-t="writeJoinGo" hidden></a>
+    <p id="chLeft"></p>
+    <div id="chList"></div>
+  </div>
+</section>
 <section id="approve" class="room" hidden>
   <a class="back" href="#parents" data-t="parents">For parents</a>
   <div class="card">
@@ -391,6 +418,15 @@ const WORLD = {
   secretCode: 'magicears1',   // type this in the Magic Show to see how the trick works
   robotHeard: 10              // Robo-Yeti has heard this many jokes. Hear more to beat him!
 };
+// Ideas for challenges. The class parent taps one to start it, or types a new one. English first, then French.
+const CHALLENGE_IDEAS = [
+  ['Best slow-mo crash', 'Le plus beau crash au ralenti'],
+  ['Longest slow-mo jump', 'Le plus long saut au ralenti'],
+  ['Closest photo finish', 'L\'arrivée la plus serrée'],
+  ['Best domino run', 'La plus belle chute de dominos'],
+  ['Biggest splash', 'Le plus gros plouf'],
+  ['Fastest car: show your speed trap', 'La voiture la plus rapide : montre ton radar']
+];
 // The jokes. English jokes for English, French jokes for French: they are different jokes, not translations.
 // Add your own like this:  ['The question?', 'The funny answer!'],
 const JOKES = {
@@ -680,11 +716,18 @@ const WORDS = {
     starsTitle: 'Trophy Room', starsSay: 'Every game has three medals. Bronze is 1 star, silver is 2 and gold is 3.', starsTotal: (n, all) => n + (n === 1 ? ' star' : ' stars') + ' out of ' + all,
     medal: ['', 'Bronze', 'Silver', 'Gold'], yourBest: 'Your best: ', notYet: 'Not played yet', nextMedal: (m, v) => 'Next medal: ' + m + ', ' + v, allGold: 'All three medals!',
     beatLevel: l => 'beat Robo-Yeti on ' + l, orMore: v => v + ' or more', orLess: v => v + ' or less', groups: { library: 'Library', summer: 'Summer Resort', winter: 'Winter Resort' }, levels: ['', 'Easy', 'Medium', 'Hard'], shots: 'shots',
-    apTitle: 'Class parent', apSay: 'For the parent who runs this class. Read new stories before they go on the shelf, and remove players.',
+    chTitle: 'Challenge', chStudio: 'Slow-Mo Studio', chNone: 'No challenge yet', chOpen: 'Open now: send your clip!', chClosed: 'Finished. Here are the results.',
+    chRules: 'Make a slow-mo clip in the Studio, up to 10 seconds. Toys and cars only: no people and no faces. A grown-up watches every clip first. You have 3 stars to give to the clips you like best.',
+    chLive: 'The Studio works anywhere. The challenge only works at leonsworld.app.', chJoin: 'The Studio is open to everyone. Join your class to enter the challenge and give stars.',
+    chLeft: n => n ? 'You have ' + n + ' star' + (n > 1 ? 's' : '') + ' left to give.' : 'You have given all your stars. Tap a yellow star to take it back.', chEmpty: 'No clips yet. Be the first!',
+    chWatch: 'Watch', chMine: 'Your clip', chWaiting: 'Your clip: waiting for a grown-up', chStar: n => 'Give a star. It has ' + n, chPlace: ['1st place', '2nd place', '3rd place'],
+    apChallenge: 'Challenge', apChNew: 'Start a new challenge', apChSay: 'Tap an idea or type your own. The challenge before it closes. It stays open until you close it.', apChEn: 'The challenge in English', apChFr: 'The challenge in French',
+    apChStart: 'Start it', apShow: 'Show it to the class', apIsOpen: 'open', apIsClosed: 'finished', apChClose: 'Close it and show the results', apChOpen: 'Open it again', apChNoClips: 'No clips yet.',
+    apTitle: 'Class parent', apSay: 'For the parent who runs this class. Read new stories before they go on the shelf, start challenges and watch the clips, and remove players.',
     apFirst: 'This class has no parent password yet. Choose one now, at least 8 letters or numbers, and press the button again. Whoever sets it first runs the class, so do it today.',
     lblPass: 'Parent password', apOpen: 'Open', apSet: 'Set this password', apWaiting: 'Stories waiting', apNone: 'Nothing is waiting.', apShelf: 'Stories on the shelf', apNoShelf: 'None yet.', apPlayers: 'Players',
     approve: 'Put on the shelf', del: 'Delete', sure: 'Sure? Tap again', remove: 'Remove player', unlock: 'Unlock', nScores: n => n + (n === 1 ? ' score' : ' scores'), apLocked: 'Too many wrong tries. Try again in 15 minutes.', parentsLink: 'I run a class: stories and players',
-    challenge: 'Weekly Challenge', ideas: 'Ideas Box', soon: 'SOON', tap: 'Tap a place to go there', back: "Back to Léon's World",
+    challenge: 'Challenge', chAria: 'Open the Challenge', ideas: 'Ideas Box', soon: 'SOON', tap: 'Tap a place to go there', back: "Back to Léon's World",
     parents: 'For parents', friends: 'Play with friends', lblClass: 'Class code', lblNick: 'Your nickname', lblKey: 'Your player key',
     joinSay: 'Ask a grown-up for the class code. Then choose a nickname. Do not use your real name!', backSay: 'Type your class code, your nickname and your player key.',
     join: 'Join!', comeIn: 'Come in!', haveKey: 'I already have a player key', amNew: 'I am new here',
@@ -702,12 +745,13 @@ const WORDS = {
     parentsHtml: '<h1>For parents</h1>' +
       '<h2>What this is</h2><p>Léon\'s World is a small family project: games made by a child and his dad, for friends and family. There are no adverts, no purchases and no chat. Children cannot send each other messages.</p>' +
       '<h2>Stories</h2><p>A child who has joined a class can make a book for the Library: words, photos or drawings, and a recording of their own voice reading it. Nobody else can see or hear it until the parent who runs the class has checked every page and put it on the shelf. Then only that class can open it, signed with the nickname. We ask children not to photograph faces, and photos are stripped of the place and time the camera adds. The class parent can delete any story, with its pictures and recordings, at any time.</p>' +
-      '<h2>What is kept</h2><p>Nothing, unless your child joins a class scoreboard. Then we keep a made-up nickname, the class code, their best scores, any stories they send (with their pictures and voice recordings) and a scrambled copy of their player key. The tablet or phone itself remembers the language, the jokes heard and the best scores.</p>' +
+      '<h2>Slow-Mo Studio and the Challenge</h2><p>In the Slow-Mo Studio a child opens a video from the tablet to study it frame by frame, measure a toy car\'s speed or make a short movie. That video never leaves the tablet. If the class has a challenge open, a child who has joined the class can enter the finished movie: 10 seconds at most, with the original sound left out. The rule is toys and cars only, no people and no faces. Nobody else sees a clip until the parent who runs the class has watched it. Then only that class can watch it and give it stars. There are no comments. The class parent can delete any clip at any time. Please tell your child the rule before they film.</p>' +
+      '<h2>What is kept</h2><p>Nothing, unless your child joins a class scoreboard. Then we keep a made-up nickname, the class code, their best scores, any stories they send (with their pictures and voice recordings), any challenge clip they send and a scrambled copy of their player key. The tablet or phone itself remembers the language, the jokes heard and the best scores.</p>' +
       '<h2>What is never asked for</h2><p>No real names, email addresses, photos, birthdays or locations. Please help your child choose a nickname that is not their real name.</p>' +
       '<h2>Who can see it</h2><p>Only people who have the same class code can see that class\'s nicknames and scores.</p>' +
       '<h2>Removing a player</h2><p>Ask the parent who gave you the class code. The player and all their scores will be deleted.</p>' +
       '<h2>Where it lives</h2><p>The site and its database are hosted by Cloudflare. The database was set up in Western Europe.</p>' +
-      '<p><a href="#approve">I run a class: stories and players</a></p>',
+      '<p><a href="#approve">I run a class: stories, challenges and players</a></p>',
     jokeDay: 'Joke of the day', jokeN: (n, all) => 'Joke ' + n + ' of ' + all, tell: 'Tell me!', next: 'Next joke', ha: 'HA HA!', groan: 'GROAN...',
     giggle: 'The machine giggles so much a bolt falls off.', sorry: 'The machine goes bright red and hides.',
     heard: (n, all) => 'You have heard ' + n + ' of ' + all + ' jokes.', beat: 'You beat Robo-Yeti!',
@@ -739,11 +783,18 @@ const WORDS = {
     starsTitle: 'Salle des Trophées', starsSay: 'Chaque jeu a trois médailles. Le bronze vaut 1 étoile, l\'argent 2 et l\'or 3.', starsTotal: (n, all) => n + (n > 1 ? ' étoiles' : ' étoile') + ' sur ' + all,
     medal: ['', 'Bronze', 'Argent', 'Or'], yourBest: 'Ton record : ', notYet: 'Pas encore joué', nextMedal: (m, v) => 'Prochaine médaille : ' + m + ', ' + v, allGold: 'Les trois médailles !',
     beatLevel: l => 'bats Robo-Yéti en niveau ' + l, orMore: v => v + ' ou plus', orLess: v => v + ' ou moins', groups: { library: 'Bibliothèque', summer: 'Station d\'Été', winter: 'Station d\'Hiver' }, levels: ['', 'Facile', 'Moyen', 'Difficile'], shots: 'coups',
-    apTitle: 'Parent de la classe', apSay: 'Pour le parent qui gère cette classe : lire les nouvelles histoires avant de les mettre sur l\'étagère, et retirer des joueurs.',
+    chTitle: 'Défi', chStudio: 'Studio Ralenti', chNone: 'Pas encore de défi', chOpen: 'Ouvert : envoie ton clip !', chClosed: 'Terminé. Voici les résultats.',
+    chRules: 'Fabrique un clip au ralenti dans le Studio, 10 secondes maximum. Seulement des jouets et des voitures : pas de personnes, pas de visages. Un adulte regarde chaque clip avant. Tu as 3 étoiles à donner aux clips que tu préfères.',
+    chLive: 'Le Studio marche partout. Le défi marche seulement sur leonsworld.app.', chJoin: 'Le Studio est ouvert à tous. Rejoins ta classe pour participer au défi et donner des étoiles.',
+    chLeft: n => n ? 'Il te reste ' + n + ' étoile' + (n > 1 ? 's' : '') + ' à donner.' : 'Tu as donné toutes tes étoiles. Touche une étoile jaune pour la reprendre.', chEmpty: 'Pas encore de clip. Sois le premier !',
+    chWatch: 'Regarder', chMine: 'Ton clip', chWaiting: 'Ton clip : en attente d\'un adulte', chStar: n => 'Donner une étoile. Il en a ' + n, chPlace: ['1re place', '2e place', '3e place'],
+    apChallenge: 'Défi', apChNew: 'Lancer un nouveau défi', apChSay: 'Touchez une idée ou écrivez la vôtre. Le défi précédent se ferme. Celui-ci reste ouvert jusqu\'à ce que vous le fermiez.', apChEn: 'Le défi en anglais', apChFr: 'Le défi en français',
+    apChStart: 'Lancer', apShow: 'Montrer à la classe', apIsOpen: 'ouvert', apIsClosed: 'terminé', apChClose: 'Fermer et afficher les résultats', apChOpen: 'Rouvrir', apChNoClips: 'Pas encore de clip.',
+    apTitle: 'Parent de la classe', apSay: 'Pour le parent qui gère cette classe : lire les nouvelles histoires avant de les mettre sur l\'étagère, lancer des défis et regarder les clips, et retirer des joueurs.',
     apFirst: 'Cette classe n\'a pas encore de mot de passe parent. Choisissez-en un maintenant, d\'au moins 8 lettres ou chiffres, puis appuyez de nouveau sur le bouton. La première personne qui le choisit gère la classe : faites-le dès aujourd\'hui.',
     lblPass: 'Mot de passe parent', apOpen: 'Ouvrir', apSet: 'Choisir ce mot de passe', apWaiting: 'Histoires en attente', apNone: 'Rien en attente.', apShelf: 'Histoires sur l\'étagère', apNoShelf: 'Aucune pour l\'instant.', apPlayers: 'Joueurs',
     approve: 'Mettre sur l\'étagère', del: 'Supprimer', sure: 'Sûr ? Touchez encore', remove: 'Retirer le joueur', unlock: 'Débloquer', nScores: n => n + (n > 1 ? ' scores' : ' score'), apLocked: 'Trop d\'essais ratés. Réessayez dans 15 minutes.', parentsLink: 'Je gère une classe : histoires et joueurs',
-    challenge: 'Défi de la Semaine', ideas: 'Boîte à Idées', soon: 'BIENTÔT', tap: 'Touche un endroit pour y aller', back: 'Retour au Monde de Léon',
+    challenge: 'Défi', chAria: 'Ouvrir le Défi', ideas: 'Boîte à Idées', soon: 'BIENTÔT', tap: 'Touche un endroit pour y aller', back: 'Retour au Monde de Léon',
     parents: 'Pour les parents', friends: 'Jouer avec les copains', lblClass: 'Code de la classe', lblNick: 'Ton surnom', lblKey: 'Ta clé de joueur',
     joinSay: 'Demande le code de la classe à un adulte. Puis choisis un surnom. Pas ton vrai nom !', backSay: 'Tape le code de la classe, ton surnom et ta clé de joueur.',
     join: 'C\'est parti !', comeIn: 'Entrer !', haveKey: 'J\'ai déjà une clé de joueur', amNew: 'Je suis nouveau',
@@ -761,12 +812,13 @@ const WORDS = {
     parentsHtml: '<h1>Pour les parents</h1>' +
       '<h2>C\'est quoi ?</h2><p>Le Monde de Léon est un petit projet de famille : des jeux créés par un enfant et son papa, pour les amis et la famille. Il n\'y a ni publicité, ni achat, ni messagerie. Les enfants ne peuvent pas s\'envoyer de messages.</p>' +
       '<h2>Les histoires</h2><p>Un enfant qui a rejoint une classe peut fabriquer un livre pour la Bibliothèque : du texte, des photos ou des dessins, et un enregistrement de sa propre voix qui le lit. Personne d\'autre ne peut le voir ni l\'écouter tant que le parent qui gère la classe n\'a pas vérifié chaque page et mis le livre sur l\'étagère. Ensuite, seule cette classe peut l\'ouvrir, signé du surnom. Nous demandons aux enfants de ne pas photographier de visages, et les photos sont débarrassées du lieu et de l\'heure ajoutés par l\'appareil. Le parent de la classe peut supprimer une histoire, avec ses images et ses enregistrements, à tout moment.</p>' +
-      '<h2>Ce qui est conservé</h2><p>Rien, sauf si votre enfant rejoint le classement d\'une classe. Dans ce cas, nous gardons un surnom inventé, le code de la classe, ses meilleurs scores, les histoires envoyées (avec leurs images et leurs enregistrements) et une copie brouillée de sa clé de joueur. La tablette ou le téléphone retient la langue, les blagues écoutées et les meilleurs scores.</p>' +
+      '<h2>Le Studio Ralenti et le Défi</h2><p>Dans le Studio Ralenti, un enfant ouvre une vidéo de la tablette pour l\'étudier image par image, mesurer la vitesse d\'une petite voiture ou fabriquer un petit film. Cette vidéo ne quitte jamais la tablette. Si la classe a un défi ouvert, un enfant qui a rejoint la classe peut envoyer le film terminé : 10 secondes maximum, sans le son d\'origine. La règle : seulement des jouets et des voitures, pas de personnes, pas de visages. Personne d\'autre ne voit un clip tant que le parent qui gère la classe ne l\'a pas regardé. Ensuite, seule cette classe peut le regarder et lui donner des étoiles. Il n\'y a pas de commentaires. Le parent de la classe peut supprimer un clip à tout moment. Merci d\'expliquer la règle à votre enfant avant qu\'il filme.</p>' +
+      '<h2>Ce qui est conservé</h2><p>Rien, sauf si votre enfant rejoint le classement d\'une classe. Dans ce cas, nous gardons un surnom inventé, le code de la classe, ses meilleurs scores, les histoires envoyées (avec leurs images et leurs enregistrements), le clip envoyé pour un défi et une copie brouillée de sa clé de joueur. La tablette ou le téléphone retient la langue, les blagues écoutées et les meilleurs scores.</p>' +
       '<h2>Ce qui n\'est jamais demandé</h2><p>Ni vrai nom, ni adresse e-mail, ni photo, ni date de naissance, ni position. Aidez votre enfant à choisir un surnom qui n\'est pas son vrai nom.</p>' +
       '<h2>Qui peut voir</h2><p>Seules les personnes qui ont le même code de classe voient les surnoms et les scores de cette classe.</p>' +
       '<h2>Supprimer un joueur</h2><p>Demandez au parent qui vous a donné le code de la classe. Le joueur et tous ses scores seront supprimés.</p>' +
       '<h2>Hébergement</h2><p>Le site et sa base de données sont hébergés par Cloudflare. La base de données a été créée en Europe de l\'Ouest.</p>' +
-      '<p><a href="#approve">Je gère une classe : histoires et joueurs</a></p>',
+      '<p><a href="#approve">Je gère une classe : histoires, défis et joueurs</a></p>',
     jokeDay: 'Blague du jour', jokeN: (n, all) => 'Blague ' + n + ' sur ' + all, tell: 'Raconte !', next: 'Blague suivante', ha: 'HA HA !', groan: 'BOUH...',
     giggle: 'La machine rigole tellement qu\'elle perd un boulon.', sorry: 'La machine devient toute rouge et se cache.',
     heard: (n, all) => 'Tu as écouté ' + n + ' blague' + (n > 1 ? 's' : '') + ' sur ' + all + '.', beat: 'Tu as battu Robo-Yéti !',
@@ -832,7 +884,7 @@ function speak() {   // put every word on the page into the chosen language
   for (const b of document.querySelectorAll('#lang button')) b.setAttribute('aria-pressed', b.dataset.lang === lang);
   $('title').setAttribute('font-size', T.titleSize); $('game').title = T.line; $('padsay').textContent = T.padsay;
   fitSigns(); jokeStart(); magicDraw(); $('parentstext').innerHTML = T.parentsHtml; meDraw(); boardDraw();
-  starSign(); libDraw(); starsDraw(); writeDraw(); approveDraw(); if (!$('read').hidden) show();
+  starSign(); libDraw(); starsDraw(); writeDraw(); approveDraw(); chDraw(); if (!$('read').hidden) show();
   if (!$('secret').hidden) $('secret').innerHTML = T.secret(add, answer, 3);
 }
 for (const b of document.querySelectorAll('#lang button')) b.onclick = () => { lang = b.dataset.lang; put('lang', lang); sound.pop(); speak(); $('game').removeAttribute('src') };   // the game reads the language when it loads, so it loads again next time
@@ -840,8 +892,8 @@ if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitSigns);
 
 // ----- going from place to place -----
 const rooms = { jokes: $('jokes'), magic: $('magic'), resort: $('line'), summer: $('line'), chess: $('line'), four: $('line'), me: $('me'), parents: $('parents'),
-  library: $('library'), read: $('read'), write: $('write'), stars: $('stars'), approve: $('approve') };
-const GAMES = { resort: ['leons-resort.html', 'line'], summer: ['leons-resort.html#summer', 'summer'], chess: ['chess.html', 'chess'], four: ['four.html', 'four'] };   // one game file holds both resorts; #summer on the end opens the summer one
+  library: $('library'), read: $('read'), write: $('write'), stars: $('stars'), approve: $('approve'), challenge: $('challenge'), slowmo: $('line') };
+const GAMES = { resort: ['leons-resort.html', 'line'], summer: ['leons-resort.html#summer', 'summer'], chess: ['chess.html', 'chess'], four: ['four.html', 'four'], slowmo: ['slowmo.html', 'chStudio'] };   // one game file holds both resorts; #summer on the end opens the summer one
 function show() {
   const [name, what] = location.hash.slice(1).split('='), room = rooms[name];
   $('world').hidden = !!room;
@@ -857,13 +909,14 @@ function show() {
   if (name === 'read') readOpen(what);
   if (name === 'write') writeDraw();
   if (name === 'stars') starsDraw();
+  if (name === 'challenge') chLoad();
   if (name !== 'approve') { ap = apData = null; apClaim = false } else approveOpen();
   if (name === 'me') meOpen(); else sync();
   starSign();
   if (room && !GAMES[name]) room.scrollTo(0, 0);
 }
 addEventListener('hashchange', show);
-addEventListener('message', e => { if (e.data === 'leons-world-home') location.hash = 'world'; if (e.data === 'leons-world-library') location.hash = 'library' });
+addEventListener('message', e => { if (e.data === 'leons-world-home') location.hash = 'world'; if (e.data === 'leons-world-library') location.hash = 'library'; if (e.data === 'leons-world-challenge') location.hash = 'challenge' });
 $('game').addEventListener('load', () => $('game').focus());
 
 // ----- Joke Machine -----
@@ -1248,6 +1301,32 @@ $('wForm').onsubmit = async e => {
   } catch (err) { wBusy = false; $('wSendB').disabled = false; wNote(T.err[err.message] || T.err.server); sound.oops() }
 };
 
+// ----- the Challenge: the class parent sets a theme, everyone sends one short clip, and the class gives stars -----
+let chData = null, chBusy = false;
+async function chLoad() { chDraw(); if (!online || !player) return; try { chData = (await call('/api/challenge')).challenge || 0 } catch { chData = null } chDraw() }
+function chDraw() {
+  if (!$('chNow')) return;
+  const c = chData, ok = online && !!player, el = $('chList'); el.textContent = '';
+  $('chNow').textContent = ''; $('chNow').append(c ? c.title[lang] || c.title.en : T.chNone); if (c) $('chNow').append(mk('small', '', c.open ? T.chOpen : T.chClosed));
+  $('chSay').textContent = !online ? T.chLive : !ok ? T.chJoin : T.chRules; $('chJoin').hidden = !online || ok;
+  $('chLeft').textContent = ok && c && c.open ? T.chLeft(c.starsLeft) : '';
+  if (!ok || !c) return;
+  const list = c.open ? c.entries : [...c.entries].sort((a, b) => b.stars - a.stars);
+  if (!list.length) el.append(mk('p', 'small', T.chEmpty));
+  list.forEach((e, i) => {
+    const it = mk('div', 'clip'), row = mk('div'), watch = mk('button', 'mini', T.chWatch); watch.type = 'button';
+    if (!c.open && !e.waiting && i < 3 && e.stars) it.append(mk('span', 'place', T.chPlace[i]));
+    it.append(mk('b', '', e.title), mk('i', '', e.mine ? (e.waiting ? T.chWaiting : T.chMine) : T.byWho(e.nickname)));
+    watch.onclick = async () => { watch.disabled = true; try { const v = mk('video'); v.controls = true; v.loop = true; v.playsInline = true; v.src = await media(e.clip); watch.replaceWith(v); v.play().catch(() => {}) } catch { watch.disabled = false } };
+    it.append(watch);
+    if (!e.waiting) { const st = mk('button', 'star', '★ ' + e.stars); st.type = 'button'; st.setAttribute('aria-pressed', e.starred); st.setAttribute('aria-label', T.chStar(e.stars));
+      st.disabled = chBusy || !c.open || e.mine || (!e.starred && !c.starsLeft);
+      st.onclick = async () => { if (chBusy) return; chBusy = true; try { await call('/api/challenge/star', { entry: e.id, on: !e.starred }); sound.pop() } catch {} chBusy = false; chLoad() };
+      row.append(st); it.append(row) }
+    el.append(it);
+  });
+}
+
 // ----- the class parent's page: read stories before they go on the shelf, and look after the players -----
 let ap = null, apData = null, apClaim = false, apSure = '';
 const pcall = (what, more) => call('/api/parent/' + what, { ...ap, ...more });
@@ -1271,6 +1350,20 @@ function approveDraw() {
       if (p.sound) { const au = mk('audio'); au.controls = true; au.preload = 'none'; it.append(au); pmedia(p.sound).then(u => { au.src = u }).catch(() => {}) } });
     if (!shelf) row.append(act(T.approve, 'yes', '', () => pcall('story', { id: s.id, action: 'approve' })));
     row.append(act(T.del, 'no', 's' + s.id, () => pcall('story', { id: s.id, action: 'delete' }))); it.append(row); return it };
+  el.append(mk('h2', '', T.apChallenge));
+  { const it = mk('div', 'apitem'), en = mk('input'), fr = mk('input'), row = mk('div'), ideas = mk('div'); en.maxLength = fr.maxLength = 60; en.placeholder = T.apChEn; fr.placeholder = T.apChFr; en.setAttribute('aria-label', T.apChEn); fr.setAttribute('aria-label', T.apChFr); en.id = 'apChEn'; fr.id = 'apChFr';
+    for (const [a, b] of CHALLENGE_IDEAS) { const k = mk('button', 'mini', lang === 'fr' ? b : a); k.type = 'button'; k.onclick = () => { en.value = a; fr.value = b }; ideas.append(k) }
+    const go = act(T.apChStart, 'yes', '', () => pcall('challenge', { action: 'new', en: en.value, fr: fr.value })); go.id = 'apChGo'; row.append(go);
+    it.append(mk('b', '', T.apChNew), mk('i', '', T.apChSay), ideas, en, fr, row); el.append(it) }
+  for (const c of apData.challenges || []) { const it = mk('div', 'apitem'), row = mk('div'); it.append(mk('b', '', (c.title[lang] || c.title.en) + ' (' + (c.open ? T.apIsOpen : T.apIsClosed) + ')'));
+    for (const e of c.entries) { const box = mk('div', 'apitem'), r2 = mk('div'), w = mk('button', 'mini', T.chWatch); w.type = 'button'; box.style.background = '#fff';
+      box.append(mk('b', '', e.title + ' (' + e.nickname + ', ★ ' + e.stars + (e.waiting ? ', ' + T.waitingTag : '') + ')'));
+      w.onclick = async () => { w.disabled = true; try { const v = mk('video'); v.controls = true; v.loop = true; v.playsInline = true; v.src = await pmedia(e.clip); w.replaceWith(v); v.play().catch(() => {}) } catch { w.disabled = false } };
+      box.append(w); if (e.waiting) r2.append(act(T.apShow, 'yes', '', () => pcall('entry', { id: e.id, action: 'approve' })));
+      r2.append(act(T.del, 'no', 'e' + e.id, () => pcall('entry', { id: e.id, action: 'delete' }))); box.append(r2); it.append(box) }
+    if (!c.entries.length) it.append(mk('i', '', T.apChNoClips));
+    row.append(c.open ? act(T.apChClose, '', '', () => pcall('challenge', { id: c.id, action: 'close' })) : act(T.apChOpen, '', '', () => pcall('challenge', { id: c.id, action: 'open' })));
+    row.append(act(T.del, 'no', 'c' + c.id, () => pcall('challenge', { id: c.id, action: 'delete' }))); it.append(row); el.append(it) }
   el.append(mk('h2', '', T.apWaiting)); apData.waiting.length ? apData.waiting.forEach(s => el.append(story(s))) : el.append(mk('p', '', T.apNone));
   el.append(mk('h2', '', T.apShelf)); apData.shelf.length ? apData.shelf.forEach(s => el.append(story(s, true))) : el.append(mk('p', '', T.apNoShelf));
   el.append(mk('h2', '', T.apPlayers + ' (' + apData.classCode + ')'));
@@ -1286,7 +1379,7 @@ $('apForm').onsubmit = async e => {
   approveDraw();
 };
 
-fetch('/api/ping').then(r => r.ok ? r.json() : 0).then(d => { if (d && d.ok) { online = true; meDraw(); writeDraw(); approveDraw(); storiesLoad(); location.hash === '#me' ? meOpen() : sync() } }).catch(() => {});
+fetch('/api/ping').then(r => r.ok ? r.json() : 0).then(d => { if (d && d.ok) { online = true; meDraw(); writeDraw(); approveDraw(); storiesLoad(); if (location.hash === '#challenge') chLoad(); location.hash === '#me' ? meOpen() : sync() } }).catch(() => {});
 
 speak(); show();
 

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Léon's World</title>
-<meta name="claude:search" content="Léon's World is a little planet of games for kids. Tap the mountain for the Winter Resort, a ski resort full of games, or the Summer Resort for wakeboarding, archery, skydiving, dirt bikes, mini golf and boxing a yeti. The Library has chess and four in a row against a robot yeti, stories to read or have read aloud, a joke machine and a number magic trick. The Trophy Room counts bronze, silver and gold medals from every game. It works in English and French, and friends who share a club code can compare scores.">
+<meta name="claude:search" content="Léon's World is a little planet of games for kids. Tap the mountain for the Winter Resort, a ski resort full of games, or the Summer Resort for wakeboarding, archery, skydiving, dirt bikes, mini golf and boxing a yeti. The Library has chess and four in a row against a robot yeti, stories to read or have read aloud, a joke machine and a number magic trick. The Trophy Room counts bronze, silver and gold medals from every game. It works in English and French, and friends who share a secret code can compare scores.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="A little planet of games that Léon and his dad make together.">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -232,7 +232,7 @@ a:focus-visible,button:focus-visible{outline:4px solid var(--sun);outline-offset
     <h1 id="meh"></h1>
     <form id="joinf">
       <p class="small" id="joinsay"></p>
-      <label for="classcode" data-t="lblClass">Club code</label><input id="classcode" class="field" type="text" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="20">
+      <label for="classcode" data-t="lblClass">Secret code</label><input id="classcode" class="field" type="text" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="20">
       <label for="nick" data-t="lblNick">Your nickname</label><input id="nick" class="field" type="text" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="16">
       <div id="keyrow" hidden><label for="playerkey" data-t="lblKey">Your player key</label><input id="playerkey" class="field" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="40"></div>
       <button class="go" id="joingo"></button>
@@ -319,7 +319,7 @@ a:focus-visible,button:focus-visible{outline:4px solid var(--sun);outline-offset
 .mrow span{display:flex;gap:5px}
 .md{width:24px;height:24px;border-radius:50%;border:3px dashed #b9c2d6}
 .md.m1{background:#c98a4a;border:3px solid #8a5a2b}.md.m2{background:#cfd8e6;border:3px solid #7f8da8}.md.m3{background:var(--sun);border:3px solid #e0a000}
-/* The club parent's page */
+/* The crew parent's page */
 #approve{background:var(--snow);color:var(--ink)}
 #arcade .card{background:#1c0b3a;box-shadow:0 8px 0 #0d0420;border:4px solid #8b4be8;text-align:left;width:min(620px,100%)}
 #arcade h1{text-align:center;color:var(--sun);font-size:clamp(34px,9vw,46px)}
@@ -491,10 +491,10 @@ a:focus-visible,button:focus-visible{outline:4px solid var(--sun);outline-offset
 <section id="approve" class="room" hidden>
   <a class="back" href="#parents" data-t="parents">For parents</a>
   <div class="card">
-    <h1 data-t="apTitle">Club parent</h1>
+    <h1 data-t="apTitle">Crew parent</h1>
     <form id="apForm">
       <p id="apSay"></p>
-      <label for="apCode" data-t="lblClass">Club code</label><input id="apCode" class="field" type="text" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="20">
+      <label for="apCode" data-t="lblClass">Secret code</label><input id="apCode" class="field" type="text" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="20">
       <label for="apPass" data-t="lblPass">Parent password</label><input id="apPass" class="field" type="password" autocomplete="current-password" maxlength="100">
       <button class="go" id="apGo"></button>
       <p id="apErr" aria-live="polite"></p>
@@ -521,7 +521,7 @@ const WORLD = {
   secretCode: 'magicears1',   // type this in the Magic Show to see how the trick works
   robotHeard: 10              // Robo-Yeti has heard this many jokes. Hear more to beat him!
 };
-// Ideas for challenges. The club parent taps one to start it, or types a new one. English first, then French.
+// Ideas for challenges. The crew parent taps one to start it, or types a new one. English first, then French.
 const CHALLENGE_IDEAS = [
   ['Best slow-mo crash', 'Le plus beau crash au ralenti'],
   ['Longest slow-mo jump', 'Le plus long saut au ralenti'],
@@ -816,18 +816,18 @@ const WORDS = {
     pageN: n => 'Page ' + n, addPage: '+ Add a page', removePage: 'Remove page', photo: 'Add a photo', draw: 'Draw a picture', removePic: 'Remove picture', pageText: 'What happens on this page?',
     record: 'Record my voice', stopRec: t => 'Stop (' + t + ')', listen: 'Listen', stopListen: 'Stop', delRec: 'Delete recording', noMic: 'The microphone is not working here. Ask a grown-up to allow it.', recLong: 'That recording is too long. Split the page in two and try again.', picBad: 'That picture did not work. Try another one.', sending: 'Sending...',
     padSize: ['Thin pen', 'Medium pen', 'Fat pen'], padUndo: 'Undo', padClear: 'Wipe', padCancel: 'Cancel', padDone: 'Use this picture', rubber: 'Rubber',
-    writeJoin: 'To put a story on the shelf, join the club first.', writeJoinGo: 'Join the club', storiesLive: 'Writing stories only works at leonsworld.app.',
+    writeJoin: 'To put a story on the shelf, join the crew first.', writeJoinGo: 'Join the crew', storiesLive: 'Writing stories only works at leonsworld.app.',
     wLblT: 'Title', wLblB: 'Your story', wSend: 'Send my story', wSent: 'Sent! It is waiting for a grown-up.', wMine: 'My stories', wCount: (n, max) => n + ' of ' + max + ' letters',
-    starsTitle: 'Trophy Room', starsSay: 'Like a ski race: on every game, gold, silver and bronze go to the three best players in the club.', podLive: 'The podium only works at leonsworld.app.', podJoin: 'Join the club to see who holds gold, silver and bronze.', podMine: (g, s, b) => g + s + b ? 'You hold ' + g + ' gold, ' + s + ' silver and ' + b + ' bronze.' : 'You are not on a podium yet. Go and take one!', starsTotal: (n, all) => n + (n === 1 ? ' star' : ' stars') + ' out of ' + all,
+    starsTitle: 'Trophy Room', starsSay: 'Like a ski race: on every game, gold, silver and bronze go to the three best players in the crew.', podLive: 'The podium only works at leonsworld.app.', podJoin: 'Join the crew to see who holds gold, silver and bronze.', podMine: (g, s, b) => g + s + b ? 'You hold ' + g + ' gold, ' + s + ' silver and ' + b + ' bronze.' : 'You are not on a podium yet. Go and take one!', starsTotal: (n, all) => n + (n === 1 ? ' star' : ' stars') + ' out of ' + all,
     medal: ['', 'Bronze', 'Silver', 'Gold'], yourBest: 'Your best: ', notYet: 'Not played yet', nextMedal: (m, v) => 'Next medal: ' + m + ', ' + v, allGold: 'All three medals!',
     beatLevel: l => 'beat Robo-Yeti on ' + l, orMore: v => v + ' or more', orLess: v => v + ' or less', groups: { library: 'Library', arcade: 'Arcade', summer: 'Summer Resort', winter: 'Winter Resort' }, levels: ['', 'Easy', 'Medium', 'Hard'], shots: 'shots',
-    vsTitle: 'Play a friend', vsLive: 'Playing a friend on another tablet only works at leonsworld.app.', vsJoin: 'Join the club to play a friend on another tablet.', vsAlone: 'Nobody else is in the club yet.',
+    vsTitle: 'Play a friend', vsLive: 'Playing a friend on another tablet only works at leonsworld.app.', vsJoin: 'Join the crew to play a friend on another tablet.', vsAlone: 'Nobody else is in the crew yet.',
     vsNew: 'Start a game: you each play on your own tablet, whenever you like.', vsGame: 'Which game', vsWho: 'Which friend', vsInvite: 'Invite', vsYes: 'Yes, play!', vsNo: 'No thanks', vsCancel: 'Cancel', vsPlay: 'Play', vsLook: 'Look',
     vsInvites: (n, g) => n + ' invites you to play ' + g + '.', vsAsked: (n, g) => g + ': waiting for ' + n + ' to say yes.', vsPlaying: (g, n, mine) => g + ' against ' + n + ': ' + (mine ? 'your turn!' : 'their turn.'),
     vsDone: (g, n, r) => g + ' against ' + n + ': ' + (r > 0 ? 'you won!' : r < 0 ? n + ' won.' : 'a draw.'),
     ltTitle: 'Letterbox', ltAria: 'Open the Letterbox', ltWrite: 'Write a letter', ltSend: 'Post it', ltCancel: 'Cancel', ltHint: 'Dear Léon...', ltNew: 'NEW: tap to open', ltBin: 'Throw this letter away',
     ltSay: 'Write to Léon and his dad: an idea for a game, a question, or something that is not working. Answers arrive here as envelopes.', ltRules: 'A grown-up reads every letter first. Do not write your real name, your address or a phone number.',
-    ltLive: 'The Letterbox only works at leonsworld.app.', ltJoin: 'Join the club to write a letter.', ltKinds: { idea: 'An idea', question: 'A question', problem: 'Something is broken', hello: 'Just saying hello' },
+    ltLive: 'The Letterbox only works at leonsworld.app.', ltJoin: 'Join the crew to write a letter.', ltKinds: { idea: 'An idea', question: 'A question', problem: 'Something is broken', hello: 'Just saying hello' },
     ltBox: n => 'Your mailbox' + (n ? ': ' + n + ' new' : ''), ltEmpty: 'No letters in your mailbox.', ltFrom: (n, k) => 'From ' + n + ': ' + k.toLowerCase(), ltAnswer: "An answer from Léon's World", ltYouWrote: t => 'You wrote: "' + t + '"',
     ltMine: 'Posted, waiting for an answer', ltPosted: 'posted', ltDone: 'Posted! The answer will arrive in your mailbox.',
 
@@ -835,18 +835,18 @@ const WORDS = {
     apPass: n => 'Put it in the mailbox of ' + n, apPassed: 'In the mailbox, not opened yet.', apPassedOpen: 'In the mailbox, opened.', apReply: 'Send this answer', apReplyAgain: 'Change the answer', apReplyHint: 'Write an answer. It goes back to the child in an envelope.', apMakeOwner: 'Give this player the mailbox', apIsOwner: 'This player has the mailbox.',
     chTitle: 'Challenge', chStudio: 'Slow-Mo Studio', chNone: 'No challenge yet', chOpen: 'Open now: send your clip!', chClosed: 'Finished. Here are the results.',
     chRules: 'Make a slow-mo clip in the Studio, up to 10 seconds. Toys and cars only: no people and no faces. A grown-up watches every clip first. You have 3 stars to give to the clips you like best.',
-    chLive: 'The Studio works anywhere. The challenge only works at leonsworld.app.', chJoin: 'The Studio is open to everyone. Join the club to enter the challenge and give stars.',
+    chLive: 'The Studio works anywhere. The challenge only works at leonsworld.app.', chJoin: 'The Studio is open to everyone. Join the crew to enter the challenge and give stars.',
     chLeft: n => n ? 'You have ' + n + ' star' + (n > 1 ? 's' : '') + ' left to give.' : 'You have given all your stars. Tap a yellow star to take it back.', chEmpty: 'No clips yet. Be the first!',
     chWatch: 'Watch', chMine: 'Your clip', chWaiting: 'Your clip: waiting for a grown-up', chStar: n => 'Give a star. It has ' + n, chPlace: ['1st place', '2nd place', '3rd place'],
     apChallenge: 'Challenge', apChNew: 'Start a new challenge', apChSay: 'Tap an idea or type your own. The challenge before it closes. It stays open until you close it.', apChEn: 'The challenge in English', apChFr: 'The challenge in French',
-    apChStart: 'Start it', apShow: 'Show it to the club', apIsOpen: 'open', apIsClosed: 'finished', apChClose: 'Close it and show the results', apChOpen: 'Open it again', apChNoClips: 'No clips yet.',
-    apTitle: 'Club parent', apSay: 'For the parent who runs this club. Read new stories before they go on the shelf, start challenges and watch the clips, and remove players.',
-    apFirst: 'This club has no parent password yet. Choose one now, at least 8 letters or numbers, and press the button again. Whoever sets it first runs the club, so do it today.',
+    apChStart: 'Start it', apShow: 'Show it to the crew', apIsOpen: 'open', apIsClosed: 'finished', apChClose: 'Close it and show the results', apChOpen: 'Open it again', apChNoClips: 'No clips yet.',
+    apTitle: 'Crew parent', apSay: 'For the parent who runs this crew. Read new stories before they go on the shelf, start challenges and watch the clips, and remove players.',
+    apFirst: 'This crew has no parent password yet. Choose one now, at least 8 letters or numbers, and press the button again. Whoever sets it first runs the crew, so do it today.',
     lblPass: 'Parent password', apOpen: 'Open', apSet: 'Set this password', apHoles: 'Mini golf holes', apNoHoles: 'No holes yet.', apHole: (name, who, par) => name + ' (' + who + ', par ' + par + ')', apWaiting: 'Stories waiting', apNone: 'Nothing is waiting.', apShelf: 'Stories on the shelf', apNoShelf: 'None yet.', apPlayers: 'Players',
-    approve: 'Put on the shelf', del: 'Delete', sure: 'Sure? Tap again', remove: 'Remove player', unlock: 'Unlock', nScores: n => n + (n === 1 ? ' score' : ' scores'), apLocked: 'Too many wrong tries. Try again in 15 minutes.', parentsLink: 'I run the club: stories and players',
+    approve: 'Put on the shelf', del: 'Delete', sure: 'Sure? Tap again', remove: 'Remove player', unlock: 'Unlock', nScores: n => n + (n === 1 ? ' score' : ' scores'), apLocked: 'Too many wrong tries. Try again in 15 minutes.', parentsLink: 'I run the crew: stories and players',
     challenge: 'Challenge', chAria: 'Open the Challenge', soon: 'SOON', tap: 'Tap a place to go there', back: "Back to Léon's World",
-    parents: 'For parents', friends: 'Play with friends', lblClass: 'Club code', lblNick: 'Your nickname', lblKey: 'Your player key',
-    joinSay: 'Ask a grown-up for the secret club code. Then choose a nickname. Do not use your real name!', backSay: 'Type your club code, your nickname and your player key.',
+    parents: 'For parents', friends: 'Play with friends', lblClass: 'Secret code', lblNick: 'Your nickname', lblKey: 'Your player key',
+    joinSay: 'Ask a grown-up for the secret code. Then choose a nickname. Do not use your real name!', backSay: 'Type your secret code, your nickname and your player key.',
     join: 'Join!', comeIn: 'Come in!', haveKey: 'I already have a player key', amNew: 'I am new here',
     install: 'Install the app', bellTitle: 'Notifications', bellOff: 'Get a message on this device when a friend wants to play, even when Léon\'s World is closed.', bellOnBtn: 'Turn notifications on', bellIsOn: 'Notifications are on for this device.', bellStop: 'Turn off', bellTest: 'Send me a test',
     bellBlocked: 'Notifications are blocked for this site. A grown-up can allow them in the browser settings (the padlock next to the address).', bellApple: 'On an iPhone or iPad, first add Léon\'s World to the Home Screen (Share, then "Add to Home Screen") and open it from there. Then you can turn notifications on here.',
@@ -854,27 +854,27 @@ const WORDS = {
     keyTitle: 'Your player key', keyHelp: 'Keep it safe! It brings your scores back on another tablet or phone.',
     boardTitle: code => 'Scoreboard for ' + code, noScores: 'No scores yet. Go and play in the Winter Resort!', loading: 'Looking for scores...', you: 'you',
     leave: 'Change player on this tablet', leaveSure: 'Sure? Tap again. Your scores stay safe.', onlyLive: 'Scores only work at leonsworld.app.',
-    err: { 'match-same': 'You already have that game going with this friend.', 'match-many': 'You have lots of games going. Finish one first!', 'letter-length': 'A letter needs 3 to 600 letters.', 'letter-wait': 'You have posted 3 letters today. Write again tomorrow!', 'letter-full': 'The letterbox is full. Tell a grown-up.', 'no-class': 'That club code does not exist. Check it with a grown-up.', 'nick-length': 'A nickname needs 2 to 16 letters.', 'nick-letters': 'Use only letters, numbers and spaces.',
-      'nick-rude': 'Not that one! Choose a friendly nickname.', 'nick-taken': 'Somebody already has that nickname. Try another one.', 'class-full': 'This club is full. Tell a grown-up.',
-      'no-player': 'I cannot find that player in that club.', 'wrong-key': 'That is not the right player key.', locked: 'Too many wrong tries. Ask a grown-up to unlock it.', server: 'Something went wrong. Try again in a minute.',
+    err: { 'match-same': 'You already have that game going with this friend.', 'match-many': 'You have lots of games going. Finish one first!', 'letter-length': 'A letter needs 3 to 600 letters.', 'letter-wait': 'You have posted 3 letters today. Write again tomorrow!', 'letter-full': 'The letterbox is full. Tell a grown-up.', 'no-class': 'That secret code does not exist. Check it with a grown-up.', 'nick-length': 'A nickname needs 2 to 16 letters.', 'nick-letters': 'Use only letters, numbers and spaces.',
+      'nick-rude': 'Not that one! Choose a friendly nickname.', 'nick-taken': 'Somebody already has that nickname. Try another one.', 'class-full': 'This crew is full. Tell a grown-up.',
+      'no-player': 'I cannot find that player in that crew.', 'wrong-key': 'That is not the right player key.', locked: 'Too many wrong tries. Ask a grown-up to unlock it.', server: 'Something went wrong. Try again in a minute.',
       'story-title': 'Your story needs a title (2 to 60 letters).', 'story-short': 'That is very short! Write a bit more.', 'story-long': 'That is too long. Make it shorter.', 'story-wait': 'You already have 3 stories waiting. Wait for a grown-up to read them.', 'story-full': 'The shelf is full. Tell a grown-up.', 'media-big': 'That picture or recording is too big.', 'media-type': 'That kind of file does not work here.', 'media-many': 'Too many pictures and recordings are waiting. Send a story first.', 'media-gone': 'A picture or recording went missing. Add it again.',
-      'wrong-password': 'That is not the right password.', 'short-password': 'Choose at least 8 letters or numbers.', 'already-set': 'This club already has a parent password.' },
+      'wrong-password': 'That is not the right password.', 'short-password': 'Choose at least 8 letters or numbers.', 'already-set': 'This crew already has a parent password.' },
     areas: { stars: 'Stars', snowball: 'Snowball Cannon', boxing: 'Boxing', chess: 'Chess', four: 'Four in a Row', draughts: 'Draughts', times: 'Times-Table Four', target: 'Number Target', sudoku: 'Sudoku', cards: 'Yeti Cards', ships: 'Battleships', pool: 'Pool', darts: 'Darts', hockey: 'Air Hockey', foot: 'Table Football', maze: 'Cookie Maze', golf: 'Mini Golf', mx: 'Dirt Bikes', skydive: 'Skydiving', archery: 'Archery', avalanche: 'Avalanche', park: 'Snow Park', forest: 'Tree Run', bob: 'Bobsleigh', heli: 'Helicopter', loon: 'Balloons', truck: 'Monster Truck', wake: 'Wakeboard', swim: 'Swimming race', splash: 'Big splash', dive: 'Diving board',
       ducks: 'Ducks', sled: 'Snowmobile race', rescue: 'Rescue', target: 'Target landing', rings: '12 rings', conga: 'Conga line', bowl: 'Penguin bowling', funi: 'Funicular', glide: 'Glider' },
     subs: { puzzles: 'puzzles', zoo: 'zoo', hard: 'hard nine', tricks: 'trick shots', rush: 'balloon rush', beginner: 'Beginner', easy: 'Easy', intermediate: 'Intermediate', extreme: 'Extreme', night: 'night', race: 'race', kids: 'kids', gifts: 'gifts', blue: 'blue', red: 'red', green: 'green', black: 'black', croc: 'crocodile', yeti: 'yeti', pizza: 'pizza', rainbow: 'rainbow' },
     parentsHtml: '<h1>For parents</h1>' +
       '<h2>What this is</h2><p>Léon\'s World is a small family project: games made by a child and his dad, for friends and family. There are no adverts, no purchases and no chat. Children cannot send each other messages.</p>' +
-      '<h2>Stories</h2><p>A child who has joined the club can make a book for the Library: words, photos or drawings, and a recording of their own voice reading it. Nobody else can see or hear it until the parent who runs the club has checked every page and put it on the shelf. Then only that club can open it, signed with the nickname. We ask children not to photograph faces, and photos are stripped of the place and time the camera adds. The club parent can delete any story, with its pictures and recordings, at any time.</p>' +
-      '<h2>Slow-Mo Studio and the Challenge</h2><p>In the Slow-Mo Studio a child opens a video from the tablet to study it frame by frame, measure a toy car\'s speed or make a short movie. That video never leaves the tablet. If the club has a challenge open, a child who has joined the club can enter the finished movie: 10 seconds at most, with the original sound left out. The rule is toys and cars only, no people and no faces. Nobody else sees a clip until the parent who runs the club has watched it. Then only that club can watch it and give it stars. There are no comments. The club parent can delete any clip at any time. Please tell your child the rule before they film.</p>' +
-      '<h2>Playing a friend</h2><p>Two children in the same club can play the board games against each other, each on their own device. One invites, the other says yes or no. They cannot type to each other: there are six fixed stickers such as "Nice move!" and "Good game!", and nothing else.</p>' +
-      '<h2>The Letterbox</h2><p>A child who has joined the club can post a short letter: an idea, a question, a problem or a hello. It is not chat. Only the parent who runs the club sees a letter. That parent can answer it, and can pass it to one chosen player\'s mailbox (Léon\'s). Children cannot write to each other. This is also how to reach us: post a letter from your child\'s tablet.</p>' +
-      '<h2>What is kept</h2><p>Nothing, unless your child joins a club scoreboard. Then we keep a made-up nickname, the club code, their best scores, any stories they send (with their pictures and voice recordings), any challenge clip and letters they send and a scrambled copy of their player key. The tablet or phone itself remembers the language, the jokes heard and the best scores.</p>' +
+      '<h2>Stories</h2><p>A child who has joined the crew can make a book for the Library: words, photos or drawings, and a recording of their own voice reading it. Nobody else can see or hear it until the parent who runs the crew has checked every page and put it on the shelf. Then only that crew can open it, signed with the nickname. We ask children not to photograph faces, and photos are stripped of the place and time the camera adds. The crew parent can delete any story, with its pictures and recordings, at any time.</p>' +
+      '<h2>Slow-Mo Studio and the Challenge</h2><p>In the Slow-Mo Studio a child opens a video from the tablet to study it frame by frame, measure a toy car\'s speed or make a short movie. That video never leaves the tablet. If the crew has a challenge open, a child who has joined the crew can enter the finished movie: 10 seconds at most, with the original sound left out. The rule is toys and cars only, no people and no faces. Nobody else sees a clip until the parent who runs the crew has watched it. Then only that crew can watch it and give it stars. There are no comments. The crew parent can delete any clip at any time. Please tell your child the rule before they film.</p>' +
+      '<h2>Playing a friend</h2><p>Two children in the same crew can play the board games against each other, each on their own device. One invites, the other says yes or no. They cannot type to each other: there are six fixed stickers such as "Nice move!" and "Good game!", and nothing else.</p>' +
+      '<h2>The Letterbox</h2><p>A child who has joined the crew can post a short letter: an idea, a question, a problem or a hello. It is not chat. Only the parent who runs the crew sees a letter. That parent can answer it, and can pass it to one chosen player\'s mailbox (Léon\'s). Children cannot write to each other. This is also how to reach us: post a letter from your child\'s tablet.</p>' +
+      '<h2>What is kept</h2><p>Nothing, unless your child joins a crew scoreboard. Then we keep a made-up nickname, the secret code, their best scores, any stories they send (with their pictures and voice recordings), any challenge clip and letters they send and a scrambled copy of their player key. The tablet or phone itself remembers the language, the jokes heard and the best scores.</p>' +
       '<h2>Notifications</h2><p>A child can switch on notifications on a device, to hear that a friend has invited them or has played a move while the site is closed. A notification says only the friend\'s nickname and the name of the game. To send them, the site keeps an address that the browser provides for that device. It is deleted when notifications are switched off or when the player leaves that device.</p>' +
       '<h2>What is never asked for</h2><p>No real names, email addresses, photos, birthdays or locations. Please help your child choose a nickname that is not their real name.</p>' +
-      '<h2>Who can see it</h2><p>Only people who have the same club code can see that club\'s nicknames and scores.</p>' +
-      '<h2>Removing a player</h2><p>Ask the parent who gave you the club code. The player and all their scores will be deleted.</p>' +
+      '<h2>Who can see it</h2><p>Only people who have the same secret code can see that crew\'s nicknames and scores.</p>' +
+      '<h2>Removing a player</h2><p>Ask the parent who gave you the secret code. The player and all their scores will be deleted.</p>' +
       '<h2>Where it lives</h2><p>The site and its database are hosted by Cloudflare. The database was set up in Western Europe.</p>' +
-      '<p><a href="#approve">I run the club: stories, challenges and players</a></p>',
+      '<p><a href="#approve">I run the crew: stories, challenges and players</a></p>',
     jokeDay: 'Joke of the day', jokeN: (n, all) => 'Joke ' + n + ' of ' + all, tell: 'Tell me!', next: 'Next joke', ha: 'HA HA!', groan: 'GROAN...',
     giggle: 'The machine giggles so much a bolt falls off.', sorry: 'The machine goes bright red and hides.',
     heard: (n, all) => 'You have heard ' + n + ' of ' + all + ' jokes.', beat: 'You beat Robo-Yeti!',
@@ -901,18 +901,18 @@ const WORDS = {
     pageN: n => 'Page ' + n, addPage: '+ Ajouter une page', removePage: 'Enlever la page', photo: 'Ajouter une photo', draw: 'Faire un dessin', removePic: 'Enlever l\'image', pageText: 'Que se passe-t-il sur cette page ?',
     record: 'Enregistrer ma voix', stopRec: t => 'Arrêter (' + t + ')', listen: 'Écouter', stopListen: 'Arrêter', delRec: 'Effacer l\'enregistrement', noMic: 'Le micro ne marche pas ici. Demande à un adulte de l\'autoriser.', recLong: 'Cet enregistrement est trop long. Coupe la page en deux et réessaie.', picBad: 'Cette image n\'a pas marché. Essaies-en une autre.', sending: 'Envoi en cours...',
     padSize: ['Crayon fin', 'Crayon moyen', 'Gros crayon'], padUndo: 'Annuler', padClear: 'Effacer tout', padCancel: 'Fermer', padDone: 'Garder ce dessin', rubber: 'Gomme',
-    writeJoin: 'Pour mettre une histoire sur l\'étagère, rejoins d\'abord le club.', writeJoinGo: 'Rejoindre le club', storiesLive: 'On peut écrire des histoires seulement sur leonsworld.app.',
+    writeJoin: 'Pour mettre une histoire sur l\'étagère, rejoins d\'abord la bande.', writeJoinGo: 'Rejoindre la bande', storiesLive: 'On peut écrire des histoires seulement sur leonsworld.app.',
     wLblT: 'Titre', wLblB: 'Ton histoire', wSend: 'Envoyer mon histoire', wSent: 'Envoyée ! Elle attend qu\'un adulte la lise.', wMine: 'Mes histoires', wCount: (n, max) => n + ' lettres sur ' + max,
-    starsTitle: 'Salle des Trophées', starsSay: 'Comme en course de ski : sur chaque jeu, l\'or, l\'argent et le bronze vont aux trois meilleurs joueurs du club.', podLive: 'Le podium marche seulement sur leonsworld.app.', podJoin: 'Rejoins le club pour voir qui a l\'or, l\'argent et le bronze.', podMine: (g, s, b) => g + s + b ? 'Tu as ' + g + ' en or, ' + s + ' en argent et ' + b + ' en bronze.' : 'Tu n\'es pas encore sur un podium. Va en prendre un !', starsTotal: (n, all) => n + (n > 1 ? ' étoiles' : ' étoile') + ' sur ' + all,
+    starsTitle: 'Salle des Trophées', starsSay: 'Comme en course de ski : sur chaque jeu, l\'or, l\'argent et le bronze vont aux trois meilleurs joueurs de la bande.', podLive: 'Le podium marche seulement sur leonsworld.app.', podJoin: 'Rejoins la bande pour voir qui a l\'or, l\'argent et le bronze.', podMine: (g, s, b) => g + s + b ? 'Tu as ' + g + ' en or, ' + s + ' en argent et ' + b + ' en bronze.' : 'Tu n\'es pas encore sur un podium. Va en prendre un !', starsTotal: (n, all) => n + (n > 1 ? ' étoiles' : ' étoile') + ' sur ' + all,
     medal: ['', 'Bronze', 'Argent', 'Or'], yourBest: 'Ton record : ', notYet: 'Pas encore joué', nextMedal: (m, v) => 'Prochaine médaille : ' + m + ', ' + v, allGold: 'Les trois médailles !',
     beatLevel: l => 'bats Robo-Yéti en niveau ' + l, orMore: v => v + ' ou plus', orLess: v => v + ' ou moins', groups: { library: 'Bibliothèque', arcade: 'Salle de jeux', summer: 'Station d\'Été', winter: 'Station d\'Hiver' }, levels: ['', 'Facile', 'Moyen', 'Difficile'], shots: 'coups',
-    vsTitle: 'Jouer contre un copain', vsLive: 'Jouer contre un copain sur une autre tablette marche seulement sur leonsworld.app.', vsJoin: 'Rejoins le club pour jouer contre un copain sur une autre tablette.', vsAlone: 'Il n\'y a encore personne d\'autre dans le club.',
+    vsTitle: 'Jouer contre un copain', vsLive: 'Jouer contre un copain sur une autre tablette marche seulement sur leonsworld.app.', vsJoin: 'Rejoins la bande pour jouer contre un copain sur une autre tablette.', vsAlone: 'Il n\'y a encore personne d\'autre dans la bande.',
     vsNew: 'Lance une partie : chacun joue sur sa tablette, quand il veut.', vsGame: 'Quel jeu', vsWho: 'Quel copain', vsInvite: 'Inviter', vsYes: 'Oui, on joue !', vsNo: 'Non merci', vsCancel: 'Annuler', vsPlay: 'Jouer', vsLook: 'Voir',
     vsInvites: (n, g) => n + ' t\'invite à jouer : ' + g + '.', vsAsked: (n, g) => g + ' : on attend que ' + n + ' dise oui.', vsPlaying: (g, n, mine) => g + ' contre ' + n + ' : ' + (mine ? 'à toi de jouer !' : 'à son tour.'),
     vsDone: (g, n, r) => g + ' contre ' + n + ' : ' + (r > 0 ? 'tu as gagné !' : r < 0 ? n + ' a gagné.' : 'match nul.'),
     ltTitle: 'Boîte aux lettres', ltAria: 'Ouvrir la Boîte aux lettres', ltWrite: 'Écrire une lettre', ltSend: 'Poster', ltCancel: 'Annuler', ltHint: 'Cher Léon...', ltNew: 'NOUVEAU : touche pour ouvrir', ltBin: 'Jeter cette lettre',
     ltSay: 'Écris à Léon et à son papa : une idée de jeu, une question, ou quelque chose qui ne marche pas. Les réponses arrivent ici dans des enveloppes.', ltRules: 'Un adulte lit chaque lettre avant. N\'écris pas ton vrai nom, ton adresse ni un numéro de téléphone.',
-    ltLive: 'La Boîte aux lettres marche seulement sur leonsworld.app.', ltJoin: 'Rejoins le club pour écrire une lettre.', ltKinds: { idea: 'Une idée', question: 'Une question', problem: 'Quelque chose est cassé', hello: 'Juste un bonjour' },
+    ltLive: 'La Boîte aux lettres marche seulement sur leonsworld.app.', ltJoin: 'Rejoins la bande pour écrire une lettre.', ltKinds: { idea: 'Une idée', question: 'Une question', problem: 'Quelque chose est cassé', hello: 'Juste un bonjour' },
     ltBox: n => 'Ta boîte aux lettres' + (n ? ' : ' + n + (n > 1 ? ' nouvelles' : ' nouvelle') : ''), ltEmpty: 'Pas de lettre dans ta boîte.', ltFrom: (n, k) => 'De ' + n + ' : ' + k.toLowerCase(), ltAnswer: 'Une réponse du Monde de Léon', ltYouWrote: t => 'Tu avais écrit : « ' + t + ' »',
     ltMine: 'Postées, en attente d\'une réponse', ltPosted: 'postée', ltDone: 'Postée ! La réponse arrivera dans ta boîte.',
 
@@ -920,18 +920,18 @@ const WORDS = {
     apPass: n => 'Mettre dans la boîte de ' + n, apPassed: 'Dans la boîte, pas encore ouverte.', apPassedOpen: 'Dans la boîte, ouverte.', apReply: 'Envoyer cette réponse', apReplyAgain: 'Modifier la réponse', apReplyHint: 'Écrivez une réponse. Elle revient à l\'enfant dans une enveloppe.', apMakeOwner: 'Donner la boîte aux lettres à ce joueur', apIsOwner: 'Ce joueur a la boîte aux lettres.',
     chTitle: 'Défi', chStudio: 'Studio Ralenti', chNone: 'Pas encore de défi', chOpen: 'Ouvert : envoie ton clip !', chClosed: 'Terminé. Voici les résultats.',
     chRules: 'Fabrique un clip au ralenti dans le Studio, 10 secondes maximum. Seulement des jouets et des voitures : pas de personnes, pas de visages. Un adulte regarde chaque clip avant. Tu as 3 étoiles à donner aux clips que tu préfères.',
-    chLive: 'Le Studio marche partout. Le défi marche seulement sur leonsworld.app.', chJoin: 'Le Studio est ouvert à tous. Rejoins le club pour participer au défi et donner des étoiles.',
+    chLive: 'Le Studio marche partout. Le défi marche seulement sur leonsworld.app.', chJoin: 'Le Studio est ouvert à tous. Rejoins la bande pour participer au défi et donner des étoiles.',
     chLeft: n => n ? 'Il te reste ' + n + ' étoile' + (n > 1 ? 's' : '') + ' à donner.' : 'Tu as donné toutes tes étoiles. Touche une étoile jaune pour la reprendre.', chEmpty: 'Pas encore de clip. Sois le premier !',
     chWatch: 'Regarder', chMine: 'Ton clip', chWaiting: 'Ton clip : en attente d\'un adulte', chStar: n => 'Donner une étoile. Il en a ' + n, chPlace: ['1re place', '2e place', '3e place'],
     apChallenge: 'Défi', apChNew: 'Lancer un nouveau défi', apChSay: 'Touchez une idée ou écrivez la vôtre. Le défi précédent se ferme. Celui-ci reste ouvert jusqu\'à ce que vous le fermiez.', apChEn: 'Le défi en anglais', apChFr: 'Le défi en français',
-    apChStart: 'Lancer', apShow: 'Montrer au club', apIsOpen: 'ouvert', apIsClosed: 'terminé', apChClose: 'Fermer et afficher les résultats', apChOpen: 'Rouvrir', apChNoClips: 'Pas encore de clip.',
-    apTitle: 'Parent du club', apSay: 'Pour le parent qui gère ce club : lire les nouvelles histoires avant de les mettre sur l\'étagère, lancer des défis et regarder les clips, et retirer des joueurs.',
-    apFirst: 'Ce club n\'a pas encore de mot de passe parent. Choisissez-en un maintenant, d\'au moins 8 lettres ou chiffres, puis appuyez de nouveau sur le bouton. La première personne qui le choisit gère le club : faites-le dès aujourd\'hui.',
+    apChStart: 'Lancer', apShow: 'Montrer à la bande', apIsOpen: 'ouvert', apIsClosed: 'terminé', apChClose: 'Fermer et afficher les résultats', apChOpen: 'Rouvrir', apChNoClips: 'Pas encore de clip.',
+    apTitle: 'Parent de la bande', apSay: 'Pour le parent qui gère cette bande : lire les nouvelles histoires avant de les mettre sur l\'étagère, lancer des défis et regarder les clips, et retirer des joueurs.',
+    apFirst: 'Cette bande n\'a pas encore de mot de passe parent. Choisissez-en un maintenant, d\'au moins 8 lettres ou chiffres, puis appuyez de nouveau sur le bouton. La première personne qui le choisit gère la bande : faites-le dès aujourd\'hui.',
     lblPass: 'Mot de passe parent', apOpen: 'Ouvrir', apSet: 'Choisir ce mot de passe', apHoles: 'Trous de mini-golf', apNoHoles: 'Aucun trou pour l\'instant.', apHole: (name, who, par) => name + ' (' + who + ', par ' + par + ')', apWaiting: 'Histoires en attente', apNone: 'Rien en attente.', apShelf: 'Histoires sur l\'étagère', apNoShelf: 'Aucune pour l\'instant.', apPlayers: 'Joueurs',
-    approve: 'Mettre sur l\'étagère', del: 'Supprimer', sure: 'Sûr ? Touchez encore', remove: 'Retirer le joueur', unlock: 'Débloquer', nScores: n => n + (n > 1 ? ' scores' : ' score'), apLocked: 'Trop d\'essais ratés. Réessayez dans 15 minutes.', parentsLink: 'Je gère le club : histoires et joueurs',
+    approve: 'Mettre sur l\'étagère', del: 'Supprimer', sure: 'Sûr ? Touchez encore', remove: 'Retirer le joueur', unlock: 'Débloquer', nScores: n => n + (n > 1 ? ' scores' : ' score'), apLocked: 'Trop d\'essais ratés. Réessayez dans 15 minutes.', parentsLink: 'Je gère la bande : histoires et joueurs',
     challenge: 'Défi', chAria: 'Ouvrir le Défi', soon: 'BIENTÔT', tap: 'Touche un endroit pour y aller', back: 'Retour au Monde de Léon',
-    parents: 'Pour les parents', friends: 'Jouer avec les copains', lblClass: 'Code du club', lblNick: 'Ton surnom', lblKey: 'Ta clé de joueur',
-    joinSay: 'Demande le code secret du club à un adulte. Puis choisis un surnom. Pas ton vrai nom !', backSay: 'Tape le code du club, ton surnom et ta clé de joueur.',
+    parents: 'Pour les parents', friends: 'Jouer avec les copains', lblClass: 'Code secret', lblNick: 'Ton surnom', lblKey: 'Ta clé de joueur',
+    joinSay: 'Demande le code secret à un adulte. Puis choisis un surnom. Pas ton vrai nom !', backSay: 'Tape le code secret, ton surnom et ta clé de joueur.',
     join: 'C\'est parti !', comeIn: 'Entrer !', haveKey: 'J\'ai déjà une clé de joueur', amNew: 'Je suis nouveau',
     install: 'Installer l\'appli', bellTitle: 'Notifications', bellOff: 'Reçois un message sur cet appareil quand un copain veut jouer, même quand Le Monde de Léon est fermé.', bellOnBtn: 'Activer les notifications', bellIsOn: 'Les notifications sont activées sur cet appareil.', bellStop: 'Désactiver', bellTest: 'M\'envoyer un essai',
     bellBlocked: 'Les notifications sont bloquées pour ce site. Un adulte peut les autoriser dans les réglages du navigateur (le cadenas à côté de l\'adresse).', bellApple: 'Sur iPhone ou iPad, ajoute d\'abord Le Monde de Léon à l\'écran d\'accueil (Partager, puis « Sur l\'écran d\'accueil ») et ouvre-le depuis là. Ensuite tu pourras activer les notifications ici.',
@@ -939,27 +939,27 @@ const WORDS = {
     keyTitle: 'Ta clé de joueur', keyHelp: 'Garde-la bien ! Elle te rend tes scores sur une autre tablette ou un autre téléphone.',
     boardTitle: code => 'Classement de ' + code, noScores: 'Pas encore de scores. Va jouer à la Station d\'Hiver !', loading: 'Je cherche les scores...', you: 'toi',
     leave: 'Changer de joueur sur cette tablette', leaveSure: 'Sûr ? Touche encore. Tes scores restent en sécurité.', onlyLive: 'Les scores marchent seulement sur leonsworld.app.',
-    err: { 'match-same': 'Tu as déjà cette partie en cours avec ce copain.', 'match-many': 'Tu as beaucoup de parties en cours. Finis-en une d\'abord !', 'letter-length': 'Une lettre fait entre 3 et 600 lettres.', 'letter-wait': 'Tu as posté 3 lettres aujourd\'hui. Écris encore demain !', 'letter-full': 'La boîte aux lettres est pleine. Préviens un adulte.', 'no-class': 'Ce code de club n\'existe pas. Vérifie avec un adulte.', 'nick-length': 'Un surnom fait entre 2 et 16 lettres.', 'nick-letters': 'Seulement des lettres, des chiffres et des espaces.',
-      'nick-rude': 'Pas celui-là ! Choisis un surnom sympa.', 'nick-taken': 'Quelqu\'un a déjà ce surnom. Essaie un autre.', 'class-full': 'Ce club est plein. Préviens un adulte.',
-      'no-player': 'Je ne trouve pas ce joueur dans ce club.', 'wrong-key': 'Ce n\'est pas la bonne clé de joueur.', locked: 'Trop d\'essais ratés. Demande à un adulte de débloquer.', server: 'Il y a eu un souci. Réessaie dans une minute.',
+    err: { 'match-same': 'Tu as déjà cette partie en cours avec ce copain.', 'match-many': 'Tu as beaucoup de parties en cours. Finis-en une d\'abord !', 'letter-length': 'Une lettre fait entre 3 et 600 lettres.', 'letter-wait': 'Tu as posté 3 lettres aujourd\'hui. Écris encore demain !', 'letter-full': 'La boîte aux lettres est pleine. Préviens un adulte.', 'no-class': 'Ce code secret n\'existe pas. Vérifie avec un adulte.', 'nick-length': 'Un surnom fait entre 2 et 16 lettres.', 'nick-letters': 'Seulement des lettres, des chiffres et des espaces.',
+      'nick-rude': 'Pas celui-là ! Choisis un surnom sympa.', 'nick-taken': 'Quelqu\'un a déjà ce surnom. Essaie un autre.', 'class-full': 'La bande est complète. Préviens un adulte.',
+      'no-player': 'Je ne trouve pas ce joueur dans cette bande.', 'wrong-key': 'Ce n\'est pas la bonne clé de joueur.', locked: 'Trop d\'essais ratés. Demande à un adulte de débloquer.', server: 'Il y a eu un souci. Réessaie dans une minute.',
       'story-title': 'Il faut un titre (2 à 60 lettres).', 'story-short': 'C\'est très court ! Écris-en un peu plus.', 'story-long': 'C\'est trop long. Raccourcis un peu.', 'story-wait': 'Tu as déjà 3 histoires en attente. Attends qu\'un adulte les lise.', 'story-full': 'L\'étagère est pleine. Préviens un adulte.', 'media-big': 'Cette image ou cet enregistrement est trop gros.', 'media-type': 'Ce genre de fichier ne marche pas ici.', 'media-many': 'Trop d\'images et d\'enregistrements en attente. Envoie d\'abord une histoire.', 'media-gone': 'Une image ou un enregistrement a disparu. Ajoute-le de nouveau.',
-      'wrong-password': 'Ce n\'est pas le bon mot de passe.', 'short-password': 'Choisissez au moins 8 lettres ou chiffres.', 'already-set': 'Ce club a déjà un mot de passe parent.' },
+      'wrong-password': 'Ce n\'est pas le bon mot de passe.', 'short-password': 'Choisissez au moins 8 lettres ou chiffres.', 'already-set': 'Cette bande a déjà un mot de passe parent.' },
     areas: { stars: 'Étoiles', snowball: 'Canon à boules de neige', boxing: 'Boxe', chess: 'Échecs', four: 'Puissance Quatre', draughts: 'Dames', times: 'Puissance Tables', target: 'Le Compte est Bon', sudoku: 'Sudoku', cards: 'Cartes Yéti', ships: 'Bataille Navale', pool: 'Billard', darts: 'Fléchettes', hockey: 'Air Hockey', foot: 'Baby-foot', maze: 'Labyrinthe aux Cookies', golf: 'Mini-golf', mx: 'Motocross', skydive: 'Parachutisme', archery: 'Tir à l\'arc', avalanche: 'Avalanche', park: 'Snow Park', forest: 'Forêt', bob: 'Bobsleigh', heli: 'Hélicoptère', loon: 'Montgolfières', truck: 'Monster Truck', wake: 'Wakeboard', swim: 'Course de natation', splash: 'Grand plouf', dive: 'Plongeoir',
       ducks: 'Canards', sled: 'Course de motoneige', rescue: 'Sauvetage', target: 'Atterrissage sur la cible', rings: '12 anneaux', conga: 'Chenille', bowl: 'Bowling des pingouins', funi: 'Funiculaire', glide: 'Planeur' },
     subs: { puzzles: 'problèmes', zoo: 'zoo', hard: 'les neuf difficiles', tricks: 'tirs spéciaux', rush: 'chasse aux ballons', beginner: 'Débutant', easy: 'Facile', intermediate: 'Moyen', extreme: 'Extrême', night: 'nuit', race: 'course', kids: 'enfants', gifts: 'cadeaux', blue: 'bleu', red: 'rouge', green: 'vert', black: 'noir', croc: 'crocodile', yeti: 'yéti', pizza: 'pizza', rainbow: 'arc-en-ciel' },
     parentsHtml: '<h1>Pour les parents</h1>' +
       '<h2>C\'est quoi ?</h2><p>Le Monde de Léon est un petit projet de famille : des jeux créés par un enfant et son papa, pour les amis et la famille. Il n\'y a ni publicité, ni achat, ni messagerie. Les enfants ne peuvent pas s\'envoyer de messages.</p>' +
-      '<h2>Les histoires</h2><p>Un enfant qui a rejoint le club peut fabriquer un livre pour la Bibliothèque : du texte, des photos ou des dessins, et un enregistrement de sa propre voix qui le lit. Personne d\'autre ne peut le voir ni l\'écouter tant que le parent qui gère le club n\'a pas vérifié chaque page et mis le livre sur l\'étagère. Ensuite, seul ce club peut l\'ouvrir, signé du surnom. Nous demandons aux enfants de ne pas photographier de visages, et les photos sont débarrassées du lieu et de l\'heure ajoutés par l\'appareil. Le parent du club peut supprimer une histoire, avec ses images et ses enregistrements, à tout moment.</p>' +
-      '<h2>Le Studio Ralenti et le Défi</h2><p>Dans le Studio Ralenti, un enfant ouvre une vidéo de la tablette pour l\'étudier image par image, mesurer la vitesse d\'une petite voiture ou fabriquer un petit film. Cette vidéo ne quitte jamais la tablette. Si le club a un défi ouvert, un enfant qui a rejoint le club peut envoyer le film terminé : 10 secondes maximum, sans le son d\'origine. La règle : seulement des jouets et des voitures, pas de personnes, pas de visages. Personne d\'autre ne voit un clip tant que le parent qui gère le club ne l\'a pas regardé. Ensuite, seul ce club peut le regarder et lui donner des étoiles. Il n\'y a pas de commentaires. Le parent du club peut supprimer un clip à tout moment. Merci d\'expliquer la règle à votre enfant avant qu\'il filme.</p>' +
-      '<h2>Jouer contre un copain</h2><p>Deux enfants du même club peuvent jouer aux jeux de société l\'un contre l\'autre, chacun sur son appareil. L\'un invite, l\'autre dit oui ou non. Ils ne peuvent rien s\'écrire : il y a six autocollants tout prêts, comme « Joli coup ! » et « Bien joué ! », et rien d\'autre.</p>' +
-      '<h2>La Boîte aux lettres</h2><p>Un enfant qui a rejoint le club peut poster une courte lettre : une idée, une question, un problème ou un bonjour. Ce n\'est pas une messagerie. Seul le parent qui gère le club voit la lettre. Il peut y répondre, et la transmettre à la boîte d\'un seul joueur choisi (celle de Léon). Les enfants ne peuvent pas s\'écrire entre eux. C\'est aussi le moyen de nous joindre : postez une lettre depuis la tablette de votre enfant.</p>' +
-      '<h2>Ce qui est conservé</h2><p>Rien, sauf si votre enfant rejoint le classement d\'le club. Dans ce cas, nous gardons un surnom inventé, le code du club, ses meilleurs scores, les histoires envoyées (avec leurs images et leurs enregistrements), le clip envoyé pour un défi, les lettres postées et une copie brouillée de sa clé de joueur. La tablette ou le téléphone retient la langue, les blagues écoutées et les meilleurs scores.</p>' +
+      '<h2>Les histoires</h2><p>Un enfant qui a rejoint la bande peut fabriquer un livre pour la Bibliothèque : du texte, des photos ou des dessins, et un enregistrement de sa propre voix qui le lit. Personne d\'autre ne peut le voir ni l\'écouter tant que le parent qui gère la bande n\'a pas vérifié chaque page et mis le livre sur l\'étagère. Ensuite, seule cette bande peut l\'ouvrir, signé du surnom. Nous demandons aux enfants de ne pas photographier de visages, et les photos sont débarrassées du lieu et de l\'heure ajoutés par l\'appareil. Le parent de la bande peut supprimer une histoire, avec ses images et ses enregistrements, à tout moment.</p>' +
+      '<h2>Le Studio Ralenti et le Défi</h2><p>Dans le Studio Ralenti, un enfant ouvre une vidéo de la tablette pour l\'étudier image par image, mesurer la vitesse d\'une petite voiture ou fabriquer un petit film. Cette vidéo ne quitte jamais la tablette. Si la bande a un défi ouvert, un enfant qui a rejoint la bande peut envoyer le film terminé : 10 secondes maximum, sans le son d\'origine. La règle : seulement des jouets et des voitures, pas de personnes, pas de visages. Personne d\'autre ne voit un clip tant que le parent qui gère la bande ne l\'a pas regardé. Ensuite, seule cette bande peut le regarder et lui donner des étoiles. Il n\'y a pas de commentaires. Le parent de la bande peut supprimer un clip à tout moment. Merci d\'expliquer la règle à votre enfant avant qu\'il filme.</p>' +
+      '<h2>Jouer contre un copain</h2><p>Deux enfants de la même bande peuvent jouer aux jeux de société l\'un contre l\'autre, chacun sur son appareil. L\'un invite, l\'autre dit oui ou non. Ils ne peuvent rien s\'écrire : il y a six autocollants tout prêts, comme « Joli coup ! » et « Bien joué ! », et rien d\'autre.</p>' +
+      '<h2>La Boîte aux lettres</h2><p>Un enfant qui a rejoint la bande peut poster une courte lettre : une idée, une question, un problème ou un bonjour. Ce n\'est pas une messagerie. Seul le parent qui gère la bande voit la lettre. Il peut y répondre, et la transmettre à la boîte d\'un seul joueur choisi (celle de Léon). Les enfants ne peuvent pas s\'écrire entre eux. C\'est aussi le moyen de nous joindre : postez une lettre depuis la tablette de votre enfant.</p>' +
+      '<h2>Ce qui est conservé</h2><p>Rien, sauf si votre enfant rejoint le classement d\'la bande. Dans ce cas, nous gardons un surnom inventé, le code secret, ses meilleurs scores, les histoires envoyées (avec leurs images et leurs enregistrements), le clip envoyé pour un défi, les lettres postées et une copie brouillée de sa clé de joueur. La tablette ou le téléphone retient la langue, les blagues écoutées et les meilleurs scores.</p>' +
       '<h2>Notifications</h2><p>Un enfant peut activer les notifications sur un appareil, pour savoir qu\'un copain l\'a invité ou a joué son coup quand le site est fermé. Une notification ne contient que le surnom du copain et le nom du jeu. Pour les envoyer, le site garde une adresse fournie par le navigateur pour cet appareil. Elle est supprimée quand les notifications sont désactivées ou quand le joueur quitte cet appareil.</p>' +
       '<h2>Ce qui n\'est jamais demandé</h2><p>Ni vrai nom, ni adresse e-mail, ni photo, ni date de naissance, ni position. Aidez votre enfant à choisir un surnom qui n\'est pas son vrai nom.</p>' +
-      '<h2>Qui peut voir</h2><p>Seules les personnes qui ont le même code de club voient les surnoms et les scores de ce club.</p>' +
-      '<h2>Supprimer un joueur</h2><p>Demandez au parent qui vous a donné le code du club. Le joueur et tous ses scores seront supprimés.</p>' +
+      '<h2>Qui peut voir</h2><p>Seules les personnes qui ont le même code secret voient les surnoms et les scores de cette bande.</p>' +
+      '<h2>Supprimer un joueur</h2><p>Demandez au parent qui vous a donné le code secret. Le joueur et tous ses scores seront supprimés.</p>' +
       '<h2>Hébergement</h2><p>Le site et sa base de données sont hébergés par Cloudflare. La base de données a été créée en Europe de l\'Ouest.</p>' +
-      '<p><a href="#approve">Je gère le club : histoires, défis et joueurs</a></p>',
+      '<p><a href="#approve">Je gère la bande : histoires, défis et joueurs</a></p>',
     jokeDay: 'Blague du jour', jokeN: (n, all) => 'Blague ' + n + ' sur ' + all, tell: 'Raconte !', next: 'Blague suivante', ha: 'HA HA !', groan: 'BOUH...',
     giggle: 'La machine rigole tellement qu\'elle perd un boulon.', sorry: 'La machine devient toute rouge et se cache.',
     heard: (n, all) => 'Tu as écouté ' + n + ' blague' + (n > 1 ? 's' : '') + ' sur ' + all + '.', beat: 'Tu as battu Robo-Yéti !',
@@ -1213,7 +1213,7 @@ function medalOf(m, scores) {
 }
 function countStars() { return [0, 0] }   // stars are gone: the Trophy Room is a podium now
 function starSign() { $('starsign').textContent = T.trophies; fitSigns() }
-// ----- the Trophy Room: like a ski race, gold, silver and bronze go to the three best players of the club on each game -----
+// ----- the Trophy Room: like a ski race, gold, silver and bronze go to the three best players of the crew on each game -----
 let podium = null;
 const roomOf = id => { for (const g in MEDALS) if (MEDALS[g].some(m => id === m[0] || (id.startsWith(m[0] + '-') && /^\d+$/.test(id.slice(m[0].length + 1))))) return g; return 'winter' };
 async function starsLoad() { starsDraw(); if (!online || !player) return; try { podium = (await call('/api/board')).games } catch { podium = null } starsDraw() }
@@ -1236,7 +1236,7 @@ let classStories = [], cur = null, pageId = 'start', talking = false, talkId = 0
 const BOOKC = ['#c8102e', '#12a150', '#8b4be8', '#e0a000', '#0a6fae', '#d0327f', '#087482', '#1769e0'];
 const dot = (id, n) => { const g = $(id); g.toggleAttribute('hidden', !n); g.querySelector('text').textContent = n > 9 ? '9+' : n || '' };   // the red dot on a badge on the globe
 const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e };
-async function storiesLoad() {   // the club's stories, once a parent has approved them
+async function storiesLoad() {   // the crew's stories, once a parent has approved them
   if (online && player) { try { classStories = (await call('/api/stories')).stories } catch {} } else classStories = [];
   libDraw(); writeDraw();
   if (location.hash.startsWith('#read=') && !cur) show();
@@ -1247,7 +1247,7 @@ const allStories = () => STORIES.map(s => ({ id: s.id, title: s.title[lang], by:
     return { id: 'c' + s.id, title: s.title, by: T.byWho(s.author), lang: s.lang, pages, author: s.author };
   }));
 const mediaUrls = new Map();
-function media(id) {   // fetch a friend's picture or recording. Only players in the club are allowed to
+function media(id) {   // fetch a friend's picture or recording. Only players in the crew are allowed to
   if (!mediaUrls.has(id)) mediaUrls.set(id, fetch('/api/media/' + id, { headers: { authorization: 'Bearer ' + (player ? player.token : '') } }).then(r => { if (!r.ok) throw 0; return r.blob() }).then(b => URL.createObjectURL(b)).catch(e => { mediaUrls.delete(id); throw e }));
   return mediaUrls.get(id);
 }
@@ -1446,7 +1446,7 @@ $('wForm').onsubmit = async e => {
   } catch (err) { wBusy = false; $('wSendB').disabled = false; wNote(T.err[err.message] || T.err.server); sound.oops() }
 };
 
-// ----- the Challenge: the club parent sets a theme, everyone sends one short clip, and the club gives stars -----
+// ----- the Challenge: the crew parent sets a theme, everyone sends one short clip, and the crew gives stars -----
 let chData = null, chBusy = false;
 async function chLoad() { chDraw(); if (!online || !player) return; try { chData = (await call('/api/challenge')).challenge || 0 } catch { chData = null } chDraw() }
 function chDraw() {
@@ -1573,7 +1573,7 @@ addEventListener('beforeinstallprompt', e => { e.preventDefault(); installAsk = 
 addEventListener('appinstalled', () => { installAsk = null; $('install').hidden = true });
 $('install').onclick = async () => { if (!installAsk) return; installAsk.prompt(); try { await installAsk.userChoice } catch {} installAsk = null; $('install').hidden = true };
 
-// ----- the Letterbox: write to the people who run the club. A grown-up reads every letter first. Answers come back as envelopes -----
+// ----- the Letterbox: write to the people who run the crew. A grown-up reads every letter first. Answers come back as envelopes -----
 let ltData = null, ltKind = 'idea', ltBusy = false, ltOpen = new Set();
 async function ltLoad() { ltDraw(); if (!online || !player) return; try { ltData = await call('/api/letters') } catch { ltData = null } ltDraw() }
 let ltSure = '', ltWriting = false;
@@ -1628,7 +1628,7 @@ async function draftLoad() {
 setInterval(() => { if (!draftReady || !player || wBusy || $('write').hidden) return; const now = draftMark(); if (now === draftSaved) return; draftSaved = now;
   keep(draftKey(), draftEmpty() ? undefined : { title: $('wT').value, pages: draft.map(p => ({ text: p.text, pic: p.pic, sound: p.sound })) }).catch(() => {}) }, 2000);
 
-// ----- the club parent's page: read stories before they go on the shelf, and look after the players -----
+// ----- the crew parent's page: read stories before they go on the shelf, and look after the players -----
 let ap = null, apData = null, apClaim = false, apSure = '';
 const pcall = (what, more) => call('/api/parent/' + what, { ...ap, ...more });
 const pUrls = new Map(); let pLine = Promise.resolve();

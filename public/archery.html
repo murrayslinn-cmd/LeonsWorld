@@ -108,7 +108,7 @@ const $ = i => document.getElementById(i), cv = $('c'), g = cv.getContext('2d'),
 const get = k => { try { return localStorage.getItem(k) } catch {} }, put = (k, v) => { try { localStorage.setItem(k, v) } catch {} };
 const lang = get('leons-world-lang') || ((navigator.language || 'en').toLowerCase().startsWith('fr') ? 'fr' : 'en'), T = WORDS[lang] || WORDS.en;
 document.documentElement.lang = lang; document.title = T.title;
-const KEYS = { comp: 'leons-line-best-archery', tricks: 'leons-line-best-archery-tricks', rush: 'leons-line-best-archery-rush' };   // saved like the resort's scores, so they reach the club scoreboard
+const KEYS = { comp: 'leons-line-best-archery', tricks: 'leons-line-best-archery-tricks', rush: 'leons-line-best-archery-rush' };   // saved like the resort's scores, so they reach the crew scoreboard
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, rnd = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 // ----- screen size: the game is always 760 tall and as wide as the screen allows -----

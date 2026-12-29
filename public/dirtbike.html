@@ -111,7 +111,7 @@ const $ = i => document.getElementById(i), cv = $('c'), g = cv.getContext('2d'),
 const get = k => { try { return localStorage.getItem(k) } catch {} }, put = (k, v) => { try { localStorage.setItem(k, v) } catch {} };
 const lang = get('leons-world-lang') || ((navigator.language || 'en').toLowerCase().startsWith('fr') ? 'fr' : 'en'), T = WORDS[lang] || WORDS.en;
 document.documentElement.lang = lang; document.title = T.title;
-const BEST = 'leons-line-best-mx';   // a time: the club scoreboard knows the smallest wins
+const BEST = 'leons-line-best-mx';   // a time: the crew scoreboard knows the smallest wins
 const rnd = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), hash = n => { const v = Math.sin(n * 127.1) * 43758.5453; return v - Math.floor(v) };
 const COLS = ['#1fa7e0', '#8a3fd1', '#12a150'];
 
@@ -149,7 +149,7 @@ const slope = x => Math.atan((ground(x + 5) - ground(x - 5)) / 10);
 const inMud = x => TRACK.some(f => f.kind === 'mud' && x > f.at && x < f.at + f.size);
 
 let mode = 'menu', s = null, last = 0, words = [];
-// ----- ghosts: the best runs of friends, fetched once. Only at leonsworld.app, for a player who has joined the club -----
+// ----- ghosts: the best runs of friends, fetched once. Only at leonsworld.app, for a player who has joined the crew -----
 let GHOSTS = [], ghostOn = true, me = null; try { me = JSON.parse(localStorage.getItem('leons-world-player')) } catch {}
 if (me) fetch('/api/ghosts?game=mx', { headers: { authorization: 'Bearer ' + me.token } }).then(r => r.ok ? r.json() : null).then(d => { if (d && d.ghosts) { GHOSTS = d.ghosts; if (mode === 'menu') menu() } }).catch(() => {});
 const key = { gas: 0, back: 0, fwd: 0, brake: 0 };

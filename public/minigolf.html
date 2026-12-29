@@ -155,39 +155,39 @@ const HARD = [
 /* ==================================================================== */
 
 const WORDS = {
-  en: { title: 'Mini Golf', text: 'Nine easy holes, nine hard ones, and the Club course: holes built by you and your friends. Fewest shots wins!',
+  en: { title: 'Mini Golf', text: 'Nine easy holes, nine hard ones, and the Crew course: holes built by you and your friends. Fewest shots wins!',
     how: 'Put your finger (or the mouse) anywhere, pull BACK like a catapult, and let go. Pull further for a harder shot.', start: 'Easy nine', startHard: 'Hard nine', home: 'Summer Resort', sound: 'Sound', muted: 'Muted', quit: 'Stop',
     best: n => 'Your best: ' + n + ' shots', none: 'No round yet.', easyBest: 'Easy', hardBest: 'Hard', slide: 'Ice! It slides!', robot: n => 'Robo-Golfer: ' + n + ' shots. Can you beat it?', beat: 'You beat Robo-Golfer!', hole: (n, of, par) => 'Hole ' + n + ' of ' + of + ' · Par ' + par, shots: n => 'Shots: ' + n,
     names: { ace: 'HOLE IN ONE!', '-2': 'EAGLE!', '-1': 'Birdie!', 0: 'Par. Nice!', 1: 'Bogey. So close!' }, over: n => n + ' over par', splash: 'SPLASH! +1 shot', sandy: 'In the sand!', lip: 'Too fast! It skipped over the hole.',
     pick: 'Eight shots. Pick it up and try the next one!', tunnel: 'Whoosh! Through the tunnel!', bump: 'Boing!', pull: 'Pull back and let go', endT: 'Round finished!', shotsWord: 'shots', vs: (par, d) => 'Par is ' + par + '. ' + (d < 0 ? Math.abs(d) + ' under par!' : d > 0 ? d + ' over par.' : 'Level par!'),
     record: 'New record!', again: 'Play again', menu: 'Back',
-    alone: 'Play alone', against: n => 'Play against ' + n, classBtn: n => 'Club course (' + n + ')', make: 'Make a hole', classT: 'Club course', classSay: 'Tick up to nine holes, or let the game choose.', classNone: 'No holes yet. Be the first to make one!',
-    needJoin: 'Join the club first: go back to the globe and tap the yellow button.', waiting: 'Waiting for a grown-up to look at it', byPar: (n, par) => 'by ' + n + ' · par ' + par, playPicked: n => n ? 'Play these ' + n : 'Tick some holes', random: 'Surprise me!', del: 'Delete', sure: 'Sure? Tap again',
-    errs: { 'match-same': 'You already have a game of mini golf with them.', 'match-many': 'You have too many games going. Finish one first.', 'hole-name': 'Give it a name of 2 to 24 letters (nothing rude).', 'hole-wait': 'You already have three holes waiting for a grown-up.', 'hole-full': 'The club has lots of holes already. Ask a grown-up to make room.', 'hole-bad': 'Something is wrong with this hole. Change it a little and try again.', server: 'That did not work. Try again.' },
+    alone: 'Play alone', against: n => 'Play against ' + n, classBtn: n => 'Crew course (' + n + ')', make: 'Make a hole', classT: 'Crew course', classSay: 'Tick up to nine holes, or let the game choose.', classNone: 'No holes yet. Be the first to make one!',
+    needJoin: 'Join the crew first: go back to the globe and tap the yellow button.', waiting: 'Waiting for a grown-up to look at it', byPar: (n, par) => 'by ' + n + ' · par ' + par, playPicked: n => n ? 'Play these ' + n : 'Tick some holes', random: 'Surprise me!', del: 'Delete', sure: 'Sure? Tap again',
+    errs: { 'match-same': 'You already have a game of mini golf with them.', 'match-many': 'You have too many games going. Finish one first.', 'hole-name': 'Give it a name of 2 to 24 letters (nothing rude).', 'hole-wait': 'You already have three holes waiting for a grown-up.', 'hole-full': 'The crew has lots of holes already. Ask a grown-up to make room.', 'hole-bad': 'Something is wrong with this hole. Change it a little and try again.', server: 'That did not work. Try again.' },
     watch: n => n + ' is playing...', took: (n, k) => n + ': ' + k + (k === 1 ? ' shot' : ' shots'), vsLine: (a, n, b) => 'You ' + a + ' · ' + n + ' ' + b, vsTotals: (a, n, b) => 'You: ' + a + (a === 1 ? ' shot. ' : ' shots. ') + n + ': ' + b + (b === 1 ? ' shot.' : ' shots.'),
     kit: { wall: 'Wall', sand: 'Sand', water: 'Water', ice: 'Ice', slope: 'Slope', bump: 'Bumper', mill: 'Windmill', block: 'Slider' }, myHole: 'My hole', startWord: 'START',
     mkHint: 'Drag the start and the flag. Add pieces, then drag them.', mkTurn: 'Turn', mkSize: 'Size', mkDel: 'Remove', mkClear: 'Start again', mkTry: 'Try it', mkSend: 'Send it', mkFull: 'That is a lot of pieces! Remove one first.', mkClose: 'Move the flag further from the start.',
-    mkFail: 'Not finished in eight shots. Make it a bit easier, or try again.', mkProven: n => 'You did it in ' + n + '! Now you can send it.', sendT: 'Send your hole', sendSay: n => 'You finished it in ' + n + ', so that is its par. A grown-up will look at it before the club can play it.', sendName: 'Name of your hole', sentNote: 'Sent! It is waiting for a grown-up.' },
-  fr: { title: 'Mini-golf', text: 'Neuf trous faciles, neuf difficiles, et le Parcours du club : des trous construits par toi et tes copains. Le moins de coups gagne !',
+    mkFail: 'Not finished in eight shots. Make it a bit easier, or try again.', mkProven: n => 'You did it in ' + n + '! Now you can send it.', sendT: 'Send your hole', sendSay: n => 'You finished it in ' + n + ', so that is its par. A grown-up will look at it before the crew can play it.', sendName: 'Name of your hole', sentNote: 'Sent! It is waiting for a grown-up.' },
+  fr: { title: 'Mini-golf', text: 'Neuf trous faciles, neuf difficiles, et le Parcours de la bande : des trous construits par toi et tes copains. Le moins de coups gagne !',
     how: 'Pose ton doigt (ou la souris) n\'importe où, tire EN ARRIÈRE comme une catapulte, puis lâche. Tire plus loin pour taper plus fort.', start: 'Les neuf faciles', startHard: 'Les neuf difficiles', home: 'Station d\'Été', sound: 'Son', muted: 'Son coupé', quit: 'Arrêter',
     best: n => 'Ton record : ' + n + ' coups', none: 'Pas encore de partie.', easyBest: 'Faciles', hardBest: 'Difficiles', slide: 'De la glace ! Ça glisse !', robot: n => 'Robo-Golfeur : ' + n + ' coups. Peux-tu le battre ?', beat: 'Tu as battu Robo-Golfeur !', hole: (n, of, par) => 'Trou ' + n + ' sur ' + of + ' · Par ' + par, shots: n => 'Coups : ' + n,
     names: { ace: 'TROU EN UN !', '-2': 'EAGLE !', '-1': 'Birdie !', 0: 'Par. Bien joué !', 1: 'Bogey. Presque !' }, over: n => n + ' au-dessus du par', splash: 'PLOUF ! +1 coup', sandy: 'Dans le sable !', lip: 'Trop fort ! Elle a sauté le trou.',
     pick: 'Huit coups. Ramasse la balle et essaie le suivant !', tunnel: 'Wouch ! Par le tunnel !', bump: 'Boing !', pull: 'Tire en arrière et lâche', endT: 'Partie terminée !', shotsWord: 'coups', vs: (par, d) => 'Le par est de ' + par + '. ' + (d < 0 ? Math.abs(d) + ' sous le par !' : d > 0 ? d + ' au-dessus du par.' : 'Pile dans le par !'),
     record: 'Nouveau record !', again: 'Rejouer', menu: 'Retour',
-    alone: 'Jouer seul', against: n => 'Jouer contre ' + n, classBtn: n => 'Parcours du club (' + n + ')', make: 'Créer un trou', classT: 'Parcours du club', classSay: 'Coche jusqu\'à neuf trous, ou laisse le jeu choisir.', classNone: 'Pas encore de trou. Sois le premier à en créer un !',
-    needJoin: 'Rejoins d\'abord le club : retourne au globe et touche le bouton jaune.', waiting: 'En attente : un adulte doit le regarder', byPar: (n, par) => 'par ' + n + ' · par ' + par, playPicked: n => n ? 'Jouer ces ' + n + ' trous' : 'Coche des trous', random: 'Surprends-moi !', del: 'Supprimer', sure: 'Sûr ? Touche encore',
-    errs: { 'match-same': 'Tu as déjà une partie de mini-golf avec ce copain.', 'match-many': 'Tu as trop de parties en cours. Finis-en une d\'abord.', 'hole-name': 'Donne-lui un nom de 2 à 24 lettres (rien de grossier).', 'hole-wait': 'Tu as déjà trois trous qui attendent un adulte.', 'hole-full': 'Le club a déjà beaucoup de trous. Demande à un adulte de faire de la place.', 'hole-bad': 'Quelque chose ne va pas avec ce trou. Change-le un peu et réessaie.', server: 'Ça n\'a pas marché. Réessaie.' },
+    alone: 'Jouer seul', against: n => 'Jouer contre ' + n, classBtn: n => 'Parcours de la bande (' + n + ')', make: 'Créer un trou', classT: 'Parcours de la bande', classSay: 'Coche jusqu\'à neuf trous, ou laisse le jeu choisir.', classNone: 'Pas encore de trou. Sois le premier à en créer un !',
+    needJoin: 'Rejoins d\'abord la bande : retourne au globe et touche le bouton jaune.', waiting: 'En attente : un adulte doit le regarder', byPar: (n, par) => 'par ' + n + ' · par ' + par, playPicked: n => n ? 'Jouer ces ' + n + ' trous' : 'Coche des trous', random: 'Surprends-moi !', del: 'Supprimer', sure: 'Sûr ? Touche encore',
+    errs: { 'match-same': 'Tu as déjà une partie de mini-golf avec ce copain.', 'match-many': 'Tu as trop de parties en cours. Finis-en une d\'abord.', 'hole-name': 'Donne-lui un nom de 2 à 24 lettres (rien de grossier).', 'hole-wait': 'Tu as déjà trois trous qui attendent un adulte.', 'hole-full': 'La bande a déjà beaucoup de trous. Demande à un adulte de faire de la place.', 'hole-bad': 'Quelque chose ne va pas avec ce trou. Change-le un peu et réessaie.', server: 'Ça n\'a pas marché. Réessaie.' },
     watch: n => n + ' joue...', took: (n, k) => n + ' : ' + k + (k === 1 ? ' coup' : ' coups'), vsLine: (a, n, b) => 'Toi ' + a + ' · ' + n + ' ' + b, vsTotals: (a, n, b) => 'Toi : ' + a + (a === 1 ? ' coup. ' : ' coups. ') + n + ' : ' + b + (b === 1 ? ' coup.' : ' coups.'),
     kit: { wall: 'Mur', sand: 'Sable', water: 'Eau', ice: 'Glace', slope: 'Pente', bump: 'Bumper', mill: 'Moulin', block: 'Barrière' }, myHole: 'Mon trou', startWord: 'DÉPART',
     mkHint: 'Déplace le départ et le drapeau. Ajoute des pièces, puis déplace-les.', mkTurn: 'Tourner', mkSize: 'Taille', mkDel: 'Enlever', mkClear: 'Recommencer', mkTry: 'Essayer', mkSend: 'Envoyer', mkFull: 'Ça fait beaucoup de pièces ! Enlèves-en une d\'abord.', mkClose: 'Éloigne le drapeau du départ.',
-    mkFail: 'Pas fini en huit coups. Rends-le un peu plus facile, ou réessaie.', mkProven: n => 'Tu l\'as fait en ' + n + ' ! Tu peux l\'envoyer.', sendT: 'Envoie ton trou', sendSay: n => 'Tu l\'as fini en ' + n + ' : ce sera son par. Un adulte le regardera avant que le club puisse y jouer.', sendName: 'Nom de ton trou', sentNote: 'Envoyé ! Il attend qu\'un adulte le regarde.' }
+    mkFail: 'Pas fini en huit coups. Rends-le un peu plus facile, ou réessaie.', mkProven: n => 'Tu l\'as fait en ' + n + ' ! Tu peux l\'envoyer.', sendT: 'Envoie ton trou', sendSay: n => 'Tu l\'as fini en ' + n + ' : ce sera son par. Un adulte le regardera avant que la bande puisse y jouer.', sendName: 'Nom de ton trou', sentNote: 'Envoyé ! Il attend qu\'un adulte le regarde.' }
 };
 
 const $ = i => document.getElementById(i), cv = $('c'), g = cv.getContext('2d'), TAU = Math.PI * 2;
 const get = k => { try { return localStorage.getItem(k) } catch {} }, put = (k, v) => { try { localStorage.setItem(k, v) } catch {} };
 const lang = get('leons-world-lang') || ((navigator.language || 'en').toLowerCase().startsWith('fr') ? 'fr' : 'en'), T = WORDS[lang] || WORDS.en, LN = lang === 'fr' ? 1 : 0;
 document.documentElement.lang = lang; document.title = T.title;
-const BESTS = { easy: 'leons-line-best-golf', hard: 'leons-line-best-golf-hard' };   // fewest shots: the club scoreboard knows the smallest wins
+const BESTS = { easy: 'leons-line-best-golf', hard: 'leons-line-best-golf-hard' };   // fewest shots: the crew scoreboard knows the smallest wins
 let which = 'easy', course = HOLES;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a), R = 9, CUP = 13;
 const inBox = (b, x, y) => x > b[0] && x < b[0] + b[2] && y > b[1] && y < b[1] + b[3];
@@ -234,7 +234,7 @@ function holeDone(picked) {
 }
 function finish() {
   mode = 'end'; $('hud').hidden = true; $('end').hidden = false;
-  const total = card.reduce((a, b) => a + b, 0), par = course.reduce((a, h) => a + h.par, 0), BEST = BESTS[which], robot = which === 'hard' ? RULES.robotHard : RULES.robot, best = BEST ? +get(BEST) || 0 : 0, rec = !!BEST && (!best || total < best); if (rec) put(BEST, total);   // a club course is different every time, so it keeps no record
+  const total = card.reduce((a, b) => a + b, 0), par = course.reduce((a, h) => a + h.par, 0), BEST = BESTS[which], robot = which === 'hard' ? RULES.robotHard : RULES.robot, best = BEST ? +get(BEST) || 0 : 0, rec = !!BEST && (!best || total < best); if (rec) put(BEST, total);   // a crew course is different every time, so it keeps no record
   $('eTitle').textContent = T.endT; $('endbig').textContent = total; const el = $('card'); el.textContent = '';
   card.forEach((s, i) => { const c = document.createElement('div'), sm = document.createElement('small'); c.textContent = s; sm.textContent = (i + 1); c.prepend(sm); c.className = s < course[i].par ? 'under' : s > course[i].par ? 'over' : ''; el.append(c) });
   $('eText').textContent = T.shotsWord + '. ' + T.vs(par, total - par) + (BEST ? ' ' + (rec ? T.record : T.best(best)) + ' ' + (total < robot ? T.beat : T.robot(robot)) : ''); $('again').hidden = false;
@@ -344,7 +344,7 @@ addEventListener('keydown', e => { if (mode !== 'play') return; const k = e.key;
   if (k === 'ArrowUp') { keyAim.p = clamp(keyAim.p + .04, .08, 1); keyAim.on = true } if (k === 'ArrowDown') { keyAim.p = clamp(keyAim.p - .04, .08, 1); keyAim.on = true }
   if (k === ' ' && !e.repeat) { if (keyAim.on) shoot(keyAim.a, keyAim.p); else keyAim.on = true } });
 
-// ----- other players: the club's own holes, and playing a friend on another tablet -----
+// ----- other players: the crew's own holes, and playing a friend on another tablet -----
 let token = ''; try { token = JSON.parse(get('leons-world-player')).token || '' } catch {}
 async function api(path, body) {
   const r = await fetch(path, { method: body ? 'POST' : 'GET', headers: { authorization: 'Bearer ' + token, ...(body ? { 'content-type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined });
@@ -418,7 +418,7 @@ function replayStep(dt) {
 }
 function goHome() { if (V.on) { try { if (parent !== window) { parent.location.hash = 'summer'; return } } catch {} } location.href = 'leons-resort.html#summer' }
 
-// ----- the hole maker: build a hole from pieces, prove it can be finished, then send it to the club -----
+// ----- the hole maker: build a hole from pieces, prove it can be finished, then send it to the crew -----
 /* ===== HOLE MAKER RULES ===== */
 const KIT = {   // every piece, the sizes it can be (the Size button goes round them), and how many ways it can turn
   wall:  { sizes: [70, 110, 150, 200], turns: 4 },                                 // how long. It turns flat, slanted, upright, slanted the other way

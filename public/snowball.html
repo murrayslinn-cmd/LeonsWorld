@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Snowball Cannon</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;900&display=swap">
+<style>
+:root{color-scheme:light;--ink:#12275a;--orange:#ff7a1a;--sun:#ffd21f}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden;background:#7cc4f5;color:var(--ink);font:700 17px/1.4 Nunito,system-ui,sans-serif;overscroll-behavior:none}
+body{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+h1,.big{font-family:"Lilita One",Impact,sans-serif;font-weight:400;line-height:1.05;margin:0}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:none}
+button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#quit{position:fixed;top:12px;right:14px;background:#fff;border-radius:14px;height:48px;padding:0 14px;box-shadow:0 3px 0 #0003;font-weight:900}
+#duck{position:fixed;right:14px;bottom:max(16px,3vh);width:128px;height:96px;border-radius:24px;background:var(--ink);color:#fff;font:400 30px "Lilita One",Impact,sans-serif;box-shadow:0 6px 0 #0005}
+#duck.on{transform:translateY(5px);box-shadow:0 1px 0 #0005;background:#c8102e}
+.panel{position:fixed;inset:0;display:grid;place-items:center;padding:16px;overflow-y:auto;touch-action:pan-y}
+.card{background:var(--orange);color:#2a1000;border-radius:28px;padding:22px 22px 24px;width:min(440px,100%);text-align:center;box-shadow:0 8px 0 #b94a00;display:grid;gap:12px}
+.card h1{font-size:clamp(36px,10vw,50px);color:#fff;text-shadow:0 4px 0 #a23f00}
+.card p{margin:0}
+.go{font:400 28px "Lilita One",Impact,sans-serif;background:var(--ink);color:#fff;border-radius:18px;padding:12px 30px;box-shadow:0 5px 0 #060f2b;min-height:60px}
+.go:active{transform:translateY(4px);box-shadow:0 1px 0 #060f2b}
+.alt{background:#fff;border-radius:14px;min-height:46px;padding:8px 18px;color:var(--ink);font-weight:900}
+.small{font-size:15px}
+.pill{justify-self:center;background:#2a1000;color:#ffd9b8;border-radius:14px;padding:8px 14px}
+#endbig{font:400 60px "Lilita One",Impact,sans-serif;color:#fff;text-shadow:0 5px 0 #a23f00;line-height:1}
+</style>
+</head><body>
+<canvas id="c"></canvas>
+<button id="quit" hidden></button>
+<button id="duck" hidden></button>
+<div class="panel" id="menu"><div class="card">
+  <h1 id="mTitle"></h1>
+  <p id="mText"></p>
+  <p class="small" id="mHow"></p>
+  <p class="pill small" id="mBest"></p>
+  <button class="go" id="start"></button>
+  <button class="alt" id="home"></button>
+</div></div>
+<div class="panel" id="end" hidden><div class="card">
+  <h1 id="eTitle"></h1>
+  <div id="endbig"></div>
+  <p id="eText"></p>
+  <button class="go" id="again"></button>
+  <button class="alt" id="toMenu"></button>
+</div></div>
+
+<script>
+{
+/* ===== SNOWBALL CANNON RULES: change these to change the fight ===== */
+const RULES = {
+  hearts: 4,            // how many snowballs you can take in one round
+  reload: 0.55,         // seconds before the cannon can fire again
+  gravity: 700,         // how fast snowballs fall
+  minPower: 320,        // the weakest shot
+  maxPower: 860,        // the strongest shot
+  dots: 9,              // how many dots show where your shot starts to go. More dots = easier aiming
+  yetiFlight: 1.5,      // seconds a yeti snowball takes to reach you. Smaller = harder to duck
+  marmotEvery: 7,       // a golden marmot pops up about this often, in seconds
+  marmotStays: 2.8,     // how long it stays
+  hitPoints: 200,       // points for hitting the yeti
+  sneakyPoints: 350,    // points for dropping a snowball on him while he hides
+  blockPoints: 30,      // points for knocking a block out of his wall
+  marmotPoints: 300,    // points for the golden marmot
+  duckPoints: 25,       // points for ducking a snowball
+  heartBonus: 150,      // bonus at the end of a round for each heart you still have
+  robot: 4500           // Robo-Gunner's score. Beat it!
+};
+// The three rounds. yeti = hits he can take. blocks = how tall his wall is. wind pushes snowballs (minus = against you).
+// hide = seconds he stays down. windUp = seconds he shows before he throws. moves = he pops up in two different places.
+const ROUNDS = [
+  { yeti: 4, blocks: 3, wind: 0, hide: 1.7, windUp: 1.05 },
+  { yeti: 5, blocks: 4, wind: 80, hide: 1.35, windUp: 0.85 },
+  { yeti: 6, blocks: 4, wind: -130, hide: 1.05, windUp: 0.7, moves: true }
+];
+/* ================================================================== */
+
+/* ===== THE WORDS, in English and in French ===== */
+const WORDS = {
+  en: { title: 'Snowball Cannon', text: 'The yeti has built a snow fort. You have a snowball cannon. Knock him out of three rounds!',
+    how: 'Pull back anywhere and let go to fire. Hold DUCK when his snowball comes. Shoot over his wall, or knock the wall down.', keys: 'Keys: arrows aim, Space fires, D ducks.',
+    none: 'Beat Robo-Gunner: ' + RULES.robot + ' points', best: n => 'Your best: ' + n + '   Robo-Gunner: ' + RULES.robot, start: 'Start', home: 'Winter Resort', quit: 'Stop', duck: 'DUCK',
+    round: n => 'Round ' + n, of: 'of 3', windNone: 'No wind', wind: 'Wind', hit: 'SPLAT!', sneaky: 'SNEAKY!', ducked: 'Ducked!', ouch: 'Brrr!', marmot: 'Golden marmot!', bonus: n => 'Round bonus +' + n, moved: 'He moved!',
+    win: 'You win!', winText: 'The yeti waves a white sock. Snow fight over!', lose: 'Snowed under!', loseText: 'The yeti digs you out and gives you a hot chocolate.', beat: 'You beat Robo-Gunner!', score: 'Score', again: 'Play again', menu: 'Menu' },
+  fr: { title: 'Canon à boules de neige', text: 'Le yéti a construit un fort de neige. Toi, tu as un canon à boules de neige. Bats-le en trois manches !',
+    how: 'Tire en arrière n\'importe où et lâche pour tirer. Garde ABRI appuyé quand sa boule arrive. Tire par-dessus son mur, ou démolis le mur.', keys: 'Clavier : flèches pour viser, Espace pour tirer, D pour s\'abriter.',
+    none: 'Bats Robo-Canonnier : ' + RULES.robot + ' points', best: n => 'Ton record : ' + n + '   Robo-Canonnier : ' + RULES.robot, start: 'C\'est parti', home: 'Station d\'Hiver', quit: 'Stop', duck: 'ABRI',
+    round: n => 'Manche ' + n, of: 'sur 3', windNone: 'Pas de vent', wind: 'Vent', hit: 'SPLAF !', sneaky: 'MALIN !', ducked: 'Esquivé !', ouch: 'Brrr !', marmot: 'Marmotte dorée !', bonus: n => 'Bonus de manche +' + n, moved: 'Il a bougé !',
+    win: 'Gagné !', winText: 'Le yéti agite une chaussette blanche. Fin de la bataille !', lose: 'Enseveli !', loseText: 'Le yéti te déterre et t\'offre un chocolat chaud.', beat: 'Tu as battu Robo-Canonnier !', score: 'Score', again: 'Rejouer', menu: 'Menu' }
+};
+/* =============================================== */
+
+const $ = i => document.getElementById(i);
+const get = k => { try { return localStorage.getItem(k) } catch {} }, put = (k, v) => { try { localStorage.setItem(k, v) } catch {} };
+const lang = get('leons-world-lang') || ((navigator.language || 'en').toLowerCase().startsWith('fr') ? 'fr' : 'en'), T = WORDS[lang] || WORDS.en;
+document.documentElement.lang = lang; document.title = T.title;
+const BEST = 'leons-line-best-snowball';   // the class scoreboard reads this
+const cv = $('c'), g = cv.getContext('2d'), clamp = (n, a, b) => Math.max(a, Math.min(b, n));
+const GROUND = 500, BLOCK = 40;
+let WW = 900, scale = 1, offY = 0;   // the world is 600 tall. Its width depends on the screen, so the forts are closer together on a phone
+
+// ----- sounds -----
+let ac;
+function wake() { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume() } catch {} }
+function tone(type, f1, f2, d, vol = .15, wait = 0) { if (!ac || S.silent) return; try { const t = ac.currentTime + wait, o = ac.createOscillator(), a = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(f2, t + d); a.gain.setValueAtTime(vol, t); a.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(a).connect(ac.destination); o.start(t); o.stop(t + d) } catch {} }
+const sfx = { fire: () => { tone('sawtooth', 160, 60, .18, .2); tone('triangle', 500, 900, .14, .08) }, splat: () => tone('square', 300, 80, .2, .16), block: () => tone('triangle', 240, 120, .12, .14), ouch: () => tone('triangle', 400, 130, .4, .2),
+  duck: () => tone('triangle', 500, 800, .1, .1), gold: () => [784, 988, 1319].forEach((f, i) => tone('triangle', f, f, .16, .14, i * .08)), win: () => [523, 659, 784, 1047].forEach((f, i) => tone('triangle', f, f, .25, .16, i * .12)), lose: () => tone('triangle', 330, 110, .7, .18) };
+addEventListener('pointerdown', wake, true); addEventListener('keydown', wake, true);
+
+// ----- the fight -----
+const S = { on: false, silent: false };
+let rnd = Math.random;
+const wallX = () => WW - 250, yetiHome = () => WW - 150, CANNON = { x: 175, y: 462 }, KID = { x: 110 };
+function newRound(n) {
+  const R = ROUNDS[n];
+  Object.assign(S, { round: n, R, hearts: RULES.hearts, yetiHp: R.yeti, blocks: Array.from({ length: R.blocks }, () => true), balls: [], bits: [], words: [], t: 0, reload: 0, stun: 0, duck: false,
+    angle: S.angle || .8, power: S.power || .6, yeti: { x: yetiHome(), state: 'down', t: R.hide + .8, up: 0, dizzy: 0 }, marmot: { x: 0, t: -RULES.marmotEvery * .6, up: false }, banner: 2, over: 0, shots: 0 });
+}
+function begin() { S.score = 0; S.on = true; S.done = false; S.angle = .8; S.power = .6; newRound(0); $('menu').hidden = $('end').hidden = true; $('quit').hidden = $('duck').hidden = false }
+const say = (text, x, y, col) => S.words.push({ text, x, y, t: 1.1, col: col || '#12275a' });
+function puff(x, y, n, col) { for (let i = 0; i < n; i++) S.bits.push({ x, y, vx: (rnd() - .5) * 260, vy: -rnd() * 240, t: .5 + rnd() * .4, col: col || '#fff' }) }
+const speedOf = p => RULES.minPower + (RULES.maxPower - RULES.minPower) * p;
+function fire() {
+  if (!S.on || S.reload > 0 || S.stun > 0 || S.duck || S.banner > 0 || S.over) return;
+  const v = speedOf(S.power), a = S.angle; S.balls.push({ x: CANNON.x + Math.cos(a) * 52, y: CANNON.y - Math.sin(a) * 52, vx: Math.cos(a) * v, vy: -Math.sin(a) * v, mine: true });
+  S.reload = RULES.reload; S.shots++; S.kick = .15; sfx.fire();
+}
+const yetiTop = () => GROUND - 70 - 80 * S.yeti.up;   // the top of his head: he is 70 tall crouching and 150 standing
+function step(dt) {
+  if (!S.on) return;
+  S.t += dt; S.reload = Math.max(0, S.reload - dt); S.stun = Math.max(0, S.stun - dt); S.kick = Math.max(0, (S.kick || 0) - dt);
+  for (const w of S.words) { w.t -= dt; w.y -= 30 * dt } S.words = S.words.filter(w => w.t > 0);
+  for (const b of S.bits) { b.t -= dt; b.vy += 600 * dt; b.x += b.vx * dt; b.y += b.vy * dt } S.bits = S.bits.filter(b => b.t > 0);
+  if (S.banner > 0) { S.banner -= dt; return }
+  if (S.over) { S.over -= dt; if (S.over <= 0) S.next(); return }
+  const R = S.R, Y = S.yeti;
+  // the yeti: down, then up with a snowball, throw, stay a moment, down again
+  Y.t -= dt; Y.dizzy = Math.max(0, Y.dizzy - dt);
+  if (Y.state === 'down' && Y.t <= 0) { Y.state = 'up'; Y.t = R.windUp; if (R.moves) { const nx = rnd() < .5 ? yetiHome() : yetiHome() + 62; if (nx !== Y.x) { Y.x = nx } } }
+  else if (Y.state === 'up' && Y.t <= 0) { Y.state = 'after'; Y.t = .55; const T2 = RULES.yetiFlight, sx = Y.x - 30, sy = yetiTop() - 10, tx = KID.x, ty = GROUND - 60;
+    S.balls.push({ x: sx, y: sy, vx: (tx - sx) / T2, vy: (ty - sy) / T2 - RULES.gravity * T2 / 2, mine: false, left: T2 }); tone('triangle', 300, 500, .12, .1) }
+  else if (Y.state === 'after' && Y.t <= 0) { Y.state = 'down'; Y.t = R.hide * (.8 + rnd() * .4) }
+  Y.up = clamp(Y.up + (Y.state === 'down' ? -5 : 5) * dt, 0, 1);
+  // the golden marmot
+  const M = S.marmot; M.t += dt;
+  if (!M.up && M.t > RULES.marmotEvery) { M.up = true; M.t = 0; M.x = 330 + rnd() * (wallX() - 420) } else if (M.up && M.t > RULES.marmotStays) { M.up = false; M.t = 0 }
+  // snowballs
+  for (const b of S.balls) {
+    b.vy += RULES.gravity * dt; if (b.mine) b.vx += R.wind * dt; b.x += b.vx * dt; b.y += b.vy * dt;
+    if (!b.mine) { b.left -= dt; if (b.left <= 0) { b.dead = true; if (S.duck) { S.score += RULES.duckPoints; say(T.ducked, KID.x + 20, GROUND - 120, '#12a150'); sfx.duck() } else { S.hearts--; S.stun = .7; say(T.ouch, KID.x + 20, GROUND - 120, '#c8102e'); puff(KID.x, GROUND - 60, 14); sfx.ouch(); if (S.hearts <= 0) { S.over = 1.6; S.lost = true; S.next = finish; sfx.lose() } } } continue }
+    const wx = wallX(), top = GROUND - S.blocks.length * BLOCK;
+    if (b.x > wx && b.x < wx + BLOCK && b.y > top && b.y < GROUND) { const i = Math.floor((GROUND - b.y) / BLOCK); if (S.blocks[i]) { S.blocks.pop();   // the wall gets one block shorter
+      b.dead = true; S.score += RULES.blockPoints; puff(b.x, b.y, 10); sfx.block(); continue } }
+    const hy = yetiTop() + 38, dx = b.x - Y.x, dy = b.y - hy;
+    if (dx * dx + dy * dy < 44 * 44 || (Math.abs(dx) < 40 && b.y > hy && b.y < GROUND)) { const sneaky = Y.up < .5; b.dead = true; S.yetiHp--; S.score += sneaky ? RULES.sneakyPoints : RULES.hitPoints; say(sneaky ? T.sneaky : T.hit, Y.x - 30, yetiTop() - 30, '#c8102e'); puff(b.x, b.y, 16); sfx.splat();
+      Y.state = 'down'; Y.t = R.hide + .6; Y.dizzy = 1; Y.x = yetiHome() - 10 + rnd() * 80;   // he shuffles along behind his wall, so you have to aim again S.balls = S.balls.filter(o => o.mine || o.left < RULES.yetiFlight - .1);
+      if (S.yetiHp <= 0) { const bonus = S.hearts * RULES.heartBonus; S.score += bonus; say(T.bonus(bonus), WW / 2 - 80, 200, '#12a150'); S.over = 1.8; S.lost = false; S.next = () => S.round < ROUNDS.length - 1 ? newRound(S.round + 1) : finish(); sfx.win() } continue }
+    if (M.up && Math.hypot(b.x - M.x, b.y - (GROUND - 22)) < 30) { b.dead = true; M.up = false; M.t = 0; S.score += RULES.marmotPoints; say(T.marmot, M.x - 60, GROUND - 70, '#b07a00'); puff(M.x, GROUND - 22, 14, '#ffd21f'); sfx.gold(); continue }
+    if (b.y > GROUND) { b.dead = true; puff(b.x, GROUND, 6) } else if (b.x > WW + 60 || b.x < -60) b.dead = true;
+  }
+  S.balls = S.balls.filter(b => !b.dead);
+}
+function finish() {
+  S.on = false; S.done = true; $('quit').hidden = $('duck').hidden = true;
+  const best = +get(BEST) || 0; if (S.score > best) put(BEST, S.score);
+  $('eTitle').textContent = S.lost ? T.lose : T.win; $('endbig').textContent = S.score; $('eText').textContent = (S.lost ? T.loseText : T.winText) + (S.score > RULES.robot ? ' ' + T.beat : ''); $('end').hidden = false; if (!S.silent) $('again').focus();
+}
+
+// ----- drawing -----
+function fit() { const r = devicePixelRatio || 1, w = innerWidth, h = innerHeight; cv.width = w * r; cv.height = h * r; scale = Math.min(h / 600, w / 620); WW = Math.min(900, w / scale); offY = Math.max(0, (h - 600 * scale) * .62); if (S.yeti && S.yeti.state === 'down') S.yeti.x = yetiHome() }
+addEventListener('resize', fit);
+function rr(x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath() }
+function yetiDraw(Y) {
+  const top = yetiTop(), x = Y.x, h = GROUND - top;
+  g.fillStyle = '#fff'; rr(x - 46, top, 92, h + 10, 40); g.fill(); g.strokeStyle = '#9db4e6'; g.lineWidth = 3; g.stroke(); g.fillStyle = '#e4eefc'; rr(x - 46, top + h * .55, 92, h * .5, 30); g.fill();
+  g.fillStyle = '#8fc7f2'; rr(x - 28, top + 16, 56, 44, 20); g.fill();
+  g.fillStyle = '#12275a'; if (Y.dizzy > 0) { g.font = '900 22px Nunito,sans-serif'; g.fillText('x x', x - 16, top + 40) } else { g.beginPath(); g.arc(x - 12, top + 34, 5, 0, 7); g.arc(x + 10, top + 34, 5, 0, 7); g.fill() }
+  g.fillRect(x - 10, top + 48, 18, 4);
+  if (Y.state === 'up') { g.fillStyle = '#fff'; rr(x - 66, top - 18, 26, 60, 12); g.fill(); g.beginPath(); g.arc(x - 54, top - 26, 15, 0, 7); g.fill(); g.strokeStyle = '#9db4e6'; g.lineWidth = 3; g.stroke() }
+}
+function draw() {
+  const r = devicePixelRatio || 1, w = cv.width / r, h = cv.height / r;
+  g.setTransform(r, 0, 0, r, 0, 0);
+  const sky = g.createLinearGradient(0, 0, 0, h); sky.addColorStop(0, '#4fa8ee'); sky.addColorStop(1, '#cfeaff'); g.fillStyle = sky; g.fillRect(0, 0, w, h);
+  g.setTransform(r * scale, 0, 0, r * scale, (w - WW * scale) / 2 * r, offY * r);
+  g.fillStyle = '#a9cdf0'; g.beginPath(); g.moveTo(-200, GROUND); g.lineTo(120, 250); g.lineTo(300, 400); g.lineTo(520, 200); g.lineTo(760, 410); g.lineTo(900, 300); g.lineTo(1300, GROUND); g.fill();
+  g.fillStyle = '#fff'; g.beginPath(); g.moveTo(520, 200); g.lineTo(470, 262); g.lineTo(520, 250); g.lineTo(560, 268); g.lineTo(586, 260); g.fill();
+  g.fillStyle = '#fff'; g.fillRect(-600, GROUND, 2400, 900); g.fillStyle = '#e4eefc'; g.fillRect(-600, GROUND, 2400, 8);
+  if (!S.yeti) return;
+  const R = S.R, Y = S.yeti, M = S.marmot;
+  // wind flag
+  g.fillStyle = '#6b4426'; g.fillRect(WW / 2 - 2, GROUND - 120, 4, 120); const fl = clamp(R.wind / 3, -50, 50); g.fillStyle = '#c8102e'; g.beginPath(); g.moveTo(WW / 2, GROUND - 120); g.lineTo(WW / 2 + (fl || 6), GROUND - 108 + Math.sin(S.t * 8) * 3); g.lineTo(WW / 2, GROUND - 96); g.fill();
+  // marmot
+  if (M.up) { const pop = Math.min(1, M.t * 5, (RULES.marmotStays - M.t) * 5); g.fillStyle = '#5a3a1a'; g.beginPath(); g.ellipse(M.x, GROUND, 30, 8, 0, 0, 7); g.fill(); g.fillStyle = '#ffd21f'; rr(M.x - 18, GROUND - 44 * pop, 36, 46 * pop, 16); g.fill(); g.fillStyle = '#12275a'; g.beginPath(); g.arc(M.x - 7, GROUND - 30 * pop, 3, 0, 7); g.arc(M.x + 7, GROUND - 30 * pop, 3, 0, 7); g.fill() }
+  // the yeti, then his wall in front of him
+  yetiDraw(Y);
+  const wx = wallX(); S.blocks.forEach((b, i) => { g.fillStyle = '#fff'; rr(wx, GROUND - (i + 1) * BLOCK, BLOCK, BLOCK - 2, 8); g.fill(); g.strokeStyle = '#9db4e6'; g.lineWidth = 3; g.stroke() });
+  // your fort, you and the cannon
+  const duck = S.duck ? 26 : 0;
+  g.fillStyle = '#ff7a1a'; rr(KID.x - 18, GROUND - 78 + duck, 36, 60, 14); g.fill(); g.fillStyle = '#ffd9b8'; g.beginPath(); g.arc(KID.x, GROUND - 92 + duck, 17, 0, 7); g.fill(); g.fillStyle = '#c8102e'; g.beginPath(); g.arc(KID.x, GROUND - 98 + duck, 17, Math.PI, 0); g.fill();
+  if (S.stun > 0) { g.fillStyle = '#fff'; g.beginPath(); g.arc(KID.x, GROUND - 96 + duck, 20, 0, 7); g.fill() }
+  g.fillStyle = '#fff'; rr(KID.x - 60, GROUND - 62, 104, 66, 18); g.fill(); g.strokeStyle = '#9db4e6'; g.lineWidth = 3; g.stroke();
+  g.save(); g.translate(CANNON.x, CANNON.y); g.fillStyle = '#6b4426'; g.beginPath(); g.arc(-4, 26, 14, 0, 7); g.fill(); g.rotate(-S.angle); g.fillStyle = '#12275a'; rr(-12 - (S.kick ? 8 : 0), -13, 70, 26, 10); g.fill(); g.fillStyle = '#ff7a1a'; g.fillRect(46 - (S.kick ? 8 : 0), -15, 10, 30); g.restore();
+  // the dots that show where the shot starts to go
+  if (S.on && !S.over && S.banner <= 0) { const v = speedOf(S.power); g.fillStyle = S.reload > 0 || S.duck || S.stun > 0 ? '#12275a44' : '#12275a'; for (let i = 1; i <= RULES.dots; i++) { const t = i * .07; g.beginPath(); g.arc(CANNON.x + Math.cos(S.angle) * (52 + v * t), CANNON.y - Math.sin(S.angle) * (52 + v * t) + RULES.gravity * t * t / 2, 4.5 - i * .25, 0, 7); g.fill() } }
+  for (const b of S.balls) { g.fillStyle = '#fff'; g.beginPath(); g.arc(b.x, b.y, b.mine ? 10 : 14, 0, 7); g.fill(); g.strokeStyle = '#9db4e6'; g.lineWidth = 2.5; g.stroke();
+    if (!b.mine) { g.fillStyle = '#c8102e'; g.font = '400 ' + (26 + (1 - b.left / RULES.yetiFlight) * 26) + 'px "Lilita One",Impact,sans-serif'; g.textAlign = 'center'; g.fillText('!', KID.x, GROUND - 130) } }
+  for (const b of S.bits) { g.fillStyle = b.col; g.globalAlpha = Math.min(1, b.t * 2); g.beginPath(); g.arc(b.x, b.y, 5, 0, 7); g.fill() } g.globalAlpha = 1;
+  g.textAlign = 'left'; g.font = '400 26px "Lilita One",Impact,sans-serif'; for (const wd of S.words) { g.globalAlpha = Math.min(1, wd.t * 2); g.fillStyle = '#fff'; g.fillText(wd.text, wd.x + 2, wd.y + 2); g.fillStyle = wd.col; g.fillText(wd.text, wd.x, wd.y) } g.globalAlpha = 1;
+  // the top line: your hearts, the score, his hearts
+  g.setTransform(r, 0, 0, r, 0, 0); g.font = '400 22px "Lilita One",Impact,sans-serif'; g.textAlign = 'left'; g.fillStyle = '#12275a';
+  const heart = (x, y, full, col) => { g.fillStyle = full ? col : '#ffffff88'; g.beginPath(); g.moveTo(x, y + 6); g.bezierCurveTo(x - 14, y - 8, x - 8, y - 16, x, y - 6); g.bezierCurveTo(x + 8, y - 16, x + 14, y - 8, x, y + 6); g.fill() };
+  for (let i = 0; i < RULES.hearts; i++) heart(24 + i * 24, 30, i < S.hearts, '#c8102e');
+  for (let i = 0; i < R.yeti; i++) heart(24 + i * 24, 60, i < S.yetiHp, '#1769e0');
+  g.fillStyle = '#12275a'; g.fillText(T.score + ' ' + S.score, 16, 98); g.font = '900 15px Nunito,sans-serif'; g.fillText(T.round(S.round + 1) + ' ' + T.of + '  ·  ' + (R.wind ? T.wind + (R.wind > 0 ? ' →' : ' ←') : T.windNone), 16, 120);
+  if (S.banner > 0) { g.textAlign = 'center'; g.font = '400 54px "Lilita One",Impact,sans-serif'; g.fillStyle = '#fff'; g.fillText(T.round(S.round + 1), w / 2 + 3, h * .3 + 3); g.fillStyle = '#12275a'; g.fillText(T.round(S.round + 1), w / 2, h * .3);
+    g.font = '900 20px Nunito,sans-serif'; g.fillText((R.wind ? T.wind + (R.wind > 0 ? ' →' : ' ←') : T.windNone) + (R.moves ? '  ·  ' + T.moved : ''), w / 2, h * .3 + 34) }
+}
+let last = 0;
+function loop(now) { const dt = Math.min(.05, (now - last) / 1000 || 0); last = now; keysAim(dt); step(dt); draw(); requestAnimationFrame(loop) }
+
+// ----- controls: pull back like a catapult, hold DUCK. Or the keyboard -----
+let pull = null; const keys = {};
+cv.addEventListener('pointerdown', e => { if (!S.on) return; pull = { x: e.clientX, y: e.clientY, id: e.pointerId, moved: false }; try { cv.setPointerCapture(e.pointerId) } catch {} });
+cv.addEventListener('pointermove', e => { if (!pull || e.pointerId !== pull.id) return; const dx = (pull.x - e.clientX) / scale, dy = (e.clientY - pull.y) / scale, d = Math.hypot(dx, dy); if (d < 14) return; pull.moved = true; S.angle = clamp(Math.atan2(dy, dx), .12, 1.45); S.power = clamp((d - 14) / 190, 0, 1) });
+const letGo = e => { if (!pull || e.pointerId !== pull.id) return; const m = pull.moved; pull = null; if (m && e.type === 'pointerup') fire() };
+cv.addEventListener('pointerup', letGo); cv.addEventListener('pointercancel', letGo);
+const duck = on => { S.duck = on && S.on; $('duck').classList.toggle('on', S.duck) };
+$('duck').addEventListener('pointerdown', e => { e.preventDefault(); duck(true); try { $('duck').setPointerCapture(e.pointerId) } catch {} }); for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) $('duck').addEventListener(ev, () => duck(false));
+addEventListener('keydown', e => { if (!S.on) return; keys[e.key] = true; if (e.key === ' ') { fire(); e.preventDefault() } if (e.key === 'd' || e.key === 'D' || e.key === 'Shift') duck(true); if (e.key.startsWith('Arrow')) e.preventDefault() });
+addEventListener('keyup', e => { keys[e.key] = false; if (e.key === 'd' || e.key === 'D' || e.key === 'Shift') duck(false) });
+function keysAim(dt) { if (!S.on) return; if (keys.ArrowUp) S.angle = clamp(S.angle + dt * .9, .12, 1.45); if (keys.ArrowDown) S.angle = clamp(S.angle - dt * .9, .12, 1.45); if (keys.ArrowRight) S.power = clamp(S.power + dt * .6, 0, 1); if (keys.ArrowLeft) S.power = clamp(S.power - dt * .6, 0, 1) }
+
+// ----- the menu -----
+function menu() {
+  S.on = false; const best = +get(BEST) || 0;
+  $('mTitle').textContent = T.title; $('mText').textContent = T.text; $('mHow').textContent = T.how + ' ' + T.keys; $('mBest').textContent = best ? T.best(best) : T.none;
+  $('start').textContent = T.start; $('home').textContent = T.home; $('quit').textContent = T.quit; $('duck').textContent = T.duck; $('again').textContent = T.again; $('toMenu').textContent = T.menu;
+  $('end').hidden = true; $('quit').hidden = $('duck').hidden = true; $('menu').hidden = false;
+}
+$('start').onclick = $('again').onclick = begin; $('toMenu').onclick = $('quit').onclick = menu;
+$('home').onclick = () => { location.href = 'leons-resort.html' };
+
+// ----- a pretend player, to check the game can be won and to set Robo-Gunner's score: snowball.html#test -----
+if (location.hash === '#test') window.__snow = { S, state: () => ({ on: S.on, round: S.round, score: S.score, hearts: S.hearts, yetiHp: S.yetiHp, done: S.done, lost: S.lost, WW }),
+  sim(aimErr, missDuck, seed, width) {
+    let s = seed || 1; rnd = () => (s = (s * 16807) % 2147483647) / 2147483647; S.silent = true; WW = width || 900; begin();
+    let will = null;
+    for (let i = 0; i < 60 * 240 && S.on; i++) {
+      const incoming = S.balls.find(b => !b.mine); if (incoming && incoming.left < .35 && will === null) will = rnd() > missDuck; if (!incoming) will = null; S.duck = !!(incoming && incoming.left < .35 && will);
+      if (!S.duck && S.reload <= 0 && S.stun <= 0 && S.banner <= 0 && !S.over && !S.balls.some(b => b.mine)) { const tx = S.yeti.x, ty = GROUND - 60, a = 1; let lo = 0, hi = 1; for (let k = 0; k < 14; k++) { const mid = (lo + hi) / 2; let x = CANNON.x, vx = Math.cos(a) * speedOf(mid), vy = -Math.sin(a) * speedOf(mid), y = CANNON.y; for (let j = 0; j < 500; j++) { vy += RULES.gravity * .01; vx += S.R.wind * .01; x += vx * .01; y += vy * .01; if (y > ty && vy > 0) break } x < tx ? lo = mid : hi = mid }
+        S.angle = a + (rnd() - .5) * aimErr; S.power = clamp(lo + (rnd() - .5) * aimErr * .5, 0, 1); fire() }
+      step(1 / 60);
+    }
+    rnd = Math.random; S.silent = false; return { won: S.done && !S.lost, score: S.score, round: S.round + 1, shots: S.shots };
+  } };
+fit(); menu(); requestAnimationFrame(loop);
+}
+</script>
+</body></html>

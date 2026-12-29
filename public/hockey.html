@@ -84,7 +84,8 @@ document.documentElement.lang = lang; document.title = T.title;
 let ac;
 function wake() { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume() } catch {} }
 function tone(type, f1, f2, d, vol = .16, wait = 0) { if (!ac) return; try { const t = ac.currentTime + wait, o = ac.createOscillator(), a = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(f2, t + d); a.gain.setValueAtTime(vol, t); a.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(a).connect(ac.destination); o.start(t); o.stop(t + d) } catch {} }
-const sfx = { tap: () => tone('triangle', 600, 700, .05, .08), hit: () => tone('triangle', 900, 500, .05, .12), wall: () => tone('square', 220, 160, .05, .06), good: () => [660, 880].forEach((f, i) => tone('triangle', f, f, .12, .14, i * .08)), bad: () => tone('square', 200, 120, .2, .1),
+let lastHit = 0, lastWall = 0;   // when the last knock sounded, so a puck held against a wall cannot buzz
+const sfx = { tap: () => tone('triangle', 600, 700, .05, .08), hit: hard => { const now = performance.now(); if (hard < 60 || now - lastHit < 90) return; lastHit = now; tone('triangle', 900, 500, .05, .12) }, wall: hard => { const now = performance.now(); if (hard < 60 || now - lastWall < 90) return; lastWall = now; tone('square', 220, 160, .05, .06) }, good: () => [660, 880].forEach((f, i) => tone('triangle', f, f, .12, .14, i * .08)), bad: () => tone('square', 200, 120, .2, .1),
   win: () => [523, 659, 784, 1047].forEach((f, i) => tone('triangle', f, f * 1.01, .25, .16, i * .12)), lose: () => tone('triangle', 330, 140, .6, .18) };
 addEventListener('pointerdown', wake, true); addEventListener('keydown', wake, true);
 const goHome = () => { if (parent !== window) parent.postMessage('leons-world-arcade', '*'); else location.href = './#arcade' };
@@ -119,12 +120,15 @@ function step(dt) {
   flash = Math.max(0, flash - dt); if (pause > 0) { pause -= dt; movePad(0, dt); if (level > 0) robot(dt); movePad(1, dt); return }
   if (level > 0) robot(dt); movePad(0, dt); movePad(1, dt);
   const b = ball; b.x += b.vx * dt; b.y += b.vy * dt; if (!HOCKEY) { b.vx *= 1 - .25 * dt; b.vy *= 1 - .25 * dt; if (Math.hypot(b.vx, b.vy) < 45) { b.vy += (b.y < 280 ? 1 : -1) * 60 * dt + (Math.random() - .5) * 30; b.vx += (Math.random() - .5) * 60 } }
-  if (b.x < BR) { b.x = BR; b.vx = Math.abs(b.vx); sfx.wall() } else if (b.x > LW - BR) { b.x = LW - BR; b.vx = -Math.abs(b.vx); sfx.wall() }
+  if (b.x < BR) { b.x = BR; sfx.wall(-b.vx); b.vx = Math.abs(b.vx) } else if (b.x > LW - BR) { b.x = LW - BR; sfx.wall(b.vx); b.vx = -Math.abs(b.vx) }
   const inGoal = b.x > G0 + 2 && b.x < G1 - 2;
-  if (b.y < BR && !inGoal) { b.y = BR; b.vy = Math.abs(b.vy); sfx.wall() } else if (b.y > LH - BR && !inGoal) { b.y = LH - BR; b.vy = -Math.abs(b.vy); sfx.wall() }
+  if (b.y < BR && !inGoal) { b.y = BR; sfx.wall(-b.vy); b.vy = Math.abs(b.vy) } else if (b.y > LH - BR && !inGoal) { b.y = LH - BR; sfx.wall(b.vy); b.vy = -Math.abs(b.vy) }
   if (b.y < -BR || b.y > LH + BR) return goal(b.y < 0 ? 0 : 1);
   for (const side of [0, 1]) for (const m of men(side)) { const dx = b.x - m.x, dy = b.y - m.y, d = Math.hypot(dx, dy), R = BR + MR; if (d >= R || d === 0) continue; const nx = dx / d, ny = dy / d; b.x = m.x + nx * R; b.y = m.y + ny * R;
-    const pvx = pad[side].vx, pvy = HOCKEY ? pad[side].vy : 0, rel = (b.vx - pvx) * nx + (b.vy - pvy) * ny; if (rel < 0) { b.vx -= 1.9 * rel * nx; b.vy -= 1.9 * rel * ny } if (!HOCKEY) { b.vy += (side ? 1 : -1) * RULES.kick; b.vx += pvx * .25 } sfx.hit() }
+    const pvx = pad[side].vx, pvy = HOCKEY ? pad[side].vy : 0, rel = (b.vx - pvx) * nx + (b.vy - pvy) * ny; if (rel < 0) { b.vx -= 1.9 * rel * nx; b.vy -= 1.9 * rel * ny } if (!HOCKEY) { b.vy += (side ? 1 : -1) * RULES.kick; b.vx += pvx * .25 } let squeezed = false;
+    if (HOCKEY) { const ox = b.x, oy = b.y; b.x = Math.max(BR, Math.min(LW - BR, b.x)); if (!inGoal) b.y = Math.max(BR, Math.min(LH - BR, b.y));   // the puck is squeezed between a mallet and a wall: it stays on the table, slides along the wall, and the mallet gives way, so it can never get stuck or buzz
+      if (b.x !== ox || b.y !== oy) { squeezed = true; const ex = m.x - b.x, ey = m.y - b.y, e = Math.hypot(ex, ey) || 1; pad[side].x = b.x + ex / e * R; pad[side].y = b.y + ey / e * R; if (b.x !== ox) b.vx = 0; if (b.y !== oy) b.vy = 0 } }
+    if (!squeezed) sfx.hit(HOCKEY ? -rel : 100) }
   const sp = Math.hypot(b.vx, b.vy); if (sp > RULES.maxSpeed) { b.vx *= RULES.maxSpeed / sp; b.vy *= RULES.maxSpeed / sp }
 }
 function goal(who) { score[who]++; flash = 1.2; sfx.good(); if (score[who] >= RULES.goals) return finish(who); serve(who) }
@@ -150,7 +154,7 @@ setInterval(() => { if (!on || !pad) return; const k = (keys.ArrowRight ? 1 : 0)
 function menu() { on = false; menuWords(); const best = +get(BEST) || 0; $('mBest').textContent = best ? T.bestWin(T.levels[Math.min(best, 3)]) : T.none }
 for (const x of document.querySelectorAll('[data-level]')) x.onclick = () => { level = +x.dataset.level; want = [null, null]; begin() };
 $('again').onclick = begin; $('toMenu').onclick = $('toMenu2').onclick = menu; $('home').onclick = $('home2').onclick = goHome;
-if (location.hash === '#test') window.__table = { state: () => ({ score, ball, pad, on, level }), run: (secs, follow) => { for (let i = 0; i < secs * 120 && on; i++) { if (follow) want[0] = HOCKEY ? { x: ball.x, y: ball.y > 280 ? ball.y + 14 : 470 } : { x: ball.x, y: 0 }; step(1 / 120) } return { score: score.slice(), on } } };
+if (location.hash === '#test') window.__table = { state: () => ({ score, ball, pad, on, level }), step: (dt, w) => { if (w) want[0] = w; step(dt) }, run: (secs, follow) => { for (let i = 0; i < secs * 120 && on; i++) { if (follow) want[0] = HOCKEY ? { x: ball.x, y: ball.y > 280 ? ball.y + 14 : 470 } : { x: ball.x, y: 0 }; step(1 / 120) } return { score: score.slice(), on } } };
 fit(); menu(); requestAnimationFrame(loop);
 }
 </script>

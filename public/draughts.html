@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Draughts</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;900&display=swap">
+<style>
+/* The Library's games table: warm wood, a blue rack, orange and yellow counters. */
+:root{color-scheme:light;--ink:#12275a;--orange:#ff7a1a;--sun:#ffd21f;--wood:#6b3f1d;--rack:#1769e0}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;color:#fff;font:700 17px/1.35 Nunito,system-ui,sans-serif;overscroll-behavior:none}
+body{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;display:grid;grid-template-rows:auto auto 1fr auto;gap:8px;padding:10px 8px max(10px,2vh);justify-items:center;
+  background:repeating-linear-gradient(90deg,#6b3f1d 0 90px,#63391a 90px 180px)}
+h1,.big{font-family:"Lilita One",Impact,sans-serif;font-weight:400;line-height:1.05;margin:0}
+button{font:inherit;color:inherit;border:0;cursor:pointer}
+button:focus-visible{outline:4px solid var(--sun);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#top{width:min(100%,640px);display:flex;gap:8px;align-items:center}
+#top h1{flex:1;font-size:26px;text-align:center;color:var(--sun);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.alt{background:#fff;border-radius:14px;min-height:46px;padding:6px 14px;color:var(--ink);font-weight:900;box-shadow:0 3px 0 #0004;white-space:nowrap}
+.alt:disabled{opacity:.45;cursor:default}
+#say{width:min(100%,640px);min-height:46px;background:var(--ink);border-radius:14px;padding:8px 14px;text-align:center;display:flex;gap:10px;align-items:center;justify-content:center;font-weight:900}
+#say i{width:24px;height:24px;border-radius:50%;flex:none;border:3px solid #fff}
+#board{align-self:center;width:min(100vw - 16px,100dvh - 250px,600px);aspect-ratio:1;display:grid;grid-template-columns:repeat(8,1fr);border-radius:14px;overflow:hidden;box-shadow:0 10px 0 #2a1608,0 0 0 5px #2a1608}
+#board button{padding:0;background:#f3dfb8;position:relative;display:grid;place-items:center}
+#board button.d{background:#8a5a2b}
+#board button:disabled{cursor:default}
+#board button.can::before{content:"";position:absolute;inset:30%;border-radius:50%;background:#ffd21f;opacity:.9}
+#board button.last{box-shadow:inset 0 0 0 4px #ffd21f88}
+.pc{width:78%;height:78%;border-radius:50%;background:var(--orange);box-shadow:inset 0 -5px 0 #0004,inset 0 0 0 4px #fff6,0 3px 0 #0005;display:grid;place-items:center;font:400 clamp(16px,5vw,30px) "Lilita One",Impact,sans-serif;color:#fff}
+.pc.b{background:#12275a}
+.pc.may{outline:4px solid #ffd21f;outline-offset:1px}
+.pc.sel{transform:scale(1.12);outline:4px solid #fff}
+#bar{width:min(100%,640px);display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.panel{position:fixed;inset:0;display:grid;place-items:center;padding:16px;overflow-y:auto;background:#2a1608cc;z-index:3}
+.card{background:var(--orange);color:#2a1000;border-radius:28px;padding:20px 20px 22px;width:min(440px,100%);text-align:center;box-shadow:0 8px 0 #b94a00;display:grid;gap:10px}
+.card h1{font-size:clamp(38px,11vw,52px);color:#fff;text-shadow:0 4px 0 #a23f00}
+.card p{margin:0}
+.go{font:400 25px "Lilita One",Impact,sans-serif;background:var(--ink);color:#fff;border-radius:18px;padding:10px 24px;box-shadow:0 5px 0 #060f2b;min-height:56px}
+.go:active{transform:translateY(4px);box-shadow:0 1px 0 #060f2b}
+.small{font-size:15px}
+.pill{justify-self:center;background:#2a1000;color:#ffd9b8;border-radius:14px;padding:8px 14px}
+#endbig{font:400 44px "Lilita One",Impact,sans-serif;color:#fff;text-shadow:0 4px 0 #a23f00;line-height:1.05}
+</style>
+</head><body>
+<div id="top"><button class="alt" id="home"></button><h1 id="ttl"></h1><button class="alt" id="toMenu"></button></div>
+<div id="say" aria-live="polite"><i id="dot"></i><span id="sayText"></span></div>
+<div id="board"></div>
+<div id="bar"><button class="alt" id="undo"></button><button class="alt" id="fresh"></button></div>
+
+<div class="panel" id="menu"><div class="card">
+  <h1 id="mTitle"></h1>
+  <p id="mText"></p>
+  <p class="small" id="mRules"></p>
+  <p class="pill small" id="mBest"></p>
+  <button class="go" data-level="1"></button>
+  <button class="go" data-level="2"></button>
+  <button class="go" data-level="3"></button>
+  <button class="go" data-level="0" style="background:#7a4a1c;box-shadow:0 5px 0 #3f2408"></button>
+  <button class="alt" id="home2"></button>
+</div></div>
+<div class="panel" id="end" hidden><div class="card">
+  <div id="endbig"></div>
+  <p id="eText"></p>
+  <button class="go" id="again"></button>
+  <button class="alt" id="look"></button>
+  <button class="alt" id="toMenu2"></button>
+</div></div>
+
+<script src="versus.js"></script>
+<script>
+{
+/* ===== DRAUGHTS RULES: change these to change the game ===== */
+const RULES = {
+  easyWild: 0.35,      // how often Easy Robo-Yeti plays any old move (0 = never, 1 = always)
+  mediumLook: 4,       // how many moves ahead Medium looks
+  hardLook: 8,         // how many moves ahead Hard looks
+  hardThinkMs: 900,    // the longest Hard thinks, in thousandths of a second
+  quietDraw: 60        // this many moves in a row with no capture and no ordinary piece moving is a draw
+};
+/* =========================================================== */
+
+/*ENGINE-START*/
+// The board is 64 squares, row 0 at the top. Orange (1 = piece, 2 = king) starts at the bottom and moves up. Blue (-1, -2) moves down.
+// The rules are English draughts: you must take when you can, a piece that reaches the far row becomes a king and stops there.
+const START = () => { const b = new Array(64).fill(0); for (let i = 0; i < 64; i++) { const r = i >> 3, c = i & 7; if ((r + c) % 2) b[i] = r < 3 ? -1 : r > 4 ? 1 : 0 } return b };
+const DIRS = [[-1, -1], [-1, 1], [1, -1], [1, 1]];
+const dirsOf = p => Math.abs(p) === 2 ? DIRS : p > 0 ? DIRS.slice(0, 2) : DIRS.slice(2);
+function jumps(b, start, sq, p, path, caps, out) {
+  let more = false; const r = sq >> 3, c = sq & 7;
+  for (const [dr, dc] of dirsOf(p)) {
+    const mr = r + dr, mc = c + dc, lr = r + 2 * dr, lc = c + 2 * dc; if (lr < 0 || lr > 7 || lc < 0 || lc > 7) continue;
+    const mid = mr * 8 + mc, land = lr * 8 + lc;
+    if (b[mid] * p >= 0 || caps.includes(mid) || (b[land] !== 0 && land !== start)) continue;
+    more = true; const crowned = Math.abs(p) === 1 && lr === (p > 0 ? 0 : 7);
+    if (crowned) out.push({ path: [...path, land], caps: [...caps, mid] }); else jumps(b, start, land, p, [...path, land], [...caps, mid], out);
+  }
+  if (!more && caps.length) out.push({ path, caps });
+}
+function legal(b, side) {
+  const takes = [], steps = [];
+  for (let sq = 0; sq < 64; sq++) { const p = b[sq]; if (p * side <= 0) continue;
+    jumps(b, sq, sq, p, [sq], [], takes);
+    if (!takes.length) { const r = sq >> 3, c = sq & 7; for (const [dr, dc] of dirsOf(p)) { const nr = r + dr, nc = c + dc; if (nr >= 0 && nr < 8 && nc >= 0 && nc < 8 && !b[nr * 8 + nc]) steps.push({ path: [sq, nr * 8 + nc], caps: [] }) } } }
+  return takes.length ? takes : steps;
+}
+function make(b, m) { const n = b.slice(), from = m.path[0], to = m.path[m.path.length - 1]; let p = n[from]; n[from] = 0; for (const c of m.caps) n[c] = 0; if (Math.abs(p) === 1 && (to >> 3) === (p > 0 ? 0 : 7)) p *= 2; n[to] = p; return n }
+function perft(b, side, d) { if (!d) return 1; let n = 0; for (const m of legal(b, side)) n += perft(make(b, m), -side, d - 1); return n }
+function evaluate(b, side) { let s = 0; for (let i = 0; i < 64; i++) { const p = b[i]; if (!p) continue; const r = i >> 3, c = i & 7, mine = p > 0 ? 1 : -1;
+  s += mine * (Math.abs(p) === 2 ? 175 : 100 + (p > 0 ? 7 - r : r) * 4 + ((p > 0 ? r === 7 : r === 0) ? 8 : 0)) + mine * (c > 1 && c < 6 ? 3 : 0) } return s * side }
+function search(b, side, depth, alpha, beta, until) {
+  const ms = legal(b, side); if (!ms.length) return -100000 - depth;
+  if (depth <= 0 && !ms[0].caps.length) return evaluate(b, side);
+  if (until && Date.now() > until) throw 0;
+  ms.sort((x, y) => y.caps.length - x.caps.length);
+  for (const m of ms) { const v = -search(make(b, m), -side, depth - 1, -beta, -alpha, until); if (v > alpha) { alpha = v; if (alpha >= beta) break } }
+  return alpha;
+}
+function think(b, side, level, R, rand) {
+  const ms = legal(b, side), rnd = rand || Math.random; if (!ms.length) return null; if (ms.length === 1) return ms[0];
+  if (level === 1 && rnd() < R.easyWild) return ms[Math.floor(rnd() * ms.length)];
+  const pick = depth => { let best = [], top = -Infinity; for (const m of ms) { const v = -search(make(b, m), -side, depth - 1, -Infinity, Infinity, until); if (v > top + .5) { top = v; best = [m] } else if (v >= top - .5) best.push(m) } return best[Math.floor(rnd() * best.length)] };
+  let until = 0; if (level < 3) return pick(level === 1 ? 2 : R.mediumLook);
+  until = Date.now() + R.hardThinkMs; let choice = ms[0]; try { for (let d = 2; d <= R.hardLook; d += 2) choice = pick(d) } catch {} return choice;
+}
+/*ENGINE-END*/
+
+/* ===== THE WORDS, in English and in French ===== */
+const WORDS = {
+  en: { title: "Léon's Draughts", short: 'Draughts', text: 'Play against Robo-Yeti, or a friend on the same tablet. You are orange and you go first.',
+    rules: 'Tap a piece, then tap where it goes. You must take when you can: pieces that can move have a yellow ring. Reach the far side to get a king, which can go backwards too.',
+    levels: ['Two players', 'Easy', 'Medium', 'Hard'], none: 'Beat Robo-Yeti to win a medal!', bestWin: l => 'Hardest Robo-Yeti beaten: ' + l, library: 'Library', menu: 'Menu',
+    you: 'Your turn', must: 'Your turn: you must take!', more: 'Keep jumping!', think: 'Robo-Yeti is thinking...', turn: ['Blue to play', '', 'Orange to play'],
+    win: 'You win!', lose: 'Robo-Yeti wins!', loseText: 'Have another go!', winText: l => 'You beat Robo-Yeti on ' + l + '!', sideWin: ['Blue wins!', '', 'Orange wins!'], draw: 'A draw!', drawText: 'Nobody could break through.',
+    undo: 'Take back', fresh: 'New game', again: 'Play again', look: 'Look at the board', sq: (r, c) => 'row ' + r + ', column ' + c, pieces: ['blue king', 'blue piece', 'empty', 'orange piece', 'orange king'] },
+  fr: { title: 'Les Dames de Léon', short: 'Dames', text: 'Joue contre Robo-Yéti, ou contre un copain sur la même tablette. Tu as les orange et tu commences.',
+    rules: 'Touche un pion, puis la case où il va. Tu dois prendre quand tu peux : les pions qui peuvent bouger ont un cercle jaune. Arrive de l\'autre côté pour avoir une dame, qui peut aussi reculer.',
+    levels: ['Deux joueurs', 'Facile', 'Moyen', 'Difficile'], none: 'Bats Robo-Yéti pour gagner une médaille !', bestWin: l => 'Robo-Yéti le plus fort battu : ' + l, library: 'Bibliothèque', menu: 'Menu',
+    you: 'À toi de jouer', must: 'À toi : tu dois prendre !', more: 'Continue à sauter !', think: 'Robo-Yéti réfléchit...', turn: ['Aux bleus de jouer', '', 'Aux orange de jouer'],
+    win: 'Tu as gagné !', lose: 'Robo-Yéti a gagné !', loseText: 'Retente ta chance !', winText: l => 'Tu as battu Robo-Yéti en niveau ' + l + ' !', sideWin: ['Les bleus gagnent !', '', 'Les orange gagnent !'], draw: 'Match nul !', drawText: 'Personne n\'a réussi à passer.',
+    undo: 'Reprendre', fresh: 'Nouvelle partie', again: 'Rejouer', look: 'Regarder le damier', sq: (r, c) => 'rangée ' + r + ', colonne ' + c, pieces: ['dame bleue', 'pion bleu', 'vide', 'pion orange', 'dame orange'] }
+};
+/* =============================================== */
+
+const $ = i => document.getElementById(i);
+const get = k => { try { return localStorage.getItem(k) } catch {} }, put = (k, v) => { try { localStorage.setItem(k, v) } catch {} };
+const lang = get('leons-world-lang') || ((navigator.language || 'en').toLowerCase().startsWith('fr') ? 'fr' : 'en'), T = WORDS[lang] || WORDS.en;
+document.documentElement.lang = lang; document.title = T.title;
+const BEST = 'leons-line-best-draughts';   // the hardest Robo-Yeti you have beaten: 1, 2 or 3
+
+let ac;
+function wake() { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume() } catch {} }
+function tone(type, f1, f2, d, vol = .16, wait = 0) { if (!ac) return; try { const t = ac.currentTime + wait, o = ac.createOscillator(), a = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(f2, t + d); a.gain.setValueAtTime(vol, t); a.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(a).connect(ac.destination); o.start(t); o.stop(t + d) } catch {} }
+const sfx = { move: () => tone('triangle', 320, 200, .09), take: () => { tone('square', 260, 120, .12, .1); tone('triangle', 520, 260, .1, .12, .03) }, king: () => [660, 880, 1100].forEach((f, i) => tone('triangle', f, f, .14, .14, i * .07)), tap: () => tone('triangle', 600, 700, .05, .08),
+  win: () => [523, 659, 784, 1047].forEach((f, i) => tone('triangle', f, f * 1.01, .25, .16, i * .12)), lose: () => tone('triangle', 330, 140, .6, .18) };
+addEventListener('pointerdown', wake, true); addEventListener('keydown', wake, true);
+
+// ----- one game -----
+let b = START(), side = 1, level = 1, history = [], over = null, busy = false, pre = [], quiet = 0, lastMove = null;
+// ----- playing a classmate on another tablet (see versus.js). The one who invited plays orange and goes first -----
+const code = m => m.path.join('-');
+function vsEnd(text) { over = over || { title: text }; $('endbig').textContent = text; $('eText').textContent = ''; $('again').hidden = true; $('toMenu2').textContent = V.backWord; $('toMenu2').onclick = goHome; $('end').hidden = false; draw() }
+const V = Versus({
+  start() { level = 0; $('menu').hidden = true; for (const k of ['undo', 'fresh', 'toMenu']) $(k).style.display = 'none'; start() },
+  apply(s, quietly) { const m = legal(b, side).find(x => code(x) === s); if (!m || over) return false; play(m, true, quietly) },
+  finished: () => !!(over && over.real), ended: vsEnd, redraw: () => draw()
+});
+const flipped = () => V.on && V.me === 1;
+const myTurn = () => !over && !busy && (V.on ? V.mine() : level === 0 || side === 1);
+function draw() {
+  const moves = over ? [] : legal(b, side), mine = myTurn(), live = moves.filter(m => pre.every((s, i) => m.path[i] === s));
+  // while you are part way through a jump, show the piece where it has got to
+  const show = b.slice(); if (pre.length > 1 && live.length) { show[pre[pre.length - 1]] = show[pre[0]]; show[pre[0]] = 0; for (let i = 0; i < pre.length - 1; i++) show[live[0].caps[i]] = 0 }
+  const next = mine && pre.length ? live.map(m => m.path[pre.length]) : [], starts = mine && !pre.length ? moves.map(m => m.path[0]) : [];
+  let h = '';
+  for (let i = 0; i < 64; i++) { const sq = flipped() ? 63 - i : i, r = sq >> 3, c = sq & 7, dark = (r + c) % 2, p = show[sq], here = pre.length && pre[pre.length - 1] === sq;
+    h += '<button data-sq="' + sq + '" class="' + (dark ? 'd' : '') + (next.includes(sq) ? ' can' : '') + (lastMove && lastMove.includes(sq) ? ' last' : '') + '"' + (dark ? '' : ' disabled tabindex="-1"') + ' aria-label="' + T.sq(r + 1, c + 1) + ' ' + T.pieces[p + 2] + '">' +
+      (p ? '<span class="pc' + (p < 0 ? ' b' : '') + (starts.includes(sq) ? ' may' : '') + (here ? ' sel' : '') + '">' + (Math.abs(p) === 2 ? '♛' : '') + '</span>' : '') + '</button>' }
+  $('board').innerHTML = h;
+  $('sayText').textContent = V.on ? (mine && pre.length > 1 ? T.more : V.say()) : over ? over.title : busy ? T.think : pre.length > 1 ? T.more : level ? (moves.length && moves[0].caps.length ? T.must : T.you) : T.turn[side + 1];
+  $('dot').style.background = side === 1 ? 'var(--orange)' : '#12275a'; $('dot').hidden = !!over;
+  $('undo').disabled = busy || !history.length;
+}
+function start() { b = START(); side = 1; history = []; over = null; busy = false; pre = []; quiet = 0; lastMove = null; $('end').hidden = true; draw() }
+function play(m, remote, quietly) {
+  history.push({ b, side, quiet, lastMove }); const man = Math.abs(b[m.path[0]]) === 1, nb = make(b, m), crowned = man && Math.abs(nb[m.path[m.path.length - 1]]) === 2;
+  quiet = m.caps.length || man ? 0 : quiet + 1; b = nb; lastMove = m.path; pre = []; side = -side;
+  if (!quietly) crowned ? sfx.king() : m.caps.length ? sfx.take() : sfx.move();
+  const stuck = !legal(b, side).length, drawn = !stuck && quiet >= RULES.quietDraw;
+  if (stuck || drawn) {
+    const o = over = { real: true }, winner = -side;
+    if (V.on) { o.title = ''; if (!remote) { V.sent(code(m), drawn ? 'draw' : 'win'); if (!drawn) sfx.win(); setTimeout(() => vsEnd(V.endText()), 900) } return draw() }
+    if (drawn) { o.title = o.big = T.draw; o.text = T.drawText }
+    else if (level === 0) { o.title = o.big = T.sideWin[winner + 1]; o.text = ''; sfx.win() }
+    else if (winner === 1) { o.title = o.big = T.win; o.text = T.winText(T.levels[level]); sfx.win(); if (level > (+get(BEST) || 0)) put(BEST, level) }
+    else { o.title = o.big = T.lose; o.text = T.loseText; sfx.lose() }
+    draw(); setTimeout(() => { if (over === o) { $('endbig').textContent = o.big; $('eText').textContent = o.text; $('end').hidden = false; $('again').focus() } }, 1000);
+    return;
+  }
+  if (V.on && !remote) V.sent(code(m), '');
+  draw(); if (!V.on && level > 0 && side === -1) robot();
+}
+function robot() { busy = true; draw(); const mine = b; setTimeout(() => { if (mine !== b || over) return; const m = think(b, side, level, RULES); busy = false; if (m) play(m) }, 450) }
+$('board').onclick = e => {
+  const btn = e.target.closest('button'); if (!btn || !myTurn()) return;
+  const sq = +btn.dataset.sq, moves = legal(b, side), live = moves.filter(m => pre.every((s, i) => m.path[i] === s));
+  if (pre.length && live.some(m => m.path[pre.length] === sq)) {
+    pre.push(sq); const done = moves.find(m => m.path.length === pre.length && m.path.every((s, i) => s === pre[i]));
+    if (done) return play(done); sfx.take(); return draw();
+  }
+  if (pre.length > 1) return;   // part way through a jump: it has to be finished
+  if (moves.some(m => m.path[0] === sq)) { pre = [sq]; sfx.tap() } else pre = [];
+  draw();
+};
+$('undo').onclick = () => {
+  if (busy || !history.length || V.on) return;
+  const back = () => { const h = history.pop(); b = h.b; side = h.side; quiet = h.quiet; lastMove = h.lastMove };
+  back(); if (level > 0 && side !== 1 && history.length) back();
+  over = null; pre = []; $('end').hidden = true; draw(); if (level > 0 && side === -1) robot();
+};
+$('fresh').onclick = start;
+function menu() {
+  $('ttl').textContent = T.short; $('mTitle').textContent = T.title; $('mText').textContent = T.text; $('mRules').textContent = T.rules;
+  const best = +get(BEST) || 0; $('mBest').textContent = best ? T.bestWin(T.levels[Math.min(best, 3)]) : T.none;
+  for (const x of document.querySelectorAll('[data-level]')) x.textContent = T.levels[+x.dataset.level];
+  $('home').textContent = $('home2').textContent = T.library; $('toMenu').textContent = $('toMenu2').textContent = T.menu;
+  $('undo').textContent = T.undo; $('fresh').textContent = T.fresh; $('again').textContent = T.again; $('look').textContent = T.look;
+  $('end').hidden = true; $('menu').hidden = false;
+}
+for (const x of document.querySelectorAll('[data-level]')) x.onclick = () => { level = +x.dataset.level; $('menu').hidden = true; start() };
+$('toMenu').onclick = $('toMenu2').onclick = () => { over = over || { title: '' }; busy = false; menu() };
+$('again').onclick = start; $('look').onclick = () => { $('end').hidden = true };
+const goHome = () => { if (parent !== window) parent.postMessage('leons-world-library', '*'); else location.href = './#library' };
+$('home').onclick = $('home2').onclick = goHome;
+if (location.hash === '#test') window.__dr = { state: () => ({ b, side, level, over, busy, n: history.length }), legal: () => legal(b, side), think: l => think(b, side, l, RULES) };
+menu(); draw();
+if (V.on) $('menu').hidden = true;
+}
+</script>
+</body></html>

@@ -354,6 +354,7 @@ a:focus-visible,button:focus-visible{outline:4px solid var(--sun);outline-offset
     <div class="shelf"><h2 data-t="shGames">Board games</h2><div class="books">
       <a class="book" href="#chess" style="--c:#12275a"><b data-t="chess">Chess</b><small data-t="vsRobot"></small></a>
       <a class="book" href="#four" style="--c:#1769e0"><b data-t="four">Four in a Row</b><small data-t="vsRobot"></small></a>
+      <a class="book" href="#draughts" style="--c:#8a5a2b"><b data-t="draughts">Draughts</b><small data-t="vsRobot"></small></a>
     </div>
     <div id="vsBox"></div></div>
     <div class="shelf"><h2 data-t="shStories">Stories</h2><div class="books" id="storybooks"></div></div>
@@ -659,7 +660,7 @@ const STORIES = [
 // The medals. Each line is [score name, bronze, silver, gold]. Add 'low' on the end when the smallest score wins (times and golf shots).
 // Bronze is 1 star, silver 2, gold 3. Change a number to make a medal easier or harder.
 const MEDALS = {
-  library: [['chess', 1, 2, 3], ['four', 1, 2, 3]],
+  library: [['chess', 1, 2, 3], ['four', 1, 2, 3], ['draughts', 1, 2, 3]],
   summer: [['archery', 20, 30, 40], ['archery-tricks', 15, 30, 45], ['archery-rush', 8, 14, 20], ['skydive', 1000, 2200, 3200], ['mx', 35, 28, 23, 'low'], ['golf', 34, 28, 24, 'low'], ['golf-hard', 48, 40, 35, 'low'], ['wake', 1500, 3000, 4200], ['boxing', 3000, 7000, 10500]],
   winter: [['easy', 300, 600, 750], ['park-beginner', 1500, 3000, 3800], ['park-easy', 400, 750, 950], ['park-intermediate', 900, 1750, 2200], ['heli-zoo', 900, 1800, 2250], ['truck-croc', 1900, 3800, 4750], ['truck-pizza', 1900, 3800, 4750], ['truck-yeti', 1000, 2000, 2500],
     ['bowl', 20, 38, 47], ['ducks', 30, 58, 72], ['funi', 10, 20, 25], ['splash', 35, 70, 89], ['dive', 14, 20, 27], ['swim', 19, 15, 12.5, 'low'], ['rescue', 100, 80, 67, 'low'], ['bob-blue', 45, 36, 30, 'low'], ['bob-red', 43, 34.5, 28.7, 'low'], ['bob-black', 58, 47, 39, 'low'], ['snowball', 2500, 4500, 5600]]
@@ -752,7 +753,7 @@ const WORDS = {
     line: 'Winter Resort', lineAria: "Play Léon's Winter Resort", summer: 'Summer Resort', summerAria: "Play Léon's Summer Resort",
     jokes: 'Joke Machine', magic: 'Magic Show',
     library: 'Library', libAria: "Open Léon's Library", trophies: 'Trophies', starsAria: 'See your medals and stars', backLib: 'Back to the Library',
-    libTitle: "Léon's Library", shGames: 'Board games', shFun: 'Jokes and magic', shStories: 'Stories', chess: 'Chess', four: 'Four in a Row', vsRobot: 'Play Robo-Yeti or a friend', jokesSub: 'A new joke every day', magicSub: 'A number trick',
+    libTitle: "Léon's Library", shGames: 'Board games', shFun: 'Jokes and magic', shStories: 'Stories', chess: 'Chess', four: 'Four in a Row', draughts: 'Draughts', vsRobot: 'Play Robo-Yeti or a friend', jokesSub: 'A new joke every day', magicSub: 'A number trick',
     writeBook: 'Make your own book', byWho: n => 'by ' + n, waitingTag: 'waiting for a grown-up', onShelf: 'on the shelf',
     readMe: 'Read it to me', readBy: n => 'Read by ' + n, readStop: 'Stop reading', theEnd: 'The end', readAgain: 'Start the story again', inFrench: 'This story is in French.', inEnglish: 'This story is in English.', noStory: 'That story is not on the shelf.',
     writeTitle: 'Make a book', writeSay: 'Write your story page by page. Each page can have a photo or a drawing, and you can record yourself reading it. A grown-up looks at every story before it goes on the shelf, so it will say "waiting" for a while.', writeRules: 'No real names, addresses or phone numbers, and no photos of faces, please.',
@@ -799,7 +800,7 @@ const WORDS = {
       'no-player': 'I cannot find that player in that class.', 'wrong-key': 'That is not the right player key.', locked: 'Too many wrong tries. Ask a grown-up to unlock it.', server: 'Something went wrong. Try again in a minute.',
       'story-title': 'Your story needs a title (2 to 60 letters).', 'story-short': 'That is very short! Write a bit more.', 'story-long': 'That is too long. Make it shorter.', 'story-wait': 'You already have 3 stories waiting. Wait for a grown-up to read them.', 'story-full': 'The shelf is full. Tell a grown-up.', 'media-big': 'That picture or recording is too big.', 'media-type': 'That kind of file does not work here.', 'media-many': 'Too many pictures and recordings are waiting. Send a story first.', 'media-gone': 'A picture or recording went missing. Add it again.',
       'wrong-password': 'That is not the right password.', 'short-password': 'Choose at least 8 letters or numbers.', 'already-set': 'This class already has a parent password.' },
-    areas: { stars: 'Stars', snowball: 'Snowball Cannon', boxing: 'Boxing', chess: 'Chess', four: 'Four in a Row', golf: 'Mini Golf', mx: 'Dirt Bikes', skydive: 'Skydiving', archery: 'Archery', avalanche: 'Avalanche', park: 'Snow Park', forest: 'Tree Run', bob: 'Bobsleigh', heli: 'Helicopter', loon: 'Balloons', truck: 'Monster Truck', wake: 'Wakeboard', swim: 'Swimming race', splash: 'Big splash', dive: 'Diving board',
+    areas: { stars: 'Stars', snowball: 'Snowball Cannon', boxing: 'Boxing', chess: 'Chess', four: 'Four in a Row', draughts: 'Draughts', golf: 'Mini Golf', mx: 'Dirt Bikes', skydive: 'Skydiving', archery: 'Archery', avalanche: 'Avalanche', park: 'Snow Park', forest: 'Tree Run', bob: 'Bobsleigh', heli: 'Helicopter', loon: 'Balloons', truck: 'Monster Truck', wake: 'Wakeboard', swim: 'Swimming race', splash: 'Big splash', dive: 'Diving board',
       ducks: 'Ducks', sled: 'Snowmobile race', rescue: 'Rescue', target: 'Target landing', rings: '12 rings', conga: 'Conga line', bowl: 'Penguin bowling', funi: 'Funicular', glide: 'Glider' },
     subs: { zoo: 'zoo', hard: 'hard nine', tricks: 'trick shots', rush: 'balloon rush', beginner: 'Beginner', easy: 'Easy', intermediate: 'Intermediate', extreme: 'Extreme', night: 'night', race: 'race', kids: 'kids', gifts: 'gifts', blue: 'blue', red: 'red', green: 'green', black: 'black', croc: 'crocodile', yeti: 'yeti', pizza: 'pizza', rainbow: 'rainbow' },
     parentsHtml: '<h1>For parents</h1>' +
@@ -833,7 +834,7 @@ const WORDS = {
     line: 'Station d\'Hiver', lineAria: 'Jouer à la Station d\'Hiver de Léon', summer: 'Station d\'Été', summerAria: 'Jouer à la Station d\'Été de Léon',
     jokes: 'Machine à Blagues', magic: 'Spectacle de Magie',
     library: 'Bibliothèque', libAria: 'Ouvrir la Bibliothèque de Léon', trophies: 'Trophées', starsAria: 'Voir tes médailles et tes étoiles', backLib: 'Retour à la Bibliothèque',
-    libTitle: 'La Bibliothèque de Léon', shGames: 'Jeux de société', shFun: 'Blagues et magie', shStories: 'Histoires', chess: 'Échecs', four: 'Puissance Quatre', vsRobot: 'Contre Robo-Yéti ou un copain', jokesSub: 'Une blague par jour', magicSub: 'Un tour avec des nombres',
+    libTitle: 'La Bibliothèque de Léon', shGames: 'Jeux de société', shFun: 'Blagues et magie', shStories: 'Histoires', chess: 'Échecs', four: 'Puissance Quatre', draughts: 'Dames', vsRobot: 'Contre Robo-Yéti ou un copain', jokesSub: 'Une blague par jour', magicSub: 'Un tour avec des nombres',
     writeBook: 'Fabrique ton livre', byWho: n => 'par ' + n, waitingTag: 'en attente d\'un adulte', onShelf: 'sur l\'étagère',
     readMe: 'Lis-la-moi', readBy: n => 'Lu par ' + n, readStop: 'Arrêter la lecture', theEnd: 'Fin', readAgain: 'Recommencer l\'histoire', inFrench: 'Cette histoire est en français.', inEnglish: 'Cette histoire est en anglais.', noStory: 'Cette histoire n\'est pas sur l\'étagère.',
     writeTitle: 'Fabriquer un livre', writeSay: 'Écris ton histoire page par page. Chaque page peut avoir une photo ou un dessin, et tu peux t\'enregistrer en train de la lire. Un adulte regarde chaque histoire avant de la mettre sur l\'étagère : elle restera « en attente » un petit moment.', writeRules: 'Pas de vrais noms, d\'adresses ni de numéros de téléphone, et pas de photos de visages, s\'il te plaît.',
@@ -880,7 +881,7 @@ const WORDS = {
       'no-player': 'Je ne trouve pas ce joueur dans cette classe.', 'wrong-key': 'Ce n\'est pas la bonne clé de joueur.', locked: 'Trop d\'essais ratés. Demande à un adulte de débloquer.', server: 'Il y a eu un souci. Réessaie dans une minute.',
       'story-title': 'Il faut un titre (2 à 60 lettres).', 'story-short': 'C\'est très court ! Écris-en un peu plus.', 'story-long': 'C\'est trop long. Raccourcis un peu.', 'story-wait': 'Tu as déjà 3 histoires en attente. Attends qu\'un adulte les lise.', 'story-full': 'L\'étagère est pleine. Préviens un adulte.', 'media-big': 'Cette image ou cet enregistrement est trop gros.', 'media-type': 'Ce genre de fichier ne marche pas ici.', 'media-many': 'Trop d\'images et d\'enregistrements en attente. Envoie d\'abord une histoire.', 'media-gone': 'Une image ou un enregistrement a disparu. Ajoute-le de nouveau.',
       'wrong-password': 'Ce n\'est pas le bon mot de passe.', 'short-password': 'Choisissez au moins 8 lettres ou chiffres.', 'already-set': 'Cette classe a déjà un mot de passe parent.' },
-    areas: { stars: 'Étoiles', snowball: 'Canon à boules de neige', boxing: 'Boxe', chess: 'Échecs', four: 'Puissance Quatre', golf: 'Mini-golf', mx: 'Motocross', skydive: 'Parachutisme', archery: 'Tir à l\'arc', avalanche: 'Avalanche', park: 'Snow Park', forest: 'Forêt', bob: 'Bobsleigh', heli: 'Hélicoptère', loon: 'Montgolfières', truck: 'Monster Truck', wake: 'Wakeboard', swim: 'Course de natation', splash: 'Grand plouf', dive: 'Plongeoir',
+    areas: { stars: 'Étoiles', snowball: 'Canon à boules de neige', boxing: 'Boxe', chess: 'Échecs', four: 'Puissance Quatre', draughts: 'Dames', golf: 'Mini-golf', mx: 'Motocross', skydive: 'Parachutisme', archery: 'Tir à l\'arc', avalanche: 'Avalanche', park: 'Snow Park', forest: 'Forêt', bob: 'Bobsleigh', heli: 'Hélicoptère', loon: 'Montgolfières', truck: 'Monster Truck', wake: 'Wakeboard', swim: 'Course de natation', splash: 'Grand plouf', dive: 'Plongeoir',
       ducks: 'Canards', sled: 'Course de motoneige', rescue: 'Sauvetage', target: 'Atterrissage sur la cible', rings: '12 anneaux', conga: 'Chenille', bowl: 'Bowling des pingouins', funi: 'Funiculaire', glide: 'Planeur' },
     subs: { zoo: 'zoo', hard: 'les neuf difficiles', tricks: 'tirs spéciaux', rush: 'chasse aux ballons', beginner: 'Débutant', easy: 'Facile', intermediate: 'Moyen', extreme: 'Extrême', night: 'nuit', race: 'course', kids: 'enfants', gifts: 'cadeaux', blue: 'bleu', red: 'rouge', green: 'vert', black: 'noir', croc: 'crocodile', yeti: 'yéti', pizza: 'pizza', rainbow: 'arc-en-ciel' },
     parentsHtml: '<h1>Pour les parents</h1>' +
@@ -967,9 +968,9 @@ for (const b of document.querySelectorAll('#lang button')) b.onclick = () => { l
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitSigns);
 
 // ----- going from place to place -----
-const rooms = { jokes: $('jokes'), magic: $('magic'), resort: $('line'), summer: $('line'), chess: $('line'), four: $('line'), me: $('me'), parents: $('parents'),
+const rooms = { jokes: $('jokes'), magic: $('magic'), resort: $('line'), summer: $('line'), chess: $('line'), four: $('line'), draughts: $('line'), me: $('me'), parents: $('parents'),
   library: $('library'), read: $('read'), write: $('write'), stars: $('stars'), approve: $('approve'), challenge: $('challenge'), slowmo: $('line'), letters: $('letters') };
-const GAMES = { resort: ['leons-resort.html', 'line'], summer: ['leons-resort.html#summer', 'summer'], chess: ['chess.html', 'chess'], four: ['four.html', 'four'], slowmo: ['slowmo.html', 'chStudio'] };   // one game file holds both resorts; #summer on the end opens the summer one
+const GAMES = { resort: ['leons-resort.html', 'line'], summer: ['leons-resort.html#summer', 'summer'], chess: ['chess.html', 'chess'], four: ['four.html', 'four'], draughts: ['draughts.html', 'draughts'], slowmo: ['slowmo.html', 'chStudio'] };   // one game file holds both resorts; #summer on the end opens the summer one
 function show() {
   const [name, what] = location.hash.slice(1).split('='), room = rooms[name];
   $('world').hidden = !!room;
@@ -1131,7 +1132,7 @@ $('leave').onclick = async () => {
 // ----- Trophy Room: every game's best score becomes medals, and medals become stars -----
 const LOW = /^(swim|sled|rescue|rings|mx|golf|bob-|loon-)/;
 function fmt(id, v) {   // write a score the way its game counts: a level, golf shots, seconds or points
-  if (id === 'chess' || id === 'four') return T.levels[Math.round(v)] || String(v);
+  if (id === 'chess' || id === 'four' || id === 'draughts') return T.levels[Math.round(v)] || String(v);
   if (id === 'stars') return '★ ' + Math.round(v);
   if (id.startsWith('golf')) return Math.round(v) + ' ' + T.shots;
   return LOW.test(id) ? (+v).toFixed(1) + ' s' : String(Math.round(v));
@@ -1159,7 +1160,7 @@ function starsDraw() {
       const r = medalOf(m, scores), row = document.createElement('div'), nm = document.createElement('b'), dots = document.createElement('span'), info = document.createElement('small');
       row.className = 'mrow'; nm.textContent = gameName(m[0]);
       for (let i = 1; i <= 3; i++) { const d = document.createElement('i'); d.className = 'md' + (r.stars >= i ? ' m' + i : ''); d.title = T.medal[i]; dots.append(d) }
-      const want = i => m[0] === 'chess' || m[0] === 'four' ? T.beatLevel(T.levels[i]) : (m[4] ? T.orLess : T.orMore)(fmt(m[0], m[i]));
+      const want = i => m[0] === 'chess' || m[0] === 'four' || m[0] === 'draughts' ? T.beatLevel(T.levels[i]) : (m[4] ? T.orLess : T.orMore)(fmt(m[0], m[i]));
       info.textContent = (r.best === null ? T.notYet : T.yourBest + fmt(m[0], r.best)) + '. ' + (r.stars < 3 ? T.nextMedal(T.medal[r.stars + 1], want(r.stars + 1)) : T.allGold);
       row.append(nm, dots, info); el.append(row);
     }
@@ -1426,7 +1427,7 @@ function vsDraw() {
   }
   if (!vsMates || !vsMates.length) return void el.append(mk('p', 'small', T.vsAlone));
   const row = mk('div', 'vsrow'), g = mk('select'), who = mk('select'); g.setAttribute('aria-label', T.vsGame); who.setAttribute('aria-label', T.vsWho);
-  for (const k of ['chess', 'four']) { const o = mk('option', '', T[k]); o.value = k; g.append(o) }
+  for (const k of ['chess', 'four', 'draughts']) { const o = mk('option', '', T[k]); o.value = k; g.append(o) }
   for (const p of vsMates) { const o = mk('option', '', p.nickname); o.value = p.id; who.append(o) }
   row.append(g, who, btn(T.vsInvite, 'yes', () => call('/api/match/new', { game: g.value, opponent: +who.value }))); el.append(mk('p', 'small', T.vsNew), row);
   if (vsNote) el.append(mk('p', 'small', vsNote));

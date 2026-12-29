@@ -76,6 +76,7 @@ button:focus-visible{outline:4px solid var(--sun);outline-offset:2px}
   <button class="alt" id="toMenu2"></button>
 </div></div>
 
+<script src="versus.js"></script>
 <script>
 {
 /* ===== LÉON'S CHESS RULES: change these to change how Robo-Yeti plays ===== */
@@ -343,7 +344,15 @@ addEventListener('pointerdown', wake, true); addEventListener('keydown', wake, t
 // ----- one game -----
 let G = fromFen(START), level = 1, human = 1, sel = -1, targets = [], played = [], seen = {}, over = null, busy = false, hints = RULES.hints, hintMove = null, wantWhite = true, waitPromo = null;
 const name = sq => 'abcdefgh'[sq & 7] + ((sq >> 4) + 1);
-const flipped = () => level > 0 && human === -1;
+const flipped = () => (level > 0 && human === -1) || (V.on && V.me === 1);
+// ----- playing a classmate on another tablet (see versus.js). The one who invited plays white -----
+const code = m => name(m.from) + name(m.to) + (m.promo ? 'nbrq'[Math.abs(m.promo) - 2] : '');
+function vsEnd(text) { over = over || { title: text }; $('endbig').textContent = text; $('eText').textContent = ''; $('again').hidden = true; $('toMenu2').textContent = V.backWord; $('toMenu2').onclick = goHome; $('end').hidden = false; draw() }
+const V = Versus({
+  start() { level = 0; $('menu').hidden = true; for (const k of ['undo', 'hint', 'fresh', 'toMenu']) $(k).style.display = 'none'; fresh() },
+  apply(s, quiet) { const m = legal(G).find(x => code(x) === s); if (!m) return false; play(m, true, quiet) },
+  finished: () => !!(over && (over.mate || over.text)), ended: vsEnd, redraw: () => draw()
+});
 function draw() {
   const el = $('board'), last = played[played.length - 1], chk = !over || over.mate ? inCheck(G) : false; let h = '';
   for (let i = 0; i < 64; i++) {
@@ -356,6 +365,7 @@ function draw() {
   el.innerHTML = h;
   const mine = level === 0 || G.side === human;
   $('say').textContent = over ? over.title : (inCheck(G) ? T.check : '') + (busy ? T.think : level ? T.you : T.turn[G.side + 1]);
+  if (V.on) $('say').textContent = (over && over.mate ? T.mate + ' ' : over && over.text ? T.draw + ' ' + over.text + ' ' : inCheck(G) ? T.check : '') + V.say();
   $('say').classList.toggle('loud', !!over || (inCheck(G) && mine));
   $('undo').disabled = busy || !played.length || (level > 0 && played.length < (human === 1 ? 1 : 2));
   $('hint').textContent = T.hint(hints); $('hint').disabled = busy || !!over || hints < 1 || !mine; $('hint').hidden = level === 0;
@@ -372,10 +382,16 @@ function result() {   // is the game finished?
   if (G.half >= 100) return { text: T.fifty };
   return null;
 }
-function play(m) {
+function play(m, remote, quiet) {
   make(G, m); played.push(m); const k = keyOf(G); seen[k] = (seen[k] || 0) + 1;
   sel = -1; targets = []; hintMove = null;
   const r = result();
+  if (V.on) {   // against a classmate: tell the server about my move; the other tablet shows it
+    if (r) { over = r; r.title = '' }
+    if (!remote) { V.sent(code(m), r ? (r.mate ? 'win' : 'draw') : ''); if (r) setTimeout(() => vsEnd(V.endText()), 900) }
+    if (!quiet) r ? (r.mate && r.winner === (V.me ? -1 : 1) ? sfx.win() : sfx.check()) : inCheck(G) ? sfx.check() : m.cap ? sfx.take() : sfx.move();
+    return draw();
+  }
   if (r) {
     over = r;
     if (r.mate) {
@@ -395,7 +411,7 @@ function robot() {
   setTimeout(() => { const g = G, m = think(G, level, seen, RULES); if (g !== G || over) return; busy = false; if (m) play(m); else draw() }, 350);
 }
 $('board').onclick = e => {
-  const btn = e.target.closest('button'); if (!btn || over || busy || waitPromo) return;
+  const btn = e.target.closest('button'); if (!btn || over || busy || waitPromo || (V.on && !V.mine())) return;
   if (level > 0 && G.side !== human) return;
   const sq = +btn.dataset.sq, hit = targets.filter(m => m.to === sq);
   if (hit.length > 1) { waitPromo = hit; $('pRow').innerHTML = hit.map((m, i) => '<button data-i="' + i + '" aria-label="' + T.names[Math.abs(m.promo)] + '">' + art(m.promo) + '</button>').join(''); $('promo').hidden = false; $('pRow').firstChild.focus(); return }
@@ -435,6 +451,7 @@ const goHome = () => { if (parent !== window) parent.postMessage('leons-world-li
 $('home').onclick = $('home2').onclick = goHome;
 if (location.hash === '#test') window.__chess = { state: () => ({ G, level, human, over, busy, played: played.length }), legal: () => legal(G), name, think: l => think(G, l, seen, RULES) };
 menu(); draw();
+if (V.on) { $('menu').hidden = true; $('say').textContent = V.say() }
 }
 </script>
 </body></html>

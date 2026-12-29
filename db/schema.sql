@@ -99,3 +99,21 @@ CREATE TABLE IF NOT EXISTS letters (        -- the Letterbox: a letter from a pl
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE INDEX IF NOT EXISTS letters_class ON letters(class_id, id);
+CREATE TABLE IF NOT EXISTS matches (        -- a board game between two players of a class on their own devices. a invited b, and a plays first
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  class_id INTEGER NOT NULL REFERENCES classes(id),
+  game TEXT NOT NULL,                       -- 'chess' or 'four'
+  a_id INTEGER NOT NULL REFERENCES players(id),
+  b_id INTEGER NOT NULL REFERENCES players(id),
+  status TEXT NOT NULL DEFAULT 'invited',   -- 'invited', 'playing', 'done' or 'declined'
+  moves TEXT NOT NULL DEFAULT '[]',         -- every move in order, as JSON
+  result TEXT NOT NULL DEFAULT '',          -- 'a', 'b' or 'draw' once it is done
+  sticker_a INTEGER NOT NULL DEFAULT -1,    -- the last sticker each player sent (a number from a fixed list, never typed words), and how many they have sent
+  sticker_a_n INTEGER NOT NULL DEFAULT 0,
+  sticker_b INTEGER NOT NULL DEFAULT -1,
+  sticker_b_n INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS matches_a ON matches(a_id, status);
+CREATE INDEX IF NOT EXISTS matches_b ON matches(b_id, status);

@@ -12,6 +12,8 @@ const MEDIA = { pic: { max: 500000, types: ['image/jpeg', 'image/png', 'image/we
   clip: { max: 1900000, types: ['video/mp4', 'video/webm'] }, spare: 40 };   // pictures and voice recordings for stories, and short clips for a challenge, in bytes. The database takes 2 MB at most in one row
 const CHALLENGE = { titleMax: 60, entryTitleMax: 40, starsEach: 3, keep: 12 };   // each player has 3 stars to give in a challenge, never to their own clip. The class keeps its last 12 challenges
 const LETTER = { min: 3, max: 600, perDay: 3, perClass: 300, kinds: ['idea', 'question', 'problem', 'hello'] };   // letters to the people who run the class. Nobody but the class parent sees one unless the parent passes it on
+const MATCH = { games: ['chess', 'four'], openEach: 8, movesMax: 600, stickers: 6, keepDays: 30 };   // board games against a classmate on another tablet. Stickers are numbers from a fixed list: no typed words
+const MOVE = { chess: /^[a-h][1-8][a-h][1-8][nbrq]?$/, four: /^[0-6]$/ };
 const PARENT = { passwordMin: 8, tries: 8, lockSeconds: 900 };   // 8 wrong parent passwords locks the parents' page for 15 minutes
 const RUDE = ['fuck', 'shit', 'bitch', 'cunt', 'dick', 'cock', 'pussy', 'nigg', 'fag', 'whore', 'slut', 'bastard', 'wank', 'penis', 'vagin', 'sex', 'porn', 'nazi', 'hitler', 'rape', 'kill',
   'merde', 'putain', 'pute', 'salope', 'salaud', 'connard', 'connasse', 'encul', 'nique', 'couille', 'batard', 'bordel', 'zizi', 'viol', 'tuer'];
@@ -150,7 +152,7 @@ async function parentApi(db, path, body) {
     if (body.action === 'unlock') await db.prepare('UPDATE players SET key_fails = 0 WHERE id = ?').bind(id).run();
     else if (body.action === 'owner') await db.prepare('UPDATE classes SET owner_player_id = ? WHERE id = ?').bind(id, cls.id).run();   // this player's mailbox gets the letters
     else if (body.action === 'remove') await db.batch([db.prepare('DELETE FROM entry_stars WHERE player_id = ? OR entry_id IN (SELECT id FROM entries WHERE player_id = ?)').bind(id, id)]
-      .concat([db.prepare('UPDATE classes SET owner_player_id = NULL WHERE owner_player_id = ?').bind(id)], ['scores', 'devices', 'media', 'stories', 'entries', 'letters'].map(t => db.prepare(`DELETE FROM ${t} WHERE player_id = ?`).bind(id)), db.prepare('DELETE FROM players WHERE id = ?').bind(id)));
+      .concat([db.prepare('UPDATE classes SET owner_player_id = NULL WHERE owner_player_id = ?').bind(id)], [db.prepare('DELETE FROM matches WHERE a_id = ? OR b_id = ?').bind(id, id)], ['scores', 'devices', 'media', 'stories', 'entries', 'letters'].map(t => db.prepare(`DELETE FROM ${t} WHERE player_id = ?`).bind(id)), db.prepare('DELETE FROM players WHERE id = ?').bind(id)));
     else return fail('bad-action');
     return json({ ok: true });
   }
@@ -244,6 +246,69 @@ async function api(request, env, path) {
     const made = await db.prepare('INSERT INTO stories (class_id, player_id, lang, title, body, pages) VALUES (?, ?, ?, ?, ?, ?)').bind(me.class_id, me.id, lang, title, text, JSON.stringify(pages)).run();
     if (ids.length) await db.batch(ids.map(([id]) => db.prepare('UPDATE media SET story_id = ? WHERE id = ? AND player_id = ?').bind(made.meta.last_row_id, id, me.id)));
     return json({ ok: true });
+  }
+
+  // ----- playing a classmate on another tablet -----
+  if (path === '/api/classmates') {
+    const rows = await db.prepare('SELECT id, nickname FROM players WHERE class_id = ? AND id != ? AND hidden = 0 ORDER BY nick_key').bind(me.class_id, me.id).all();
+    return json({ players: rows.results });
+  }
+  const seeMatch = (m, full) => { const mine = m.a_id === me.id ? 0 : 1, moves = JSON.parse(m.moves);
+    return { id: m.id, game: m.game, me: mine, opponent: mine ? m.a_name : m.b_name, status: m.status, result: m.result, count: moves.length, myTurn: m.status === 'playing' && moves.length % 2 === mine,
+      ...(full ? { moves, sticker: mine ? m.sticker_a : m.sticker_b, stickerN: mine ? m.sticker_a_n : m.sticker_b_n } : {}) } };
+  const MATCH_ROW = 'SELECT m.*, pa.nickname AS a_name, pb.nickname AS b_name FROM matches m JOIN players pa ON pa.id = m.a_id JOIN players pb ON pb.id = m.b_id';
+  if (path === '/api/matches' && method === 'GET') {
+    await db.prepare("DELETE FROM matches WHERE class_id = ? AND updated_at < datetime('now', ?)").bind(me.class_id, '-' + MATCH.keepDays + ' days').run();
+    const rows = await db.prepare(MATCH_ROW + " WHERE (m.a_id = ? OR m.b_id = ?) AND m.status != 'declined' ORDER BY m.updated_at DESC LIMIT 20").bind(me.id, me.id).all();
+    const list = rows.results.map(m => seeMatch(m));
+    return json({ matches: list, waiting: list.filter(m => m.myTurn || (m.status === 'invited' && m.me === 1)).length });
+  }
+  if (path === '/api/match' && method === 'GET') {
+    const m = await db.prepare(MATCH_ROW + ' WHERE m.id = ? AND (m.a_id = ? OR m.b_id = ?)').bind(Number(new URL(request.url).searchParams.get('id')) || 0, me.id, me.id).first();
+    return m ? json({ match: seeMatch(m, true) }) : fail('no-match', 404);
+  }
+  if (path.startsWith('/api/match/') && method === 'POST') {
+    if (path === '/api/match/new') {
+      if (!MATCH.games.includes(body.game)) return fail('bad-game');
+      const other = await db.prepare('SELECT id FROM players WHERE id = ? AND class_id = ? AND id != ?').bind(Number(body.opponent) || 0, me.class_id, me.id).first();
+      if (!other) return fail('no-player', 404);
+      const n = await db.prepare("SELECT (SELECT count(*) FROM matches WHERE (a_id = ?1 OR b_id = ?1) AND status IN ('invited', 'playing')) AS open, (SELECT count(*) FROM matches WHERE game = ?3 AND status IN ('invited', 'playing') AND ((a_id = ?1 AND b_id = ?2) OR (a_id = ?2 AND b_id = ?1))) AS same").bind(me.id, other.id, body.game).first();
+      if (n.same) return fail('match-same', 409);
+      if (n.open >= MATCH.openEach) return fail('match-many', 429);
+      const made = await db.prepare('INSERT INTO matches (class_id, game, a_id, b_id) VALUES (?, ?, ?, ?)').bind(me.class_id, body.game, me.id, other.id).run();
+      return json({ id: made.meta.last_row_id });
+    }
+    const m = await db.prepare('SELECT * FROM matches WHERE id = ? AND (a_id = ? OR b_id = ?)').bind(Number(body.id) || 0, me.id, me.id).first();
+    if (!m) return fail('no-match', 404);
+    const mine = m.a_id === me.id ? 0 : 1, moves = JSON.parse(m.moves), touch = "updated_at = datetime('now')";
+    if (path === '/api/match/answer') {   // the invited player says yes or no
+      if (mine !== 1 || m.status !== 'invited') return fail('bad-action');
+      await db.prepare(`UPDATE matches SET status = ?, ${touch} WHERE id = ?`).bind(body.yes ? 'playing' : 'declined', m.id).run();
+      return json({ ok: true });
+    }
+    if (path === '/api/match/move') {
+      const move = String(body.move || ''), n = Number(body.n);
+      if (n === moves.length - 1 && moves[n] === move && n % 2 === mine) return json({ ok: true });   // the same move sent twice: fine
+      if (m.status !== 'playing' || moves.length % 2 !== mine || n !== moves.length) return fail('not-your-turn', 409);
+      if (!MOVE[m.game].test(move) || moves.length >= MATCH.movesMax) return fail('bad-move');
+      moves.push(move);
+      const result = body.over === 'win' ? (mine ? 'b' : 'a') : body.over === 'draw' ? 'draw' : '';
+      await db.prepare(`UPDATE matches SET moves = ?, status = ?, result = ?, ${touch} WHERE id = ?`).bind(JSON.stringify(moves), result ? 'done' : 'playing', result, m.id).run();
+      return json({ ok: true });
+    }
+    if (path === '/api/match/resign') {   // give up, or take back an invitation nobody has answered
+      if (m.status === 'invited' && mine === 0) await db.prepare('DELETE FROM matches WHERE id = ?').bind(m.id).run();
+      else if (m.status === 'playing') await db.prepare(`UPDATE matches SET status = 'done', result = ?, ${touch} WHERE id = ?`).bind(mine ? 'a' : 'b', m.id).run();
+      else return fail('bad-action');
+      return json({ ok: true });
+    }
+    if (path === '/api/match/sticker') {
+      const k = Number(body.sticker);
+      if (!Number.isInteger(k) || k < 0 || k >= MATCH.stickers || m.status === 'invited' || m.status === 'declined') return fail('bad-action');
+      await db.prepare(mine ? 'UPDATE matches SET sticker_b = ?, sticker_b_n = sticker_b_n + 1 WHERE id = ?' : 'UPDATE matches SET sticker_a = ?, sticker_a_n = sticker_a_n + 1 WHERE id = ?').bind(k, m.id).run();
+      return json({ ok: true });
+    }
+    return fail('not-found', 404);
   }
 
   if (path === '/api/letters' && method === 'GET') {   // the letters you sent (with any answer), and, for the mailbox owner, the letters passed on to you

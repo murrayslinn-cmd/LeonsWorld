@@ -67,6 +67,7 @@ button:focus-visible{outline:4px solid var(--sun);outline-offset:2px}
   <button class="alt" id="toMenu2"></button>
 </div></div>
 
+<script src="versus.js"></script>
 <script>
 {
 /* ===== FOUR IN A ROW RULES: change these to change how Robo-Yeti plays ===== */
@@ -159,15 +160,22 @@ const sfx = { drop: () => { tone('triangle', 520, 180, .22, .14); tone('square',
 addEventListener('pointerdown', wake, true); addEventListener('keydown', wake, true);
 
 let b = newBoard(), side = 1, level = 1, human = 1, moves = [], over = null, busy = false, games = 0, won = [], fresh1 = null;
+// ----- playing a classmate on another tablet (see versus.js). The one who invited plays orange and goes first -----
+function vsEnd(text) { over = over || { title: text }; $('endbig').textContent = text; $('eText').textContent = ''; $('again').hidden = true; $('toMenu2').textContent = V.backWord; $('toMenu2').onclick = goHome; $('end').hidden = false; draw() }
+const V = Versus({
+  start() { level = 0; games = 0; $('menu').hidden = true; for (const k of ['undo', 'fresh', 'toMenu']) $(k).style.display = 'none'; start() },
+  apply(s, quiet) { const c = +s; if (!(c >= 0 && c < W) || height(b, c) >= H || over) return false; drop(c, true, quiet) },
+  finished: () => !!(over && over.real), ended: vsEnd, redraw: () => draw()
+});
 function draw() {
   let h = '';
   for (let c = 0; c < W; c++) {
-    h += '<button class="col" data-c="' + c + '" aria-label="' + T.col(c + 1) + '"' + (over || busy || height(b, c) >= H ? ' disabled' : '') + '>';
+    h += '<button class="col" data-c="' + c + '" aria-label="' + T.col(c + 1) + '"' + (over || busy || height(b, c) >= H || (V.on && !V.mine()) ? ' disabled' : '') + '>';
     for (let r = H - 1; r >= 0; r--) h += '<span class="' + (b[c][r] === 1 ? 'a' : b[c][r] === -1 ? 'b' : '') + (fresh1 && fresh1[0] === c && fresh1[1] === r ? ' new' : '') + (won.some(w => w[0] === c && w[1] === r) ? ' won' : '') + '" style="--fall:' + (H - r) + '"></span>';
     h += '</button>';
   }
   $('wrap').innerHTML = h; fresh1 = null;
-  $('sayText').textContent = over ? over.title : busy ? T.think : level ? T.you : T.turn[side + 1];
+  $('sayText').textContent = V.on ? V.say() : over ? over.title : busy ? T.think : level ? T.you : T.turn[side + 1];
   $('dot').style.background = side === 1 ? 'var(--orange)' : 'var(--sun)'; $('dot').hidden = !!over;
   $('undo').disabled = busy || !moves.length || (level > 0 && moves.length < (human === 1 ? 1 : 2));
 }
@@ -176,12 +184,17 @@ function start() {
   human = level && games % 2 ? -1 : 1; games++;   // take turns to go first
   draw(); if (level > 0 && side !== human) robot();
 }
-function drop(c) {
+function drop(c, remote, quiet) {
   const r = height(b, c); if (r >= H || over) return;
-  b[c][r] = side; moves.push(c); fresh1 = [c, r]; sfx.drop();
+  b[c][r] = side; moves.push(c); fresh1 = [c, r]; if (!quiet) sfx.drop();
   const w = line(b, c, r), full = !w && ORDER.every(x => height(b, x) >= H);
   if (w || full) {
     const o = over = {}; won = w || [];
+    if (V.on) {   // against a classmate: the server hears about it, and the other tablet shows the same thing
+      o.real = true; o.title = '';
+      if (!remote) { V.sent(String(c), full ? 'draw' : 'win'); if (!full) sfx.win(); setTimeout(() => vsEnd(V.endText()), 1300) }
+      return draw();
+    }
     if (full) { o.title = o.big = T.draw; o.text = T.drawText }
     else if (level === 0) { o.title = o.big = T.sideWin[side + 1]; o.text = ''; sfx.win() }
     else if (side === human) { o.title = o.big = T.win; o.text = T.winText(T.levels[level]); sfx.win(); if (level > (+get(BEST) || 0)) put(BEST, level) }
@@ -189,14 +202,14 @@ function drop(c) {
     draw(); setTimeout(() => { if (over === o) { $('endbig').textContent = o.big; $('eText').textContent = o.text; $('end').hidden = false; $('again').focus() } }, 1300);
     return;
   }
-  side = -side; draw();
+  side = -side; if (V.on && !remote) V.sent(String(c), ''); draw();
   if (level > 0 && side !== human) robot();
 }
 function robot() {
   busy = true; draw(); const mine = b;
   setTimeout(() => { if (mine !== b || over) return; const c = think(b, side, level, RULES); busy = false; if (c >= 0) drop(c) }, 550);
 }
-$('wrap').onclick = e => { const col = e.target.closest('.col'); if (!col || over || busy || (level > 0 && side !== human)) return; drop(+col.dataset.c) };
+$('wrap').onclick = e => { const col = e.target.closest('.col'); if (!col || over || busy || (level > 0 && side !== human) || (V.on && !V.mine())) return; drop(+col.dataset.c) };
 $('undo').onclick = () => {
   if (busy || !moves.length) return;
   const back = () => { const c = moves.pop(); b[c][height(b, c) - 1] = 0; side = -side };
@@ -220,6 +233,7 @@ const goHome = () => { if (parent !== window) parent.postMessage('leons-world-li
 $('home').onclick = $('home2').onclick = goHome;
 if (location.hash === '#test') window.__four = { state: () => ({ b, side, level, human, over, busy, moves: moves.length }), think: l => think(b, side, l, RULES) };
 menu(); draw();
+if (V.on) $('menu').hidden = true;
 }
 </script>
 </body></html>

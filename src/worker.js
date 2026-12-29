@@ -12,8 +12,10 @@ const MEDIA = { pic: { max: 500000, types: ['image/jpeg', 'image/png', 'image/we
   clip: { max: 1900000, types: ['video/mp4', 'video/webm'] }, spare: 40 };   // pictures and voice recordings for stories, and short clips for a challenge, in bytes. The database takes 2 MB at most in one row
 const CHALLENGE = { titleMax: 60, entryTitleMax: 40, starsEach: 3, keep: 12 };   // each player has 3 stars to give in a challenge, never to their own clip. The class keeps its last 12 challenges
 const LETTER = { min: 3, max: 600, perDay: 3, perClass: 300, kinds: ['idea', 'question', 'problem', 'hello'] };   // letters to the people who run the class. Nobody but the class parent sees one unless the parent passes it on
-const MATCH = { games: ['chess', 'four', 'draughts', 'times', 'target', 'sudoku', 'cards', 'ships'], openEach: 8, movesMax: 600, stickers: 6, keepDays: 30 };   // board games against a classmate on another tablet. Stickers are numbers from a fixed list: no typed words
-const MOVE = { chess: /^[a-h][1-8][a-h][1-8][nbrq]?$/, four: /^[0-6]$/, draughts: /^\d{1,2}(-\d{1,2}){1,12}$/, times: /^[01][1-9]$/, target: /^s\d{1,2}$/, sudoku: /^t\d{1,5}$/, cards: /^(d|p-([abcd][1-9p]|w[0-3]-[abcd]))$/, ships: /^[0-7][0-7]$/ };
+const MATCH = { games: ['chess', 'four', 'draughts', 'times', 'target', 'sudoku', 'cards', 'ships', 'pool', 'darts'], openEach: 8, movesMax: 600, stickers: 6, keepDays: 30 };   // board games against a classmate on another tablet. Stickers are numbers from a fixed list: no typed words
+const MOVE = { chess: /^[a-h][1-8][a-h][1-8][nbrq]?$/, four: /^[0-6]$/, draughts: /^\d{1,2}(-\d{1,2}){1,12}$/, times: /^[01][1-9]$/, target: /^s\d{1,2}$/, sudoku: /^t\d{1,5}$/, cards: /^(d|p-([abcd][1-9p]|w[0-3]-[abcd]))$/, ships: /^[0-7][0-7]$/,
+  pool: /^[0-9a-z.,;:|>-]{3,2400}$/,   // one visit to the table: each shot (angle, power) and where every ball stopped. The tablets do the physics; the server only passes it on
+  darts: /^[stdbm]\d{1,2}(,[stdbm]\d{1,2}){0,2}$/ };   // one visit: up to three darts, like t20,s5,d16 (single, double, triple, bull, miss)
 // Yeti Cards: 44 cards. Four colours (a b c d), each with 1 to 9 and a +2 (p), and four wild yetis (w0 to w3). The server shuffles and only tells each player their own cards.
 const CARDS = { hand: 6 };
 function deal(seed) { const d = []; for (const c of 'abcd') for (const v of '123456789p') d.push(c + v); for (let i = 0; i < 4; i++) d.push('w' + i);
@@ -289,7 +291,7 @@ async function api(request, env, path) {
   const MATCH_ROW = 'SELECT m.*, pa.nickname AS a_name, pb.nickname AS b_name FROM matches m JOIN players pa ON pa.id = m.a_id JOIN players pb ON pb.id = m.b_id';
   if (path === '/api/matches' && method === 'GET') {
     await db.prepare("DELETE FROM matches WHERE class_id = ? AND updated_at < datetime('now', ?)").bind(me.class_id, '-' + MATCH.keepDays + ' days').run();
-    const rows = await db.prepare(MATCH_ROW + " WHERE (m.a_id = ? OR m.b_id = ?) AND m.status != 'declined' ORDER BY m.updated_at DESC LIMIT 20").bind(me.id, me.id).all();
+    const rows = await db.prepare(MATCH_ROW + " WHERE ((m.a_id = ?1 AND m.hide_a = 0) OR (m.b_id = ?1 AND m.hide_b = 0)) AND m.status != 'declined' ORDER BY m.status = 'done', m.updated_at DESC LIMIT 40").bind(me.id).all();
     const list = rows.results.map(m => seeMatch(m));
     return json({ matches: list, waiting: list.filter(m => m.myTurn || (m.status === 'invited' && m.me === 1)).length });
   }
@@ -307,6 +309,12 @@ async function api(request, env, path) {
       if (n.open >= MATCH.openEach) return fail('match-many', 429);
       const made = await db.prepare('INSERT INTO matches (class_id, game, a_id, b_id, seed) VALUES (?, ?, ?, ?, ?)').bind(me.class_id, body.game, me.id, other.id, 1 + pick(2147483000)).run();
       return json({ id: made.meta.last_row_id });
+    }
+    if (path === '/api/match/forget') {   // clear finished games out of my own list: one game, or all of them. The other player still has theirs
+      const one = body.all ? '' : ' AND id = ' + (Number(body.id) || 0);
+      await db.batch([db.prepare(`UPDATE matches SET hide_a = 1 WHERE a_id = ? AND status = 'done'${one}`).bind(me.id), db.prepare(`UPDATE matches SET hide_b = 1 WHERE b_id = ? AND status = 'done'${one}`).bind(me.id),
+        db.prepare("DELETE FROM matches WHERE status = 'done' AND hide_a = 1 AND hide_b = 1 AND (a_id = ?1 OR b_id = ?1)").bind(me.id)]);
+      return json({ ok: true });
     }
     const m = await db.prepare('SELECT * FROM matches WHERE id = ? AND (a_id = ? OR b_id = ?)').bind(Number(body.id) || 0, me.id, me.id).first();
     if (!m) return fail('no-match', 404);

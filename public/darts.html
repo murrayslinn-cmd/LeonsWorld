@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Léon's Darts</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;900&display=swap">
+<style>
+/* Léon's Arcade: dark purple room, bright buttons. */
+:root{color-scheme:dark;--ink:#12275a;--orange:#ff7a1a;--sun:#ffd21f;--room:#1c0b3a}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--room);color:#fff;font:700 17px/1.35 Nunito,system-ui,sans-serif;overscroll-behavior:none}
+body{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;display:grid;grid-template-rows:auto auto 1fr auto;gap:6px;padding:8px 8px max(8px,1.5vh);justify-items:center}
+h1,.big{font-family:"Lilita One",Impact,sans-serif;font-weight:400;line-height:1.05;margin:0}
+button{font:inherit;color:inherit;border:0;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:4px solid var(--sun);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#top{width:min(100%,640px);display:flex;gap:8px;align-items:center}
+#top h1{flex:1;font-size:24px;text-align:center;color:var(--sun);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.alt{background:#fff;border-radius:14px;min-height:44px;padding:6px 14px;color:var(--ink);font-weight:900;box-shadow:0 3px 0 #0006;white-space:nowrap}
+.alt:disabled{opacity:.45}
+#say{width:min(100%,640px);min-height:42px;background:#3a1d6e;border-radius:14px;padding:6px 14px;text-align:center;display:grid;place-items:center;font-weight:900}
+#stage{width:100%;height:100%;min-height:0;display:grid;place-items:center;position:relative;overflow:hidden}
+canvas{display:block;touch-action:none;border-radius:14px}
+#bar{width:min(100%,640px);display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap;min-height:50px}
+.panel{position:fixed;inset:0;display:grid;justify-items:center;align-items:start;padding:16px;overflow-y:auto;background:#0d0420d9;z-index:3;touch-action:pan-y}
+.panel>.card{margin:auto 0}
+.card{background:var(--orange);color:#2a1000;border-radius:28px;padding:20px 20px 22px;width:min(440px,100%);text-align:center;box-shadow:0 8px 0 #b94a00;display:grid;gap:10px}
+.card h1{font-size:clamp(34px,10vw,48px);color:#fff;text-shadow:0 4px 0 #a23f00}
+.card p{margin:0}
+.go{font:400 24px "Lilita One",Impact,sans-serif;background:var(--ink);color:#fff;border-radius:18px;padding:10px 24px;box-shadow:0 5px 0 #060f2b;min-height:54px}
+.go:active{transform:translateY(4px);box-shadow:0 1px 0 #060f2b}
+.small{font-size:15px}
+.pill{justify-self:center;background:#2a1000;color:#ffd9b8;border-radius:14px;padding:8px 14px}
+#endbig{font:400 42px "Lilita One",Impact,sans-serif;color:#fff;text-shadow:0 4px 0 #a23f00;line-height:1.05}
+#eText{white-space:pre-line}
+#throw{background:#c8102e;color:#fff;font:400 22px "Lilita One",Impact,sans-serif;border-radius:16px;min-height:50px;padding:6px 26px;box-shadow:0 4px 0 #0006}
+#throw:disabled{opacity:.45}
+#quiz{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center}#quiz b{font:400 22px "Lilita One",Impact,sans-serif;color:var(--sun)}
+#quiz button{min-width:72px;min-height:50px;border-radius:14px;background:#fff;color:var(--ink);font:400 24px "Lilita One",Impact,sans-serif;box-shadow:0 4px 0 #0006}
+</style>
+</head><body>
+<div id="top"><button class="alt" id="home"></button><h1 id="ttl"></h1><button class="alt" id="toMenu"></button></div>
+<div id="say" aria-live="polite"></div>
+<div id="stage"><canvas id="c"></canvas></div>
+<div id="bar"><button id="throw"></button><div id="quiz" hidden></div></div>
+
+<div class="panel" id="menu"><div class="card">
+  <h1 id="mTitle"></h1>
+  <p id="mText"></p>
+  <p class="small" id="mRules"></p>
+  <p class="pill small" id="mBest"></p>
+  <button class="go" data-level="1"></button>
+  <button class="go" data-level="2"></button>
+  <button class="go" data-level="3"></button>
+  <button class="go" data-level="0" style="background:#7a4a1c;box-shadow:0 5px 0 #3f2408"></button>
+  <button class="alt" id="home2"></button>
+</div></div>
+<div class="panel" id="end" hidden><div class="card">
+  <div id="endbig"></div>
+  <p id="eText"></p>
+  <button class="go" id="again"></button>
+  <button class="alt" id="toMenu2"></button>
+</div></div>
+<script src="versus.js"></script>
+<script>
+{
+/* ===== DARTS RULES: change these to change the game ===== */
+const RULES = {
+  start: 201,          // the score you count down from. Real darts uses 301 or 501
+  wobble: 20,          // how far your hand sways while you aim. Bigger = harder
+  robotMiss: [0, 60, 36, 20]   // how far off Robo-Yeti's darts land on Easy, Medium and Hard
+};
+/* ========================================================= */
+
+/*ENGINE-START*/
+// The board: 20 slices in the usual order, clockwise from the top. Sizes are in the same proportions as a real board.
+const ORDER = [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5], CX = 160, CY = 225, RAD = 138;
+const RING = { bull: RAD * 6.35 / 170, outer: RAD * 16 / 170, t0: RAD * 99 / 170, t1: RAD * 107 / 170, d0: RAD * 162 / 170, d1: RAD };
+function seg(x, y) {   // which part of the board is at this spot: s single, d double, t triple, b bull, m miss
+  const dx = x - CX, dy = y - CY, r = Math.hypot(dx, dy); if (r <= RING.bull) return 'b50'; if (r <= RING.outer) return 'b25'; if (r > RING.d1) return 'm0';
+  const n = ORDER[Math.floor(((Math.atan2(dx, -dy) / (2 * Math.PI) * 20 + 20.5) % 20))]; return (r >= RING.d0 ? 'd' : r >= RING.t0 && r <= RING.t1 ? 't' : 's') + n }
+const points = c => c[0] === 'm' ? 0 : c[0] === 'b' ? +c.slice(1) : +c.slice(1) * (c[0] === 'd' ? 2 : c[0] === 't' ? 3 : 1);
+function spot(code) {   // the middle of a part of the board, for aiming at it
+  if (code[0] === 'b') return [CX, CY]; const i = ORDER.indexOf(+code.slice(1)), a = i / 20 * 2 * Math.PI, r = code[0] === 't' ? (RING.t0 + RING.t1) / 2 : code[0] === 'd' ? (RING.d0 + RING.d1) / 2 : (RING.t1 + RING.d0) / 2; return [CX + Math.sin(a) * r, CY - Math.cos(a) * r] }
+function finishWith(left) { return left === 50 ? 'b50' : left <= 20 ? 's' + left : left <= 40 && left % 2 === 0 ? 'd' + left / 2 : left <= 60 && left % 3 === 0 ? 't' + left / 3 : left === 25 ? 'b25' : '' }   // one dart that finishes the game, if there is one
+function visitScore(left, codes) { let sum = 0; for (const c of codes) sum += points(c); return sum > left ? { sum, bust: true, left } : { sum, bust: false, left: left - sum } }   // going below zero is a bust: the visit does not count
+function robotAim(left) { const f = finishWith(left); return f || (left > 60 ? 't20' : 's' + Math.min(20, left - 1 > 0 ? Math.min(20, left - 2 > 0 ? left - 2 : 1) : 1)) }
+/*ENGINE-END*/
+
+const WORDS = {
+  en: { title: "Léon's Darts", short: 'Darts', text: 'Count down from ' + RULES.start + ' to exactly zero. Three darts each turn.', rules: 'Touch the board where you want to aim. Your hand sways, so press THROW at the right moment. The thin outer ring scores double and the thin middle ring scores triple. After three darts, do the sum to win a star.',
+    levels: ['Two players', 'Easy', 'Medium', 'Hard'], arcade: 'Arcade', menu: 'Menu', again: 'Play again', none: 'Beat Robo-Yeti to win a medal!', bestWin: l => 'Hardest Robo-Yeti beaten: ' + l, throw: 'THROW',
+    name: { s: n => n, d: n => 'double ' + n + ' = ' + 2 * n, t: n => 'triple ' + n + ' = ' + 3 * n, b: n => n === 50 ? 'BULLSEYE 50' : 'bull 25', m: () => 'missed' },
+    you: (n, left) => 'Dart ' + n + ' of 3. You need ' + left + '.', p: (who, n, left) => 'Player ' + who + ': dart ' + n + ' of 3. Needs ' + left + '.', robot: 'Robo-Yeti throws...', bust: 'Bust! Too many: that turn does not count.', ask: 'How many are left?', right: 'Right! +1 star', wrong: a => 'Not quite: it is ' + a + '.',
+    hint: (left, how) => 'Finish: ' + how + '.', their: (n, s) => n + ' scored ' + s + '.', stars: n => 'Maths stars: ' + n, me: 'You', robotName: 'Robo-Yeti', win: 'You win!', lose: 'Robo-Yeti wins!', pWin: n => 'Player ' + n + ' wins!' },
+  fr: { title: 'Les Fléchettes de Léon', short: 'Fléchettes', text: 'Descends de ' + RULES.start + ' à zéro pile. Trois fléchettes par tour.', rules: 'Touche la cible là où tu veux viser. Ta main bouge, alors appuie sur LANCER au bon moment. Le fin anneau extérieur compte double et le fin anneau du milieu compte triple. Après trois fléchettes, fais le calcul pour gagner une étoile.',
+    levels: ['Deux joueurs', 'Facile', 'Moyen', 'Difficile'], arcade: 'Salle de jeux', menu: 'Menu', again: 'Rejouer', none: 'Bats Robo-Yéti pour gagner une médaille !', bestWin: l => 'Robo-Yéti le plus fort battu : ' + l, throw: 'LANCER',
+    name: { s: n => n, d: n => 'double ' + n + ' = ' + 2 * n, t: n => 'triple ' + n + ' = ' + 3 * n, b: n => n === 50 ? 'PLEIN CENTRE 50' : 'centre 25', m: () => 'raté' },
+    you: (n, left) => 'Fléchette ' + n + ' sur 3. Il te faut ' + left + '.', p: (who, n, left) => 'Joueur ' + who + ' : fléchette ' + n + ' sur 3. Il faut ' + left + '.', robot: 'Robo-Yéti lance...', bust: 'Trop ! Ce tour ne compte pas.', ask: 'Combien reste-t-il ?', right: 'Bravo ! +1 étoile', wrong: a => 'Pas tout à fait : c\'est ' + a + '.',
+    hint: (left, how) => 'Pour finir : ' + how + '.', their: (n, s) => n + ' a marqué ' + s + '.', stars: n => 'Étoiles de calcul : ' + n, me: 'Toi', robotName: 'Robo-Yéti', win: 'Tu as gagné !', lose: 'Robo-Yéti a gagné !', pWin: n => 'Le joueur ' + n + ' gagne !' }
+};
+const $ = i => document.getElementById(i);
+const get = k => { try { return localStorage.getItem(k) } catch {} }, put = (k, v) => { try { localStorage.setItem(k, v) } catch {} };
+const lang = get('leons-world-lang') || ((navigator.language || 'en').toLowerCase().startsWith('fr') ? 'fr' : 'en'), T = WORDS[lang] || WORDS.en;
+document.documentElement.lang = lang; document.title = T.title;
+let ac;
+function wake() { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume() } catch {} }
+function tone(type, f1, f2, d, vol = .16, wait = 0) { if (!ac) return; try { const t = ac.currentTime + wait, o = ac.createOscillator(), a = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(f2, t + d); a.gain.setValueAtTime(vol, t); a.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(a).connect(ac.destination); o.start(t); o.stop(t + d) } catch {} }
+const sfx = { tap: () => tone('triangle', 600, 700, .05, .08), hit: () => tone('triangle', 900, 500, .05, .12), wall: () => tone('square', 220, 160, .05, .06), good: () => [660, 880].forEach((f, i) => tone('triangle', f, f, .12, .14, i * .08)), bad: () => tone('square', 200, 120, .2, .1),
+  win: () => [523, 659, 784, 1047].forEach((f, i) => tone('triangle', f, f * 1.01, .25, .16, i * .12)), lose: () => tone('triangle', 330, 140, .6, .18) };
+addEventListener('pointerdown', wake, true); addEventListener('keydown', wake, true);
+const goHome = () => { if (parent !== window) parent.postMessage('leons-world-arcade', '*'); else location.href = './#arcade' };
+const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
+const cv = $('c'), g = cv.getContext('2d');
+// the game is drawn on a sheet LW by LH; this fits the sheet into the space on the screen
+let LW = 320, LH = 580, scale = 1;
+function fit() { const st = $('stage').getBoundingClientRect(), r = devicePixelRatio || 1; scale = Math.min(st.width / LW, st.height / LH); cv.style.width = LW * scale + 'px'; cv.style.height = LH * scale + 'px'; cv.width = Math.round(LW * scale * r); cv.height = Math.round(LH * scale * r); g.setTransform(scale * r, 0, 0, scale * r, 0, 0) }
+addEventListener('resize', () => { fit() }); try { new ResizeObserver(() => fit()).observe($('stage')) } catch {}   // the space changes when a strip of buttons appears under the table, so measure again
+const at = e => { const b = cv.getBoundingClientRect(); return { x: (e.clientX - b.left) / scale, y: (e.clientY - b.top) / scale } };
+function menuWords(levels) { $('ttl').textContent = T.short || T.title; $('mTitle').textContent = T.title; $('mText').textContent = T.text; $('mRules').textContent = T.rules;
+  for (const x of document.querySelectorAll('[data-level]')) x.textContent = T.levels[+x.dataset.level]; $('home').textContent = $('home2').textContent = T.arcade; $('toMenu').textContent = $('toMenu2').textContent = T.menu; $('again').textContent = T.again; $('end').hidden = true; $('menu').hidden = false }
+
+const BEST = 'leons-line-best-darts', STARS = 'leons-world-darts-stars';
+const label = c => T.name[c[0]](+c.slice(1));
+let level = 1, left = [RULES.start, RULES.start], turn = 0, darts = [], marks = [], aim = { x: CX, y: CY - 90 }, t = 0, over = false, busy = false, note = '', quiz = null;
+function vsEnd(text) { over = true; $('endbig').textContent = text; $('eText').textContent = T.stars(+get(STARS) || 0); $('again').hidden = true; $('toMenu2').textContent = T.arcade; $('toMenu2').onclick = goHome; $('end').hidden = false }
+const V = Versus({
+  start() { level = 0; $('menu').hidden = true; $('toMenu').style.display = 'none'; reset() },
+  apply(s, quiet, i) { const codes = s.split(','), who = i % 2, r = visitScore(left[who], codes); left[who] = r.left; turn = 1 - who; if (!quiet && who !== V.me) { marks = codes.map(c => ({ c, who, p: spot(c[0] === 'm' ? 's20' : c), miss: c[0] === 'm' })); note = T.their(V.opponent, r.bust ? 0 : r.sum); sfx.hit() } },
+  finished: () => left[0] === 0 || left[1] === 0, ended: vsEnd, redraw: () => {}
+});
+const seat = () => V.on ? V.me : turn;
+const myGo = () => !over && !busy && !quiz && (V.on ? V.mine() : level === 0 || turn === 0);
+function reset() { left = [RULES.start, RULES.start]; turn = 0; darts = []; marks = []; over = false; busy = false; note = ''; quiz = null; $('end').hidden = true }
+function land(x, y) { const c = seg(x, y); darts.push(c); if (darts.length === 1) marks = []; marks.push({ c, who: turn, p: [x, y] }); points(c) >= 40 ? sfx.good() : sfx.hit(); note = label(c);
+  const r = visitScore(left[turn], darts); if (r.bust || r.left === 0 || darts.length === 3) endVisit(r) }
+function endVisit(r) {
+  const who = turn, before = left[who], codes = darts.slice(); darts = []; left[who] = r.left; if (r.bust) { note = T.bust; sfx.bad() }
+  const done = () => { if (V.on) { V.sent(codes.join(','), r.left === 0 ? 'win' : ''); if (r.left === 0) setTimeout(() => vsEnd(V.endText()), 600); else turn = 1 - who; return }
+    if (r.left === 0) { over = true; const mine = who === 0; if (level > 0 && mine && level > (+get(BEST) || 0)) put(BEST, level); mine || level === 0 ? sfx.win() : sfx.lose(); return setTimeout(() => { $('endbig').textContent = level === 0 ? T.pWin(who + 1) : mine ? T.win : T.lose; $('eText').textContent = T.stars(+get(STARS) || 0); $('again').hidden = false; $('end').hidden = false }, 700) }
+    turn = 1 - who; if (level > 0 && turn === 1) robotTurn() };
+  const human = V.on || level === 0 || who === 0;
+  if (!human || r.bust || r.left === 0) return setTimeout(done, human ? 900 : 1200);
+  // the sum: what is left after this turn? Three answers to choose from
+  const wrongs = [r.left + 10, r.left - 10, r.left + (r.sum % 10 || 5), r.left - 1, r.left + 2].filter(n => n >= 0 && n !== r.left), opts = [r.left, wrongs[Math.floor(Math.random() * 2)], wrongs[2 + Math.floor(Math.random() * (wrongs.length - 2))]].sort(() => Math.random() - .5);
+  quiz = { text: before + ' − ' + r.sum + ' = ?', sum: codes.map(c => points(c)).join(' + ') + ' = ' + r.sum, opts, pick: n => { const ok = n === r.left; if (ok) { put(STARS, (+get(STARS) || 0) + 1); sfx.good() } else sfx.bad(); note = ok ? T.right : T.wrong(r.left); quiz = null; drawQuiz(); done() } }; drawQuiz();
+}
+function drawQuiz() { const q = $('quiz'); q.hidden = !quiz; $('throw').hidden = !!quiz; q.textContent = ''; if (!quiz) return; const b = document.createElement('b'); b.textContent = quiz.text; q.append(b); for (const n of quiz.opts) { const k = document.createElement('button'); k.textContent = n; k.onclick = () => quiz && quiz.pick(n); q.append(k) } }
+function robotTurn() { busy = true; let n = 0; const one = () => { if (over || turn !== 1) { busy = false; return } const [x, y] = spot(robotAim(left[1] - darts.reduce((a, c) => a + points(c), 0))), m = RULES.robotMiss[level], gx = (Math.random() + Math.random() + Math.random() - 1.5) * m, gy = (Math.random() + Math.random() + Math.random() - 1.5) * m;
+    land(x + gx, y + gy); n++; if (turn === 1 && !over && n < 3) setTimeout(one, 800); else busy = false }; setTimeout(one, 900) }
+const sway = () => ({ x: aim.x + Math.sin(t * 2.3) * RULES.wobble + Math.sin(t * 5.1) * RULES.wobble * .25, y: aim.y + Math.sin(t * 3.1 + 1) * RULES.wobble + Math.cos(t * 4.3) * RULES.wobble * .25 });
+function tick(now) { t = now / 1000; draw(); requestAnimationFrame(tick) }
+function draw() {
+  g.clearRect(0, 0, LW, LH); g.fillStyle = '#2a1608'; g.beginPath(); g.arc(CX, CY, RAD + 16, 0, 7); g.fill();
+  for (let i = 0; i < 20; i++) { const a0 = (i - .5) / 20 * 2 * Math.PI - Math.PI / 2, a1 = (i + .5) / 20 * 2 * Math.PI - Math.PI / 2, wedge = (r0, r1, col) => { g.fillStyle = col; g.beginPath(); g.arc(CX, CY, r1, a0, a1); g.arc(CX, CY, r0, a1, a0, true); g.closePath(); g.fill() };
+    wedge(RING.outer, RING.d1, i % 2 ? '#f3dfb8' : '#1b1b1b'); wedge(RING.t0, RING.t1, i % 2 ? '#12a150' : '#c8102e'); wedge(RING.d0, RING.d1, i % 2 ? '#12a150' : '#c8102e');
+    const am = i / 20 * 2 * Math.PI; g.fillStyle = '#fff'; g.font = '900 12px Nunito,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(ORDER[i], CX + Math.sin(am) * (RAD + 8), CY - Math.cos(am) * (RAD + 8)) }
+  g.fillStyle = '#12a150'; g.beginPath(); g.arc(CX, CY, RING.outer, 0, 7); g.fill(); g.fillStyle = '#c8102e'; g.beginPath(); g.arc(CX, CY, RING.bull, 0, 7); g.fill();
+  for (const m of marks) { g.fillStyle = m.who === 0 ? '#ff7a1a' : '#36a9e8'; g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.arc(m.p[0], m.p[1], 5, 0, 7); g.fill(); g.stroke() }
+  if (myGo()) { const s = sway(); g.strokeStyle = '#ffd21f'; g.lineWidth = 3; g.beginPath(); g.arc(s.x, s.y, 10, 0, 7); g.moveTo(s.x - 16, s.y); g.lineTo(s.x + 16, s.y); g.moveTo(s.x, s.y - 16); g.lineTo(s.x, s.y + 16); g.stroke(); g.fillStyle = '#ffffff55'; g.beginPath(); g.arc(aim.x, aim.y, 4, 0, 7); g.fill() }
+  // the two scores, and the sum being built
+  g.textBaseline = 'alphabetic'; const names = V.on ? (V.me === 0 ? [T.me, V.opponent] : [V.opponent, T.me]) : level === 0 ? ['1', '2'] : [T.me, T.robotName];
+  for (const w of [0, 1]) { const x = w ? 240 : 80; g.fillStyle = turn === w && !over ? '#ffd21f' : '#3a1d6e'; rr(x - 70, 392, 140, 74, 14); g.fill(); g.fillStyle = turn === w && !over ? '#12275a' : '#fff'; g.font = '900 14px Nunito,sans-serif'; g.textAlign = 'center'; g.fillText(names[w], x, 410, 130); g.font = '400 40px "Lilita One",Impact,sans-serif'; g.fillText(left[w], x, 452) }
+  g.fillStyle = '#fff'; g.font = '900 16px Nunito,sans-serif'; g.textAlign = 'center'; const sum = darts.length ? darts.map(c => points(c)).join(' + ') + ' = ' + darts.reduce((a, c) => a + points(c), 0) : quiz ? quiz.sum : ''; g.fillText(sum, 160, 492);
+  const need = left[seat()] - (turn === seat() ? darts.reduce((a, c) => a + points(c), 0) : 0), f = myGo() && finishWith(need); if (f) { g.fillStyle = '#ffd21f'; g.fillText(T.hint(need, label(f)), 160, 516) }
+  g.fillStyle = '#bfe3ff'; g.font = '900 14px Nunito,sans-serif'; g.fillText(T.stars(+get(STARS) || 0), 160, 566);
+  $('throw').disabled = !myGo(); const n = darts.length + 1;
+  $('say').textContent = quiz ? T.ask : (note ? note + '  ' : '') + (over ? '' : V.on ? (myGo() ? T.you(n, need) : V.say()) : busy || (level > 0 && turn === 1) ? T.robot : level === 0 ? T.p(turn + 1, n, left[turn] - darts.reduce((a, c) => a + points(c), 0)) : T.you(n, need));
+}
+function rr(x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath() }
+let aiming = false; const point = e => { if (!myGo()) return; const p = at(e); if (p.y < 385) aim = { x: clamp(p.x, 10, 310), y: clamp(p.y, 10, 380) } };
+cv.addEventListener('pointerdown', e => { aiming = true; point(e); try { cv.setPointerCapture(e.pointerId) } catch {} }); cv.addEventListener('pointermove', e => { if (aiming || e.pointerType === 'mouse') point(e) }); cv.addEventListener('pointerup', () => { aiming = false }); cv.addEventListener('pointercancel', () => { aiming = false });
+$('throw').onclick = () => { if (!myGo()) return; if (V.on) turn = V.me; const s = sway(); land(s.x + (Math.random() - .5) * 4, s.y + (Math.random() - .5) * 4) };
+addEventListener('keydown', e => { if (e.key === ' ') { $('throw').click(); e.preventDefault() } });
+function menu() { menuWords(); const best = +get(BEST) || 0; $('mBest').textContent = (best ? T.bestWin(T.levels[Math.min(best, 3)]) : T.none) + '  ' + T.stars(+get(STARS) || 0); $('throw').textContent = T.throw }
+for (const x of document.querySelectorAll('[data-level]')) x.onclick = () => { level = +x.dataset.level; $('menu').hidden = true; reset() };
+$('again').onclick = reset; $('toMenu').onclick = $('toMenu2').onclick = () => { reset(); over = true; menu() }; $('home').onclick = $('home2').onclick = goHome;
+if (location.hash === '#test') window.__darts = { state: () => ({ left, turn, darts, over, busy, quiz: quiz && { text: quiz.text, opts: quiz.opts } }), seg, spot, land: (x, y) => myGo() && (land(x, y), true), answer: right => quiz && quiz.pick(right ? eval(quiz.text.replace('−', '-').replace(' = ?', '')) : -999) };
+fit(); menu(); if (V.on) $('menu').hidden = true; requestAnimationFrame(tick);
+}
+</script>
+</body></html>

@@ -117,6 +117,8 @@ CREATE TABLE IF NOT EXISTS matches (        -- a board game between two players 
   seed INTEGER NOT NULL DEFAULT 0,          -- shuffles the cards in a card game. Never sent to a player
   secret_a TEXT NOT NULL DEFAULT '',        -- where each player hid their ships. Only shown to the other player when the game is over
   secret_b TEXT NOT NULL DEFAULT '',
+  hide_a INTEGER NOT NULL DEFAULT 0,        -- 1 once that player has cleared the finished game out of their list
+  hide_b INTEGER NOT NULL DEFAULT 0,
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
   updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );

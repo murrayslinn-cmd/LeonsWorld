@@ -95,6 +95,7 @@ a:focus-visible,button:focus-visible{outline:4px solid var(--sun);outline-offset
   <!-- signs: tap these too. The script sizes each one to fit its words. -->
   <a class="place sign" href="#resort" tabindex="-1" aria-hidden="true" data-cx="400"><rect class="tag" y="374" height="52" rx="26" fill="#12275a"/><text y="410" font-size="29" fill="#fff" data-t="line">Winter Resort</text></a>
   <a class="place sign" href="#library" tabindex="-1" aria-hidden="true" data-cx="300"><rect class="tag" y="468" height="52" rx="26" fill="#12275a"/><text id="libsign" y="504" font-size="28" fill="#fff">Library</text></a>
+  <a class="place sign" href="#arcade" data-cx="500" data-ta="arAria" aria-label="Open the Arcade"><rect class="tag" y="468" height="52" rx="26" fill="#8b4be8"/><text id="arcsign" y="504" font-size="28" fill="#fff">Arcade</text></a>
   <a class="place sign" href="#stars" tabindex="-1" aria-hidden="true" data-cx="500"><rect class="tag" y="528" height="52" rx="26" fill="#12275a"/><text id="starsign" y="564" font-size="28" fill="#fff">Trophies</text></a>
 
   <!-- not built yet -->
@@ -235,10 +236,10 @@ a:focus-visible,button:focus-visible{outline:4px solid var(--sun);outline-offset
 .case{align-self:start;justify-self:center;width:min(720px,100%);display:grid;gap:14px}
 .case h1{color:var(--sun);font-size:clamp(34px,9vw,50px);text-align:center;text-shadow:0 4px 0 #3f2812}
 .shelf{background:#3f2812;border-radius:14px;padding:10px 12px 0;box-shadow:inset 0 6px 0 #0003}
-#vsBox{background:#fbf3df;color:var(--ink);border-radius:12px;padding:10px 12px;margin:10px 0 12px;display:grid;gap:8px}
-#vsBox h3{font:400 20px var(--show);margin:0}#vsBox p{margin:0}
+.vsbox{background:#fbf3df;color:var(--ink);border-radius:12px;padding:10px 12px;margin:10px 0 12px;display:grid;gap:8px}
+.vsbox h3{font:400 20px var(--show);margin:0}.vsbox p{margin:0}.vsbox summary{font-weight:900;cursor:pointer;min-height:40px;display:flex;align-items:center}.vsbox details{display:grid;gap:8px}.vsbox details>div{margin-top:6px}
 .vsrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:#fff;border-radius:12px;padding:6px 8px 6px 12px}.vsrow span{flex:1;min-width:140px;font-weight:900}.vsrow.turn{outline:3px solid var(--orange)}
-#vsBox select{font:900 17px var(--talk);min-height:46px;border-radius:12px;border:3px solid #9db4e6;background:#fff;color:var(--ink);padding:0 8px;max-width:100%}
+.vsbox select{font:900 17px var(--talk);min-height:46px;border-radius:12px;border:3px solid #9db4e6;background:#fff;color:var(--ink);padding:0 8px;max-width:100%}
 .shelf h2{font-size:19px;color:#ffd9b8;margin-bottom:10px}
 .books{display:flex;flex-wrap:wrap;gap:10px 8px;align-items:flex-end;min-height:136px;border-bottom:12px solid #a86a32;padding:0 2px}
 .book{width:114px;height:132px;border-radius:5px 10px 10px 5px;padding:9px 8px 8px 16px;font-family:var(--show);font-size:15px;line-height:1.08;color:#fff;text-align:left;text-decoration:none;display:flex;flex-direction:column;justify-content:space-between;gap:4px;
@@ -296,6 +297,11 @@ a:focus-visible,button:focus-visible{outline:4px solid var(--sun);outline-offset
 .md.m1{background:#c98a4a;border:3px solid #8a5a2b}.md.m2{background:#cfd8e6;border:3px solid #7f8da8}.md.m3{background:var(--sun);border:3px solid #e0a000}
 /* The class parent's page */
 #approve{background:var(--snow);color:var(--ink)}
+#arcade .card{background:#1c0b3a;box-shadow:0 8px 0 #0d0420;border:4px solid #8b4be8;text-align:left;width:min(620px,100%)}
+#arcade h1{text-align:center;color:var(--sun);font-size:clamp(34px,9vw,46px)}
+#cabs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.cab{background:var(--c);color:#fff;border-radius:16px 16px 8px 8px;padding:14px 12px 12px;text-decoration:none;display:grid;gap:4px;min-height:96px;box-shadow:0 6px 0 #0006,inset 0 0 0 3px #fff3}
+.cab b{font:400 22px var(--show)}.cab small{font-size:14px;font-weight:900;opacity:.95}
 #letters .card{background:#fff;box-shadow:0 8px 0 #7a0a1c;text-align:left;width:min(560px,100%);color:var(--ink)}
 #letters h1{text-align:center;color:#c8102e;font-size:clamp(34px,9vw,46px)}
 #ltJoin{text-decoration:none;text-align:center;display:grid;place-items:center}
@@ -361,7 +367,7 @@ a:focus-visible,button:focus-visible{outline:4px solid var(--sun);outline-offset
       <a class="book" href="#cards" style="--c:#c8102e"><b data-t="cards">Yeti Cards</b><small data-t="vsRobot"></small></a>
       <a class="book" href="#ships" style="--c:#0a6fae"><b data-t="ships">Battleships</b><small data-t="vsRobot"></small></a>
     </div>
-    <div id="vsBox"></div></div>
+    <div id="vsBox" class="vsbox"></div></div>
     <div class="shelf"><h2 data-t="shStories">Stories</h2><div class="books" id="storybooks"></div></div>
     <div class="shelf"><h2 data-t="shFun">Jokes and magic</h2><div class="books">
       <a class="book" href="#jokes" style="--c:#ff7a1a"><b data-t="jokes">Joke Machine</b><small data-t="jokesSub"></small></a>
@@ -409,6 +415,20 @@ a:focus-visible,button:focus-visible{outline:4px solid var(--sun);outline-offset
     <div id="starsBig"></div><p id="starsOf"></p>
     <p class="small" data-t="starsSay"></p>
     <div id="medals"></div>
+  </div>
+</section>
+<section id="arcade" class="room" hidden>
+  <a class="back" href="#world" data-t="back">Back to Léon's World</a>
+  <div class="card">
+    <h1 data-t="arTitle">Léon's Arcade</h1>
+    <div id="cabs">
+      <a class="cab" href="#pool" style="--c:#0c7a43"><b data-t="pool"></b><small data-t="arPool"></small></a>
+      <a class="cab" href="#darts" style="--c:#c8102e"><b data-t="darts"></b><small data-t="arDarts"></small></a>
+      <a class="cab" href="#hockey" style="--c:#1769e0"><b data-t="hockey"></b><small data-t="arSame"></small></a>
+      <a class="cab" href="#foot" style="--c:#12a150"><b data-t="foot"></b><small data-t="arSame"></small></a>
+      <a class="cab" href="#maze" style="--c:#e0a000"><b data-t="maze"></b><small data-t="arMaze"></small></a>
+    </div>
+    <div id="vsBoxA" class="vsbox"></div>
   </div>
 </section>
 <section id="letters" class="room" hidden>
@@ -666,6 +686,7 @@ const STORIES = [
 // Bronze is 1 star, silver 2, gold 3. Change a number to make a medal easier or harder.
 const MEDALS = {
   library: [['chess', 1, 2, 3], ['chess-puzzles', 10, 20, 30], ['four', 1, 2, 3], ['draughts', 1, 2, 3], ['times', 1, 2, 3], ['target', 20, 35, 45], ['sudoku', 1, 2, 3], ['cards', 1, 2, 3], ['ships', 1, 2, 3]],
+  arcade: [['pool', 1, 2, 3], ['darts', 1, 2, 3], ['hockey', 1, 2, 3], ['foot', 1, 2, 3], ['maze', 1500, 4000, 8000]],
   summer: [['archery', 20, 30, 40], ['archery-tricks', 15, 30, 45], ['archery-rush', 8, 14, 20], ['skydive', 1000, 2200, 3200], ['mx', 35, 28, 23, 'low'], ['golf', 34, 28, 24, 'low'], ['golf-hard', 48, 40, 35, 'low'], ['wake', 1500, 3000, 4200], ['boxing', 3000, 7000, 10500]],
   winter: [['easy', 300, 600, 750], ['park-beginner', 1500, 3000, 3800], ['park-easy', 400, 750, 950], ['park-intermediate', 900, 1750, 2200], ['heli-zoo', 900, 1800, 2250], ['truck-croc', 1900, 3800, 4750], ['truck-pizza', 1900, 3800, 4750], ['truck-yeti', 1000, 2000, 2500],
     ['bowl', 20, 38, 47], ['ducks', 30, 58, 72], ['funi', 10, 20, 25], ['splash', 110, 190, 250], ['dive', 14, 20, 27], ['swim', 19, 15, 12.5, 'low'], ['rescue', 100, 80, 67, 'low'], ['bob-blue', 45, 36, 30, 'low'], ['bob-red', 43, 34.5, 28.7, 'low'], ['bob-black', 58, 47, 39, 'low'], ['snowball', 1500, 3500, 5200],
@@ -759,7 +780,7 @@ const WORDS = {
     line: 'Winter Resort', lineAria: "Play Léon's Winter Resort", summer: 'Summer Resort', summerAria: "Play Léon's Summer Resort",
     jokes: 'Joke Machine', magic: 'Magic Show',
     library: 'Library', libAria: "Open Léon's Library", trophies: 'Trophies', starsAria: 'See your medals and stars', backLib: 'Back to the Library',
-    libTitle: "Léon's Library", shGames: 'Board games', shFun: 'Jokes and magic', shStories: 'Stories', chess: 'Chess', four: 'Four in a Row', draughts: 'Draughts', times: 'Times-Table Four', target: 'Number Target', sudoku: 'Sudoku', cards: 'Yeti Cards', ships: 'Battleships', subMaths: 'Maths game', subPuzzle: 'Number puzzle', sizes: ['', '4 by 4', '6 by 6', '9 by 9'], vsRobot: 'Play Robo-Yeti or a friend', jokesSub: 'A new joke every day', magicSub: 'A number trick',
+    libTitle: "Léon's Library", shGames: 'Board games', shFun: 'Jokes and magic', shStories: 'Stories', chess: 'Chess', four: 'Four in a Row', draughts: 'Draughts', times: 'Times-Table Four', target: 'Number Target', sudoku: 'Sudoku', cards: 'Yeti Cards', ships: 'Battleships', pool: 'Pool', darts: 'Darts', hockey: 'Air Hockey', foot: 'Table Football', maze: 'Cookie Maze', arTitle: "Léon's Arcade", arcade: 'Arcade', arAria: 'Open the Arcade', arPool: 'Play Robo-Yeti or a classmate', arDarts: 'Throw, then do the sums', arSame: 'Two on one tablet, or Robo-Yeti', arMaze: 'Eat the cookies, dodge the yetis', vsOld: n => 'Finished games (' + n + ')', vsClear: 'Clear them all', vsForget: 'Remove', subMaths: 'Maths game', subPuzzle: 'Number puzzle', sizes: ['', '4 by 4', '6 by 6', '9 by 9'], vsRobot: 'Play Robo-Yeti or a friend', jokesSub: 'A new joke every day', magicSub: 'A number trick',
     writeBook: 'Make your own book', byWho: n => 'by ' + n, waitingTag: 'waiting for a grown-up', onShelf: 'on the shelf',
     readMe: 'Read it to me', readBy: n => 'Read by ' + n, readStop: 'Stop reading', theEnd: 'The end', readAgain: 'Start the story again', inFrench: 'This story is in French.', inEnglish: 'This story is in English.', noStory: 'That story is not on the shelf.',
     writeTitle: 'Make a book', writeSay: 'Write your story page by page. Each page can have a photo or a drawing, and you can record yourself reading it. A grown-up looks at every story before it goes on the shelf, so it will say "waiting" for a while.', writeRules: 'No real names, addresses or phone numbers, and no photos of faces, please.',
@@ -770,7 +791,7 @@ const WORDS = {
     wLblT: 'Title', wLblB: 'Your story', wSend: 'Send my story', wSent: 'Sent! It is waiting for a grown-up.', wMine: 'My stories', wCount: (n, max) => n + ' of ' + max + ' letters',
     starsTitle: 'Trophy Room', starsSay: 'Every game has three medals. Bronze is 1 star, silver is 2 and gold is 3.', starsTotal: (n, all) => n + (n === 1 ? ' star' : ' stars') + ' out of ' + all,
     medal: ['', 'Bronze', 'Silver', 'Gold'], yourBest: 'Your best: ', notYet: 'Not played yet', nextMedal: (m, v) => 'Next medal: ' + m + ', ' + v, allGold: 'All three medals!',
-    beatLevel: l => 'beat Robo-Yeti on ' + l, orMore: v => v + ' or more', orLess: v => v + ' or less', groups: { library: 'Library', summer: 'Summer Resort', winter: 'Winter Resort' }, levels: ['', 'Easy', 'Medium', 'Hard'], shots: 'shots',
+    beatLevel: l => 'beat Robo-Yeti on ' + l, orMore: v => v + ' or more', orLess: v => v + ' or less', groups: { library: 'Library', arcade: 'Arcade', summer: 'Summer Resort', winter: 'Winter Resort' }, levels: ['', 'Easy', 'Medium', 'Hard'], shots: 'shots',
     vsTitle: 'Play a classmate', vsLive: 'Playing a classmate on another tablet only works at leonsworld.app.', vsJoin: 'Join your class to play a classmate on another tablet.', vsAlone: 'Nobody else is in your class yet.',
     vsNew: 'Start a game: you each play on your own tablet, whenever you like.', vsGame: 'Which game', vsWho: 'Which classmate', vsInvite: 'Invite', vsYes: 'Yes, play!', vsNo: 'No thanks', vsCancel: 'Cancel', vsPlay: 'Play', vsLook: 'Look',
     vsInvites: (n, g) => n + ' invites you to play ' + g + '.', vsAsked: (n, g) => g + ': waiting for ' + n + ' to say yes.', vsPlaying: (g, n, mine) => g + ' against ' + n + ': ' + (mine ? 'your turn!' : 'their turn.'),
@@ -806,7 +827,7 @@ const WORDS = {
       'no-player': 'I cannot find that player in that class.', 'wrong-key': 'That is not the right player key.', locked: 'Too many wrong tries. Ask a grown-up to unlock it.', server: 'Something went wrong. Try again in a minute.',
       'story-title': 'Your story needs a title (2 to 60 letters).', 'story-short': 'That is very short! Write a bit more.', 'story-long': 'That is too long. Make it shorter.', 'story-wait': 'You already have 3 stories waiting. Wait for a grown-up to read them.', 'story-full': 'The shelf is full. Tell a grown-up.', 'media-big': 'That picture or recording is too big.', 'media-type': 'That kind of file does not work here.', 'media-many': 'Too many pictures and recordings are waiting. Send a story first.', 'media-gone': 'A picture or recording went missing. Add it again.',
       'wrong-password': 'That is not the right password.', 'short-password': 'Choose at least 8 letters or numbers.', 'already-set': 'This class already has a parent password.' },
-    areas: { stars: 'Stars', snowball: 'Snowball Cannon', boxing: 'Boxing', chess: 'Chess', four: 'Four in a Row', draughts: 'Draughts', times: 'Times-Table Four', target: 'Number Target', sudoku: 'Sudoku', cards: 'Yeti Cards', ships: 'Battleships', golf: 'Mini Golf', mx: 'Dirt Bikes', skydive: 'Skydiving', archery: 'Archery', avalanche: 'Avalanche', park: 'Snow Park', forest: 'Tree Run', bob: 'Bobsleigh', heli: 'Helicopter', loon: 'Balloons', truck: 'Monster Truck', wake: 'Wakeboard', swim: 'Swimming race', splash: 'Big splash', dive: 'Diving board',
+    areas: { stars: 'Stars', snowball: 'Snowball Cannon', boxing: 'Boxing', chess: 'Chess', four: 'Four in a Row', draughts: 'Draughts', times: 'Times-Table Four', target: 'Number Target', sudoku: 'Sudoku', cards: 'Yeti Cards', ships: 'Battleships', pool: 'Pool', darts: 'Darts', hockey: 'Air Hockey', foot: 'Table Football', maze: 'Cookie Maze', golf: 'Mini Golf', mx: 'Dirt Bikes', skydive: 'Skydiving', archery: 'Archery', avalanche: 'Avalanche', park: 'Snow Park', forest: 'Tree Run', bob: 'Bobsleigh', heli: 'Helicopter', loon: 'Balloons', truck: 'Monster Truck', wake: 'Wakeboard', swim: 'Swimming race', splash: 'Big splash', dive: 'Diving board',
       ducks: 'Ducks', sled: 'Snowmobile race', rescue: 'Rescue', target: 'Target landing', rings: '12 rings', conga: 'Conga line', bowl: 'Penguin bowling', funi: 'Funicular', glide: 'Glider' },
     subs: { puzzles: 'puzzles', zoo: 'zoo', hard: 'hard nine', tricks: 'trick shots', rush: 'balloon rush', beginner: 'Beginner', easy: 'Easy', intermediate: 'Intermediate', extreme: 'Extreme', night: 'night', race: 'race', kids: 'kids', gifts: 'gifts', blue: 'blue', red: 'red', green: 'green', black: 'black', croc: 'crocodile', yeti: 'yeti', pizza: 'pizza', rainbow: 'rainbow' },
     parentsHtml: '<h1>For parents</h1>' +
@@ -840,7 +861,7 @@ const WORDS = {
     line: 'Station d\'Hiver', lineAria: 'Jouer à la Station d\'Hiver de Léon', summer: 'Station d\'Été', summerAria: 'Jouer à la Station d\'Été de Léon',
     jokes: 'Machine à Blagues', magic: 'Spectacle de Magie',
     library: 'Bibliothèque', libAria: 'Ouvrir la Bibliothèque de Léon', trophies: 'Trophées', starsAria: 'Voir tes médailles et tes étoiles', backLib: 'Retour à la Bibliothèque',
-    libTitle: 'La Bibliothèque de Léon', shGames: 'Jeux de société', shFun: 'Blagues et magie', shStories: 'Histoires', chess: 'Échecs', four: 'Puissance Quatre', draughts: 'Dames', times: 'Puissance Tables', target: 'Le Compte est Bon', sudoku: 'Sudoku', cards: 'Cartes Yéti', ships: 'Bataille Navale', subMaths: 'Jeu de maths', subPuzzle: 'Casse-tête', sizes: ['', '4 sur 4', '6 sur 6', '9 sur 9'], vsRobot: 'Contre Robo-Yéti ou un copain', jokesSub: 'Une blague par jour', magicSub: 'Un tour avec des nombres',
+    libTitle: 'La Bibliothèque de Léon', shGames: 'Jeux de société', shFun: 'Blagues et magie', shStories: 'Histoires', chess: 'Échecs', four: 'Puissance Quatre', draughts: 'Dames', times: 'Puissance Tables', target: 'Le Compte est Bon', sudoku: 'Sudoku', cards: 'Cartes Yéti', ships: 'Bataille Navale', pool: 'Billard', darts: 'Fléchettes', hockey: 'Air Hockey', foot: 'Baby-foot', maze: 'Labyrinthe aux Cookies', arTitle: 'La Salle de jeux de Léon', arcade: 'Salle de jeux', arAria: 'Ouvrir la Salle de jeux', arPool: 'Contre Robo-Yéti ou un camarade', arDarts: 'Lance, puis fais les calculs', arSame: 'À deux sur une tablette, ou Robo-Yéti', arMaze: 'Mange les cookies, évite les yétis', vsOld: n => 'Parties terminées (' + n + ')', vsClear: 'Tout effacer', vsForget: 'Enlever', subMaths: 'Jeu de maths', subPuzzle: 'Casse-tête', sizes: ['', '4 sur 4', '6 sur 6', '9 sur 9'], vsRobot: 'Contre Robo-Yéti ou un copain', jokesSub: 'Une blague par jour', magicSub: 'Un tour avec des nombres',
     writeBook: 'Fabrique ton livre', byWho: n => 'par ' + n, waitingTag: 'en attente d\'un adulte', onShelf: 'sur l\'étagère',
     readMe: 'Lis-la-moi', readBy: n => 'Lu par ' + n, readStop: 'Arrêter la lecture', theEnd: 'Fin', readAgain: 'Recommencer l\'histoire', inFrench: 'Cette histoire est en français.', inEnglish: 'Cette histoire est en anglais.', noStory: 'Cette histoire n\'est pas sur l\'étagère.',
     writeTitle: 'Fabriquer un livre', writeSay: 'Écris ton histoire page par page. Chaque page peut avoir une photo ou un dessin, et tu peux t\'enregistrer en train de la lire. Un adulte regarde chaque histoire avant de la mettre sur l\'étagère : elle restera « en attente » un petit moment.', writeRules: 'Pas de vrais noms, d\'adresses ni de numéros de téléphone, et pas de photos de visages, s\'il te plaît.',
@@ -851,7 +872,7 @@ const WORDS = {
     wLblT: 'Titre', wLblB: 'Ton histoire', wSend: 'Envoyer mon histoire', wSent: 'Envoyée ! Elle attend qu\'un adulte la lise.', wMine: 'Mes histoires', wCount: (n, max) => n + ' lettres sur ' + max,
     starsTitle: 'Salle des Trophées', starsSay: 'Chaque jeu a trois médailles. Le bronze vaut 1 étoile, l\'argent 2 et l\'or 3.', starsTotal: (n, all) => n + (n > 1 ? ' étoiles' : ' étoile') + ' sur ' + all,
     medal: ['', 'Bronze', 'Argent', 'Or'], yourBest: 'Ton record : ', notYet: 'Pas encore joué', nextMedal: (m, v) => 'Prochaine médaille : ' + m + ', ' + v, allGold: 'Les trois médailles !',
-    beatLevel: l => 'bats Robo-Yéti en niveau ' + l, orMore: v => v + ' ou plus', orLess: v => v + ' ou moins', groups: { library: 'Bibliothèque', summer: 'Station d\'Été', winter: 'Station d\'Hiver' }, levels: ['', 'Facile', 'Moyen', 'Difficile'], shots: 'coups',
+    beatLevel: l => 'bats Robo-Yéti en niveau ' + l, orMore: v => v + ' ou plus', orLess: v => v + ' ou moins', groups: { library: 'Bibliothèque', arcade: 'Salle de jeux', summer: 'Station d\'Été', winter: 'Station d\'Hiver' }, levels: ['', 'Facile', 'Moyen', 'Difficile'], shots: 'coups',
     vsTitle: 'Jouer contre un camarade', vsLive: 'Jouer contre un camarade sur une autre tablette marche seulement sur leonsworld.app.', vsJoin: 'Rejoins ta classe pour jouer contre un camarade sur une autre tablette.', vsAlone: 'Il n\'y a encore personne d\'autre dans ta classe.',
     vsNew: 'Lance une partie : chacun joue sur sa tablette, quand il veut.', vsGame: 'Quel jeu', vsWho: 'Quel camarade', vsInvite: 'Inviter', vsYes: 'Oui, on joue !', vsNo: 'Non merci', vsCancel: 'Annuler', vsPlay: 'Jouer', vsLook: 'Voir',
     vsInvites: (n, g) => n + ' t\'invite à jouer : ' + g + '.', vsAsked: (n, g) => g + ' : on attend que ' + n + ' dise oui.', vsPlaying: (g, n, mine) => g + ' contre ' + n + ' : ' + (mine ? 'à toi de jouer !' : 'à son tour.'),
@@ -887,7 +908,7 @@ const WORDS = {
       'no-player': 'Je ne trouve pas ce joueur dans cette classe.', 'wrong-key': 'Ce n\'est pas la bonne clé de joueur.', locked: 'Trop d\'essais ratés. Demande à un adulte de débloquer.', server: 'Il y a eu un souci. Réessaie dans une minute.',
       'story-title': 'Il faut un titre (2 à 60 lettres).', 'story-short': 'C\'est très court ! Écris-en un peu plus.', 'story-long': 'C\'est trop long. Raccourcis un peu.', 'story-wait': 'Tu as déjà 3 histoires en attente. Attends qu\'un adulte les lise.', 'story-full': 'L\'étagère est pleine. Préviens un adulte.', 'media-big': 'Cette image ou cet enregistrement est trop gros.', 'media-type': 'Ce genre de fichier ne marche pas ici.', 'media-many': 'Trop d\'images et d\'enregistrements en attente. Envoie d\'abord une histoire.', 'media-gone': 'Une image ou un enregistrement a disparu. Ajoute-le de nouveau.',
       'wrong-password': 'Ce n\'est pas le bon mot de passe.', 'short-password': 'Choisissez au moins 8 lettres ou chiffres.', 'already-set': 'Cette classe a déjà un mot de passe parent.' },
-    areas: { stars: 'Étoiles', snowball: 'Canon à boules de neige', boxing: 'Boxe', chess: 'Échecs', four: 'Puissance Quatre', draughts: 'Dames', times: 'Puissance Tables', target: 'Le Compte est Bon', sudoku: 'Sudoku', cards: 'Cartes Yéti', ships: 'Bataille Navale', golf: 'Mini-golf', mx: 'Motocross', skydive: 'Parachutisme', archery: 'Tir à l\'arc', avalanche: 'Avalanche', park: 'Snow Park', forest: 'Forêt', bob: 'Bobsleigh', heli: 'Hélicoptère', loon: 'Montgolfières', truck: 'Monster Truck', wake: 'Wakeboard', swim: 'Course de natation', splash: 'Grand plouf', dive: 'Plongeoir',
+    areas: { stars: 'Étoiles', snowball: 'Canon à boules de neige', boxing: 'Boxe', chess: 'Échecs', four: 'Puissance Quatre', draughts: 'Dames', times: 'Puissance Tables', target: 'Le Compte est Bon', sudoku: 'Sudoku', cards: 'Cartes Yéti', ships: 'Bataille Navale', pool: 'Billard', darts: 'Fléchettes', hockey: 'Air Hockey', foot: 'Baby-foot', maze: 'Labyrinthe aux Cookies', golf: 'Mini-golf', mx: 'Motocross', skydive: 'Parachutisme', archery: 'Tir à l\'arc', avalanche: 'Avalanche', park: 'Snow Park', forest: 'Forêt', bob: 'Bobsleigh', heli: 'Hélicoptère', loon: 'Montgolfières', truck: 'Monster Truck', wake: 'Wakeboard', swim: 'Course de natation', splash: 'Grand plouf', dive: 'Plongeoir',
       ducks: 'Canards', sled: 'Course de motoneige', rescue: 'Sauvetage', target: 'Atterrissage sur la cible', rings: '12 anneaux', conga: 'Chenille', bowl: 'Bowling des pingouins', funi: 'Funiculaire', glide: 'Planeur' },
     subs: { puzzles: 'problèmes', zoo: 'zoo', hard: 'les neuf difficiles', tricks: 'tirs spéciaux', rush: 'chasse aux ballons', beginner: 'Débutant', easy: 'Facile', intermediate: 'Moyen', extreme: 'Extrême', night: 'nuit', race: 'course', kids: 'enfants', gifts: 'cadeaux', blue: 'bleu', red: 'rouge', green: 'vert', black: 'noir', croc: 'crocodile', yeti: 'yéti', pizza: 'pizza', rainbow: 'arc-en-ciel' },
     parentsHtml: '<h1>Pour les parents</h1>' +
@@ -975,8 +996,8 @@ if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitSigns);
 
 // ----- going from place to place -----
 const rooms = { jokes: $('jokes'), magic: $('magic'), resort: $('line'), summer: $('line'), chess: $('line'), four: $('line'), draughts: $('line'), times: $('line'), target: $('line'), sudoku: $('line'), cards: $('line'), ships: $('line'), me: $('me'), parents: $('parents'),
-  library: $('library'), read: $('read'), write: $('write'), stars: $('stars'), approve: $('approve'), challenge: $('challenge'), slowmo: $('line'), letters: $('letters') };
-const GAMES = { resort: ['leons-resort.html', 'line'], summer: ['leons-resort.html#summer', 'summer'], chess: ['chess.html', 'chess'], four: ['four.html', 'four'], draughts: ['draughts.html', 'draughts'], times: ['times.html', 'times'], target: ['target.html', 'target'], sudoku: ['sudoku.html', 'sudoku'], cards: ['cards.html', 'cards'], ships: ['ships.html', 'ships'], slowmo: ['slowmo.html', 'chStudio'] };   // one game file holds both resorts; #summer on the end opens the summer one
+  library: $('library'), read: $('read'), write: $('write'), stars: $('stars'), approve: $('approve'), challenge: $('challenge'), slowmo: $('line'), letters: $('letters'), arcade: $('arcade'), pool: $('line'), darts: $('line'), hockey: $('line'), foot: $('line'), maze: $('line') };
+const GAMES = { resort: ['leons-resort.html', 'line'], summer: ['leons-resort.html#summer', 'summer'], chess: ['chess.html', 'chess'], four: ['four.html', 'four'], draughts: ['draughts.html', 'draughts'], times: ['times.html', 'times'], target: ['target.html', 'target'], sudoku: ['sudoku.html', 'sudoku'], cards: ['cards.html', 'cards'], ships: ['ships.html', 'ships'], pool: ['pool.html', 'pool'], darts: ['darts.html', 'darts'], hockey: ['hockey.html', 'hockey'], foot: ['foot.html', 'foot'], maze: ['maze.html', 'maze'], slowmo: ['slowmo.html', 'chStudio'] };   // one game file holds both resorts; #summer on the end opens the summer one
 function show() {
   const [name, what] = location.hash.slice(1).split('='), room = rooms[name];
   $('world').hidden = !!room;
@@ -989,7 +1010,7 @@ function show() {
   hush();
   if (name === 'magic') magicStart();
   if (name === 'library') storiesLoad();
-  if (name === 'library' || !room) vsLoad();
+  if (name === 'library' || name === 'arcade' || !room) vsLoad();
   if (name === 'read') readOpen(what);
   if (name === 'write') { writeDraw(); if (!draftReady && player) draftLoad() }
   if (name === 'stars') starsDraw();
@@ -1001,7 +1022,7 @@ function show() {
   if (room && !GAMES[name]) room.scrollTo(0, 0);
 }
 addEventListener('hashchange', show);
-addEventListener('message', e => { if (e.data === 'leons-world-home') location.hash = 'world'; if (e.data === 'leons-world-library') location.hash = 'library'; if (e.data === 'leons-world-challenge') location.hash = 'challenge' });
+addEventListener('message', e => { if (e.data === 'leons-world-home') location.hash = 'world'; if (e.data === 'leons-world-library') location.hash = 'library'; if (e.data === 'leons-world-challenge') location.hash = 'challenge'; if (e.data === 'leons-world-arcade') location.hash = 'arcade' });
 $('game').addEventListener('load', () => $('game').focus());
 
 // ----- Joke Machine -----
@@ -1137,7 +1158,7 @@ $('leave').onclick = async () => {
 };
 // ----- Trophy Room: every game's best score becomes medals, and medals become stars -----
 const LOW = /^(swim|sled|rescue|rings|mx|golf|bob-|loon-)/;
-const LEVEL_GAMES = ['chess', 'four', 'draughts', 'times', 'cards', 'ships'];   // their score is the hardest Robo-Yeti beaten
+const LEVEL_GAMES = ['chess', 'four', 'draughts', 'times', 'cards', 'ships', 'pool', 'darts', 'hockey', 'foot'];   // their score is the hardest Robo-Yeti beaten
 function fmt(id, v) {   // write a score the way its game counts: a level, golf shots, seconds or points
   if (LEVEL_GAMES.includes(id)) return T.levels[Math.round(v)] || String(v);
   if (id === 'sudoku') return T.sizes[Math.round(v)] || String(v);
@@ -1417,27 +1438,32 @@ function chDraw() {
 }
 
 // ----- playing a classmate on another tablet: invitations and games in progress, on the board games shelf -----
-let vsData = null, vsMates = null, vsNote = '';
-async function vsLoad() { vsDraw(); if (!online || !player) return; try { vsData = await call('/api/matches'); if (!vsMates || !$('library').hidden) vsMates = (await call('/api/classmates')).players } catch {} vsDraw() }
+let vsData = null, vsMates = null, vsNote = ''; const vsOpen = new Set();
+async function vsLoad() { vsDraw(); if (!online || !player) return; try { vsData = await call('/api/matches'); if (!vsMates || !$('library').hidden || !$('arcade').hidden) vsMates = (await call('/api/classmates')).players } catch {} vsDraw() }
+const VS_GAMES = { vsBox: ['chess', 'four', 'draughts', 'times', 'target', 'sudoku', 'cards', 'ships'], vsBoxA: ['pool', 'darts'] };   // which games each room's box looks after
 function vsDraw() {
-  const sign = $('libsign'); if (!sign) return; sign.textContent = T.library + (online && player && vsData && vsData.waiting ? '  ● ' + vsData.waiting : ''); fitSigns();
-  const el = $('vsBox'); el.textContent = ''; el.append(mk('h3', '', T.vsTitle));
+  if (!$('libsign')) return; const wait = id => online && player && vsData ? vsData.matches.filter(m => VS_GAMES[id].includes(m.game) && (m.myTurn || (m.status === 'invited' && m.me === 1))).length : 0;
+  $('libsign').textContent = T.library + (wait('vsBox') ? '  ● ' + wait('vsBox') : ''); $('arcsign').textContent = T.arcade + (wait('vsBoxA') ? '  ● ' + wait('vsBoxA') : ''); fitSigns();
+  for (const id in VS_GAMES) vsBox($(id), VS_GAMES[id]);
+}
+function vsBox(el, games) {
+  el.textContent = ''; el.append(mk('h3', '', T.vsTitle));
   if (!online || !player) return void el.append(mk('p', 'small', !online ? T.vsLive : T.vsJoin));
   const btn = (label, cls, run) => { const b = mk('button', 'mini ' + cls, label); b.type = 'button'; b.onclick = async () => { b.disabled = true; vsNote = ''; try { await run() } catch (e) { vsNote = T.err[e.message] || T.err.server } vsLoad() }; return b };
-  const open = m => { location.hash = m.game + '=m' + m.id };
-  for (const m of (vsData && vsData.matches) || []) {
-    if (m.status === 'done' && !m.result) continue;
-    const row = mk('div', 'vsrow' + (m.myTurn || (m.status === 'invited' && m.me === 1) ? ' turn' : '')), game = T[m.game];
-    const won = (m.result === 'a') === (m.me === 0);
+  const open = m => { location.hash = m.game + '=m' + m.id }, mine = ((vsData && vsData.matches) || []).filter(m => games.includes(m.game) && !(m.status === 'done' && !m.result));
+  const line = m => { const row = mk('div', 'vsrow' + (m.myTurn || (m.status === 'invited' && m.me === 1) ? ' turn' : '')), game = T[m.game], won = (m.result === 'a') === (m.me === 0);
     row.append(mk('span', '', m.status === 'invited' ? (m.me === 1 ? T.vsInvites(m.opponent, game) : T.vsAsked(m.opponent, game)) : m.status === 'done' ? T.vsDone(game, m.opponent, m.result === 'draw' ? 0 : won ? 1 : -1) : T.vsPlaying(game, m.opponent, m.myTurn)));
     if (m.status === 'invited' && m.me === 1) row.append(btn(T.vsYes, 'yes', async () => { await call('/api/match/answer', { id: m.id, yes: true }); open(m) }), btn(T.vsNo, 'no', () => call('/api/match/answer', { id: m.id, yes: false })));
     else if (m.status === 'invited') row.append(btn(T.vsCancel, '', () => call('/api/match/resign', { id: m.id })));
-    else { const b = mk('button', 'mini' + (m.myTurn ? ' yes' : ''), m.status === 'done' ? T.vsLook : T.vsPlay); b.type = 'button'; b.onclick = () => open(m); row.append(b) }
-    el.append(row);
-  }
+    else { const b = mk('button', 'mini' + (m.myTurn ? ' yes' : ''), m.status === 'done' ? T.vsLook : T.vsPlay); b.type = 'button'; b.onclick = () => open(m); row.append(b); if (m.status === 'done') row.append(btn('✕', 'no', () => call('/api/match/forget', { id: m.id }))) }
+    return row };
+  for (const m of mine.filter(m => m.status !== 'done')) el.append(line(m));
+  const old = mine.filter(m => m.status === 'done');
+  if (old.length) { const d = mk('details'), box = mk('div'); d.open = vsOpen.has(el.id); d.ontoggle = () => d.open ? vsOpen.add(el.id) : vsOpen.delete(el.id); d.append(mk('summary', '', T.vsOld(old.length)));
+    old.forEach(m => box.append(line(m))); box.style.cssText = 'display:grid;gap:8px'; box.append(btn(T.vsClear, 'no', async () => { for (const m of old) await call('/api/match/forget', { id: m.id }) })); d.append(box); el.append(d) }
   if (!vsMates || !vsMates.length) return void el.append(mk('p', 'small', T.vsAlone));
   const row = mk('div', 'vsrow'), g = mk('select'), who = mk('select'); g.setAttribute('aria-label', T.vsGame); who.setAttribute('aria-label', T.vsWho);
-  for (const k of ['chess', 'four', 'draughts', 'times', 'target', 'sudoku', 'cards', 'ships']) { const o = mk('option', '', T[k]); o.value = k; g.append(o) }
+  for (const k of games) { const o = mk('option', '', T[k]); o.value = k; g.append(o) }
   for (const p of vsMates) { const o = mk('option', '', p.nickname); o.value = p.id; who.append(o) }
   row.append(g, who, btn(T.vsInvite, 'yes', () => call('/api/match/new', { game: g.value, opponent: +who.value }))); el.append(mk('p', 'small', T.vsNew), row);
   if (vsNote) el.append(mk('p', 'small', vsNote));

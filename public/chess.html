@@ -356,7 +356,7 @@ const $ = i => document.getElementById(i);
 const get = k => { try { return localStorage.getItem(k) } catch {} }, put = (k, v) => { try { localStorage.setItem(k, v) } catch {} };
 const lang = get('leons-world-lang') || ((navigator.language || 'en').toLowerCase().startsWith('fr') ? 'fr' : 'en'), T = WORDS[lang] || WORDS.en;
 document.documentElement.lang = lang; document.title = T.title;
-const BEST = 'leons-line-best-chess';   // the hardest Robo-Yeti you have beaten: 1, 2 or 3. The class scoreboard reads it
+const BEST = 'leons-line-best-chess';   // the hardest Robo-Yeti you have beaten: 1, 2 or 3. The club scoreboard reads it
 
 // ----- the pieces, drawn by hand so they look the same on every tablet -----
 const SHAPE = [null,
@@ -390,7 +390,7 @@ const name = sq => 'abcdefgh'[sq & 7] + ((sq >> 4) + 1);
 const flipped = () => (level > 0 && human === -1) || (V.on && V.me === 1) || (pz !== null && pzSide === -1);
 // ----- puzzles: find the one move that is checkmate -----
 let pz = null, pzSide = 1;
-const PZ_DONE = 'leons-world-chess-puzzles', PZ_BEST = 'leons-line-best-chess-puzzles';   // which puzzles are solved, and how many (the class scoreboard reads the number)
+const PZ_DONE = 'leons-world-chess-puzzles', PZ_BEST = 'leons-line-best-chess-puzzles';   // which puzzles are solved, and how many (the club scoreboard reads the number)
 const solved = () => { try { return JSON.parse(get(PZ_DONE) || '[]').filter(i => i < PUZZLES.length) } catch { return [] } };
 function puzzle(i) {
   pz = i; level = 0; G = fromFen(PUZZLES[i][0] + ' - - 0 1'); pzSide = G.side; sel = -1; targets = []; played = []; seen = {}; over = null; busy = false; hintMove = null; waitPromo = null;
@@ -405,7 +405,7 @@ function puzzleMove(m, r) {
   busy = true; sfx.lose(); draw(); $('say').textContent = T.pzNo;
   const g = G; setTimeout(() => { if (g !== G) return; const k = keyOf(G); seen[k]--; unmake(G, played.pop()); busy = false; sel = -1; targets = []; draw() }, 900);
 }
-// ----- playing a classmate on another tablet (see versus.js). The one who invited plays white -----
+// ----- playing a friend on another tablet (see versus.js). The one who invited plays white -----
 const code = m => name(m.from) + name(m.to) + (m.promo ? 'nbrq'[Math.abs(m.promo) - 2] : '');
 function vsEnd(text) { over = over || { title: text }; $('endbig').textContent = text; $('eText').textContent = ''; $('again').hidden = true; $('toMenu2').textContent = V.backWord; $('toMenu2').onclick = goHome; $('end').hidden = false; draw() }
 const V = Versus({
@@ -449,7 +449,7 @@ function play(m, remote, quiet) {
   sel = -1; targets = []; hintMove = null;
   const r = result();
   if (pz !== null) return puzzleMove(m, r);
-  if (V.on) {   // against a classmate: tell the server about my move; the other tablet shows it
+  if (V.on) {   // against a friend: tell the server about my move; the other tablet shows it
     if (r) { over = r; r.title = '' }
     if (!remote) { V.sent(code(m), r ? (r.mate ? 'win' : 'draw') : ''); if (r) setTimeout(() => vsEnd(V.endText()), 900) }
     if (!quiet) r ? (r.mate && r.winner === (V.me ? -1 : 1) ? sfx.win() : sfx.check()) : inCheck(G) ? sfx.check() : m.cap ? sfx.take() : sfx.move();

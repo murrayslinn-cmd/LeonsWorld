@@ -77,7 +77,7 @@ const RULES = {
   flipBoost: 160,     // extra speed for landing a flip
   padBoost: 220,      // extra speed from a yellow turbo strip
   rivals: [400, 430, 460],   // how fast the three other riders go
-  ghosts: 2,                 // how many classmates' ghosts race with you (their best runs, shown see-through with their names)
+  ghosts: 2,                 // how many friends' ghosts race with you (their best runs, shown see-through with their names)
   robot: 30           // Robo-Rider's time to beat, in seconds
 };
 // The track, from the top of the mountain to the bottom. at = how far along, size = how big.
@@ -111,7 +111,7 @@ const $ = i => document.getElementById(i), cv = $('c'), g = cv.getContext('2d'),
 const get = k => { try { return localStorage.getItem(k) } catch {} }, put = (k, v) => { try { localStorage.setItem(k, v) } catch {} };
 const lang = get('leons-world-lang') || ((navigator.language || 'en').toLowerCase().startsWith('fr') ? 'fr' : 'en'), T = WORDS[lang] || WORDS.en;
 document.documentElement.lang = lang; document.title = T.title;
-const BEST = 'leons-line-best-mx';   // a time: the class scoreboard knows the smallest wins
+const BEST = 'leons-line-best-mx';   // a time: the club scoreboard knows the smallest wins
 const rnd = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), hash = n => { const v = Math.sin(n * 127.1) * 43758.5453; return v - Math.floor(v) };
 const COLS = ['#1fa7e0', '#8a3fd1', '#12a150'];
 
@@ -149,7 +149,7 @@ const slope = x => Math.atan((ground(x + 5) - ground(x - 5)) / 10);
 const inMud = x => TRACK.some(f => f.kind === 'mud' && x > f.at && x < f.at + f.size);
 
 let mode = 'menu', s = null, last = 0, words = [];
-// ----- ghosts: the best runs of classmates, fetched once. Only at leonsworld.app, for a player who has joined a class -----
+// ----- ghosts: the best runs of friends, fetched once. Only at leonsworld.app, for a player who has joined the club -----
 let GHOSTS = [], ghostOn = true, me = null; try { me = JSON.parse(localStorage.getItem('leons-world-player')) } catch {}
 if (me) fetch('/api/ghosts?game=mx', { headers: { authorization: 'Bearer ' + me.token } }).then(r => r.ok ? r.json() : null).then(d => { if (d && d.ghosts) { GHOSTS = d.ghosts; if (mode === 'menu') menu() } }).catch(() => {});
 const key = { gas: 0, back: 0, fwd: 0, brake: 0 };
@@ -160,7 +160,7 @@ function begin() {
   mode = 'play'; words = [];
   s = { t: 0, count: 3.4, x: 60, y: ground(60), v: 0, vx: 0, vy: 0, a: slope(60), w: 0, air: false, spun: 0, airT: 0, crash: 0, done: 0, time: 0, camY: ground(60), dust: [], mudTold: 0, used: {}, stun: 0,
     riv: RULES.rivals.map((v, i) => ({ v, x: 60 - (i + 1) * 4, c: COLS[i], fin: 0, wob: i * 2.1 })), shown: -1, beeps: 4, trace: [] };
-  if (ghostOn) for (const gh of GHOSTS.slice(0, RULES.ghosts)) s.riv.push({ ghost: true, name: gh.nickname, xs: gh.xs, t: gh.t, v: 300, x: 60, c: '#ffffff', fin: 0, wob: 0 });   // classmates' best runs race with you
+  if (ghostOn) for (const gh of GHOSTS.slice(0, RULES.ghosts)) s.riv.push({ ghost: true, name: gh.nickname, xs: gh.xs, t: gh.t, v: 300, x: 60, c: '#ffffff', fin: 0, wob: 0 });   // friends' best runs race with you
   $('menu').hidden = $('end').hidden = true; $('hud').hidden = false; $('pad').classList.add('on'); hud();
 }
 function place() { return 1 + s.riv.filter(r => r.fin ? (!s.done || r.fin < s.time) : r.x > s.x).length }

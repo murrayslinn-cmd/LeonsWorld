@@ -1,4 +1,4 @@
-// Léon's World: playing a classmate who is on another tablet.
+// Léon's World: playing a friend who is on another tablet.
 // A board game page (chess.html, four.html) calls Versus({ start, apply, ended, redraw }).
 // Every move is saved on the server. The other tablet asks for news every couple of seconds.
 // Nobody can type anything to anybody: there are only the stickers below.

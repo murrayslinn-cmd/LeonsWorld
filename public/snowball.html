@@ -103,7 +103,7 @@ const $ = i => document.getElementById(i);
 const get = k => { try { return localStorage.getItem(k) } catch {} }, put = (k, v) => { try { localStorage.setItem(k, v) } catch {} };
 const lang = get('leons-world-lang') || ((navigator.language || 'en').toLowerCase().startsWith('fr') ? 'fr' : 'en'), T = WORDS[lang] || WORDS.en;
 document.documentElement.lang = lang; document.title = T.title;
-const BEST = 'leons-line-best-snowball';   // the class scoreboard reads this
+const BEST = 'leons-line-best-snowball';   // the club scoreboard reads this
 const cv = $('c'), g = cv.getContext('2d'), clamp = (n, a, b) => Math.max(a, Math.min(b, n));
 const GROUND = 500, BLOCK = 40;
 let WW = 900, scale = 1, offY = 0;   // the world is 600 tall. Its width depends on the screen, so the forts are closer together on a phone

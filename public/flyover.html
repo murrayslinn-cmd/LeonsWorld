@@ -241,7 +241,7 @@ $('home').onclick = () => { location.href = 'leons-resort.html#summer' };
 $('land').onclick = () => { location.href = $('land').dataset.go };
 if (matchMedia('(pointer:coarse)').matches) document.body.classList.add('touch');
 
-// the class's best scores, shown next to each game (only on leonsworld.app, for a player who has joined)
+// the club's best scores, shown next to each game (only on leonsworld.app, for a player who has joined)
 (async () => { try { const p = JSON.parse(get('leons-world-player')); if (!p) return; const r = await fetch('/api/board', { headers: { authorization: 'Bearer ' + p.token } }); if (!r.ok) return; const d = await r.json();
   for (const k of ['mx', 'archery', 'skydive', 'wake']) { const top = d.games[k] && d.games[k][0]; if (top) records[k] = String(top.nickname).slice(0, 16) + '  ' + (d.lowerIsBetter.includes(k) ? top.score.toFixed(1) + ' s' : Math.round(top.score)) } } catch {} })();
 if (location.hash.includes('test')) window.__sky = { eagle, drone, HIDDEN, PADS, key, get mode() { return mode }, get seen() { return seen } };

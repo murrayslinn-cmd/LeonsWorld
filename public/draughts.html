@@ -158,7 +158,7 @@ addEventListener('pointerdown', wake, true); addEventListener('keydown', wake, t
 
 // ----- one game -----
 let b = START(), side = 1, level = 1, history = [], over = null, busy = false, pre = [], quiet = 0, lastMove = null;
-// ----- playing a classmate on another tablet (see versus.js). The one who invited plays orange and goes first -----
+// ----- playing a friend on another tablet (see versus.js). The one who invited plays orange and goes first -----
 const code = m => m.path.join('-');
 function vsEnd(text) { over = over || { title: text }; $('endbig').textContent = text; $('eText').textContent = ''; $('again').hidden = true; $('toMenu2').textContent = V.backWord; $('toMenu2').onclick = goHome; $('end').hidden = false; draw() }
 const V = Versus({

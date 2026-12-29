@@ -8,11 +8,14 @@ const VERSUS = {
   askEvery: 2500,        // how often to ask the server for the other player's move, in thousandths of a second
   stickerShows: 4500     // how long a sticker from the other player stays on the screen
 };
-// The stickers. Only the number travels, so each player reads it in their own language.
+// The messages. Nobody types: you pick one from this list, and only its number travels, so each player reads it in their own language.
+// To add one, put it at the END of both lists (the same place in each), add its number to SHOWN, and raise MATCH.stickers in src/worker.js.
 const STICKERS = {
-  en: ['Hello!', 'Nice move!', 'Oops!', 'Your turn!', 'Good game!', 'Play again?'],
-  fr: ['Salut !', 'Joli coup !', 'Oups !', 'À toi !', 'Bien joué !', 'On rejoue ?']
+  en: ['Hello!', 'Nice move!', 'Oops!', 'Your turn!', 'Good game!', 'Play again?', 'Yes!', 'No thanks', 'Be right back', 'I\'m back!', 'Wait a second', 'Good luck!', 'Ha ha!', 'Wow!', 'Thanks!', 'I have to go. Bye!'],
+  fr: ['Salut !', 'Joli coup !', 'Oups !', 'À toi !', 'Bien joué !', 'On rejoue ?', 'Oui !', 'Non merci', 'Je reviens tout de suite', 'Je suis là !', 'Attends une seconde', 'Bonne chance !', 'Ha ha !', 'Waouh !', 'Merci !', 'Je dois y aller. Salut !']
 };
+const SHOWN = [0, 11, 1, 13, 12, 2, 14, 3, 10, 8, 9, 15, 4, 5, 6, 7];   // the order they appear in when the list is opened
+const ASKS = { 5: [6, 7] };   // a question comes with its answers: when "Play again?" arrives, "Yes!" and "No thanks" are offered right under it
 /* ================= */
 
 function Versus(hooks) {
@@ -22,9 +25,9 @@ function Versus(hooks) {
   const lang = (() => { try { return localStorage.getItem('leons-world-lang') } catch {} })() === 'fr' ? 'fr' : 'en';
   const W = {
     en: { loading: 'Opening the game...', lost: 'Cannot reach the game. Trying again...', gone: 'This game is not here any more.', invited: n => 'Waiting for ' + n + ' to say yes.', you: 'Your turn', them: n => 'Waiting for ' + n + '...',
-      win: 'You win!', lose: n => n + ' wins this one.', draw: 'A draw!', gaveUp: n => n + ' stopped the game. You win!', iGaveUp: 'You stopped the game.', stop: 'Stop the game', sure: 'Sure? Tap again', says: n => n + ':', back: 'Library', sticker: 'Send a sticker' },
+      win: 'You win!', lose: n => n + ' wins this one.', draw: 'A draw!', gaveUp: n => n + ' stopped the game. You win!', iGaveUp: 'You stopped the game.', stop: 'Stop the game', sure: 'Sure? Tap again', says: n => n + ':', back: 'Library', sticker: 'Send a message', talk: 'Messages', sentIt: 'Sent!' },
     fr: { loading: 'Ouverture de la partie...', lost: 'Impossible de joindre la partie. Nouvel essai...', gone: 'Cette partie n\'existe plus.', invited: n => 'On attend que ' + n + ' dise oui.', you: 'À toi de jouer', them: n => 'On attend ' + n + '...',
-      win: 'Tu as gagné !', lose: n => n + ' gagne cette partie.', draw: 'Match nul !', gaveUp: n => n + ' a arrêté la partie. Tu as gagné !', iGaveUp: 'Tu as arrêté la partie.', stop: 'Arrêter la partie', sure: 'Sûr ? Touche encore', says: n => n + ' :', back: 'Bibliothèque', sticker: 'Envoyer un autocollant' }
+      win: 'Tu as gagné !', lose: n => n + ' gagne cette partie.', draw: 'Match nul !', gaveUp: n => n + ' a arrêté la partie. Tu as gagné !', iGaveUp: 'Tu as arrêté la partie.', stop: 'Arrêter la partie', sure: 'Sûr ? Touche encore', says: n => n + ' :', back: 'Bibliothèque', sticker: 'Envoyer un message', talk: 'Messages', sentIt: 'Envoyé !' }
   }[lang];
   let token = ''; try { token = JSON.parse(localStorage.getItem('leons-world-player')).token } catch {}
   let applied = 0, queue = [], sending = false, started = false, seenSticker = -1, lostLink = false, sure = false, finishedByMove = false;
@@ -37,18 +40,27 @@ function Versus(hooks) {
   // ----- the strip under the board: stickers, and a button to stop -----
   const css = document.createElement('style');
   css.textContent = '#vsBar{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;width:min(100%,560px);margin:0 auto}#vsBar button{min-height:44px;padding:4px 12px;border-radius:22px;border:0;background:#fff;color:#12275a;font:900 15px Nunito,system-ui,sans-serif;box-shadow:0 3px 0 #0004;cursor:pointer}' +
-    '#vsBar button:disabled{opacity:.5}#vsBar .stop{background:#c2182b;color:#fff}#vsBubble{position:fixed;left:50%;top:18%;transform:translateX(-50%);z-index:50;background:#ffd21f;color:#12275a;border-radius:22px;padding:12px 20px;font:400 26px "Lilita One",Impact,sans-serif;box-shadow:0 6px 0 #0005;text-align:center;max-width:90vw}#vsBubble small{display:block;font:900 14px Nunito,system-ui,sans-serif}';
+    '#vsBar button:disabled{opacity:.5}#vsBar .stop{background:#c2182b;color:#fff}#vsBubble{position:fixed;left:50%;top:18%;transform:translateX(-50%);z-index:50;background:#ffd21f;color:#12275a;border-radius:22px;padding:12px 20px;font:400 26px "Lilita One",Impact,sans-serif;box-shadow:0 6px 0 #0005;text-align:center;max-width:90vw}#vsBubble small{display:block;font:900 14px Nunito,system-ui,sans-serif}' +
+    '#vsBar .talk{background:#ffd21f}#vsTray{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;width:min(100%,560px);margin:8px auto 0;padding:10px;border-radius:18px;background:#ffffff26}#vsTray button,#vsBubble button{white-space:nowrap;min-height:44px;padding:4px 12px;border-radius:22px;border:0;background:#fff;color:#12275a;font:900 15px Nunito,system-ui,sans-serif;box-shadow:0 3px 0 #0004;cursor:pointer}#vsTray button:disabled{opacity:.5}#vsBubble div{display:flex;gap:8px;justify-content:center;margin-top:8px}';
   document.head.append(css);
   const bar = document.createElement('div'); bar.id = 'vsBar'; bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', W.sticker);
   const bubble = document.createElement('div'); bubble.id = 'vsBubble'; bubble.hidden = true; bubble.setAttribute('aria-live', 'polite');
-  STICKERS[lang].forEach((text, k) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = text;
-    b.onclick = () => { b.disabled = true; setTimeout(() => { b.disabled = false }, 3000); api('/api/match/sticker', { id, sticker: k }).catch(() => {}) }; bar.append(b) });
+  // The messages are folded away behind one yellow button, so the screen stays clear. Picking one sends it and folds the list again.
+  const tray = document.createElement('div'); tray.id = 'vsTray'; tray.hidden = true; tray.setAttribute('role', 'group'); tray.setAttribute('aria-label', W.sticker);
+  const talk = document.createElement('button'); talk.type = 'button'; talk.className = 'talk'; talk.textContent = '💬 ' + W.talk; talk.setAttribute('aria-expanded', 'false');
+  const fold = open => { tray.hidden = !open; talk.setAttribute('aria-expanded', String(open)) };
+  talk.onclick = () => fold(tray.hidden);
+  const send = k => { fold(false); talk.disabled = true; talk.textContent = '💬 ' + W.sentIt; setTimeout(() => { talk.disabled = false; talk.textContent = '💬 ' + W.talk }, 2500); api('/api/match/sticker', { id, sticker: k }).catch(() => {}) };
+  for (const k of SHOWN) { const b = document.createElement('button'); b.type = 'button'; b.textContent = STICKERS[lang][k]; b.onclick = () => send(k); tray.append(b) }
+  bar.append(talk);
   const stop = document.createElement('button'); stop.type = 'button'; stop.className = 'stop'; stop.textContent = W.stop;
   stop.onclick = async () => { if (!sure) { sure = true; stop.textContent = W.sure; setTimeout(() => { sure = false; stop.textContent = W.stop }, 3000); return } try { await api('/api/match/resign', { id }); await ask() } catch {} };
   bar.append(stop);
-  addEventListener('DOMContentLoaded', () => { (document.getElementById('bar') || document.body).after(bar); document.body.append(bubble) });
+  addEventListener('DOMContentLoaded', () => { (document.getElementById('bar') || document.body).after(bar); bar.after(tray); document.body.append(bubble) });
   let hideBubble = 0;
-  function showSticker(k) { bubble.textContent = ''; const who = document.createElement('small'); who.textContent = W.says(V.opponent); bubble.append(who, STICKERS[lang][k] || ''); bubble.hidden = false; clearTimeout(hideBubble); hideBubble = setTimeout(() => { bubble.hidden = true }, VERSUS.stickerShows) }
+  function showSticker(k) { bubble.textContent = ''; const who = document.createElement('small'); who.textContent = W.says(V.opponent); bubble.append(who, STICKERS[lang][k] || '');
+    if (ASKS[k]) { const row = document.createElement('div'); for (const a of ASKS[k]) { const b = document.createElement('button'); b.type = 'button'; b.textContent = STICKERS[lang][a]; b.onclick = () => { bubble.hidden = true; send(a) }; row.append(b) } bubble.append(row) }
+    bubble.hidden = false; clearTimeout(hideBubble); hideBubble = setTimeout(() => { bubble.hidden = true }, ASKS[k] ? 20000 : VERSUS.stickerShows) }
 
   V.mine = () => V.status === 'playing' && applied % 2 === V.me && !queue.length && !V.posting; V.count = () => applied;
   V.say = () => lostLink ? W.lost : V.status === 'loading' ? W.loading : V.status === 'gone' ? W.gone : V.status === 'invited' ? W.invited(V.opponent) : V.status === 'done' ? V.endText() : applied % 2 === V.me && !queue.length ? W.you : W.them(V.opponent);

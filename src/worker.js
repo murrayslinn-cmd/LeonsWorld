@@ -7,7 +7,8 @@ const NOT_ON_BOARD = /^mypark/;                                   // everyone's 
 const GAME_NAME = /^[a-z0-9]+(-[a-z0-9]+){0,3}$/;
 const MAX_PLAYERS_PER_CLASS = 60;
 const MAX_KEY_FAILS = 10;
-const STORY = { titleMax: 60, bodyMin: 20, bodyMax: 4000, waitingEach: 3, perClass: 300 };   // stories children write for the Library. A parent reads each one first
+const STORY = { titleMax: 60, bodyMin: 20, bodyMax: 4000, waitingEach: 3, perClass: 300, pagesMax: 8, pageMax: 1500 };
+const MEDIA = { pic: { max: 500000, types: ['image/jpeg', 'image/png', 'image/webp'] }, sound: { max: 1400000, types: ['audio/webm', 'audio/mp4', 'audio/ogg', 'audio/mpeg', 'audio/aac', 'audio/wav'] }, spare: 40 };   // pictures and voice recordings for stories, in bytes   // stories children write for the Library. A parent reads each one first
 const PARENT = { passwordMin: 8, tries: 8, lockSeconds: 900 };   // 8 wrong parent passwords locks the parents' page for 15 minutes
 const RUDE = ['fuck', 'shit', 'bitch', 'cunt', 'dick', 'cock', 'pussy', 'nigg', 'fag', 'whore', 'slut', 'bastard', 'wank', 'penis', 'vagin', 'sex', 'porn', 'nazi', 'hitler', 'rape', 'kill',
   'merde', 'putain', 'pute', 'salope', 'salaud', 'connard', 'connasse', 'encul', 'nique', 'couille', 'batard', 'bordel', 'zizi', 'viol', 'tuer'];
@@ -87,14 +88,19 @@ async function parentApi(db, path, body) {
   if (gate.stop) return gate.stop;
   const cls = gate.cls, id = Number(body.id) || 0;
   if (path === '/api/parent/list') {
-    const stories = await db.prepare('SELECT s.id, s.title, s.body, s.lang, s.status, s.created_at AS at, p.nickname FROM stories s JOIN players p ON p.id = s.player_id WHERE s.class_id = ? ORDER BY s.id DESC').bind(cls.id).all();
+    const stories = await db.prepare('SELECT s.id, s.title, s.body, s.pages, s.lang, s.status, s.created_at AS at, p.nickname FROM stories s JOIN players p ON p.id = s.player_id WHERE s.class_id = ? ORDER BY s.id DESC').bind(cls.id).all();
     const players = await db.prepare('SELECT p.id, p.nickname, p.key_fails, p.created_at AS at, (SELECT count(*) FROM scores s WHERE s.player_id = p.id) AS scores FROM players p WHERE p.class_id = ? ORDER BY p.nick_key').bind(cls.id).all();
-    return json({ classCode: cls.code, waiting: stories.results.filter(s => s.status !== 'ok'), shelf: stories.results.filter(s => s.status === 'ok'),
+    const tidy = s => ({ id: s.id, title: s.title, pages: pagesOf(s), lang: s.lang, nickname: s.nickname, at: s.at });
+    return json({ classCode: cls.code, waiting: stories.results.filter(s => s.status !== 'ok').map(tidy), shelf: stories.results.filter(s => s.status === 'ok').map(tidy),
       players: players.results.map(p => ({ id: p.id, nickname: p.nickname, scores: p.scores, locked: p.key_fails >= MAX_KEY_FAILS, at: p.at })) });
+  }
+  if (path === '/api/parent/media') {   // the parent looks at a picture or listens to a recording before approving
+    const m = await db.prepare('SELECT mime, data FROM media WHERE id = ? AND class_id = ?').bind(id, cls.id).first();
+    return m ? sendMedia(m) : fail('not-found', 404);
   }
   if (path === '/api/parent/story') {
     if (body.action === 'approve') await db.prepare("UPDATE stories SET status = 'ok' WHERE id = ? AND class_id = ?").bind(id, cls.id).run();
-    else if (body.action === 'delete') await db.prepare('DELETE FROM stories WHERE id = ? AND class_id = ?').bind(id, cls.id).run();
+    else if (body.action === 'delete') await db.batch([db.prepare('DELETE FROM media WHERE story_id = ? AND class_id = ?').bind(id, cls.id), db.prepare('DELETE FROM stories WHERE id = ? AND class_id = ?').bind(id, cls.id)]);
     else return fail('bad-action');
     return json({ ok: true });
   }
@@ -102,7 +108,7 @@ async function parentApi(db, path, body) {
     const p = await db.prepare('SELECT id FROM players WHERE id = ? AND class_id = ?').bind(id, cls.id).first();
     if (!p) return fail('no-player', 404);
     if (body.action === 'unlock') await db.prepare('UPDATE players SET key_fails = 0 WHERE id = ?').bind(id).run();
-    else if (body.action === 'remove') await db.batch(['scores', 'devices', 'stories'].map(t => db.prepare(`DELETE FROM ${t} WHERE player_id = ?`).bind(id)).concat(db.prepare('DELETE FROM players WHERE id = ?').bind(id)));
+    else if (body.action === 'remove') await db.batch(['scores', 'devices', 'media', 'stories'].map(t => db.prepare(`DELETE FROM ${t} WHERE player_id = ?`).bind(id)).concat(db.prepare('DELETE FROM players WHERE id = ?').bind(id)));
     else return fail('bad-action');
     return json({ ok: true });
   }
@@ -111,8 +117,29 @@ async function parentApi(db, path, body) {
 const tidyLine = s => String(s || '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim();
 const tidyStory = s => String(s || '').replace(/\r\n?/g, '\n').replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, ' ').replace(/[ \t]+/g, ' ').replace(/ ?\n ?/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
 
+const pagesOf = s => { try { const p = JSON.parse(s.pages || ''); if (Array.isArray(p) && p.length) return p } catch {} return [{ text: s.body, pic: null, sound: null }] };
+const sendMedia = m => new Response(new Uint8Array(m.data), { headers: { 'content-type': m.mime, 'cache-control': 'private, max-age=86400', 'x-content-type-options': 'nosniff' } });
+
 async function api(request, env, path) {
   const db = env.DB, method = request.method;
+  if (path === '/api/media' && method === 'POST') {   // a picture or a voice recording for a story. It arrives as the file itself, not as JSON
+    const me = await whoIs(request, db); if (!me) return fail('who-are-you', 401);
+    const kind = new URL(request.url).searchParams.get('kind'), rule = MEDIA[kind], mime = (request.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
+    if (!rule || kind === 'spare' || !rule.types.includes(mime)) return fail('media-type');
+    const data = await request.arrayBuffer();
+    if (!data.byteLength) return fail('media-type');
+    if (data.byteLength > rule.max) return fail('media-big', 413);
+    await db.prepare("DELETE FROM media WHERE player_id = ? AND story_id IS NULL AND created_at < datetime('now', '-1 day')").bind(me.id).run();   // tidy away files that never went into a story
+    const n = await db.prepare('SELECT count(*) AS n FROM media WHERE player_id = ? AND story_id IS NULL').bind(me.id).first();
+    if (n.n >= MEDIA.spare) return fail('media-many', 429);
+    const made = await db.prepare('INSERT INTO media (class_id, player_id, kind, mime, size, data) VALUES (?, ?, ?, ?, ?, ?)').bind(me.class_id, me.id, kind, mime, data.byteLength, data).run();
+    return json({ id: made.meta.last_row_id });
+  }
+  if (path.startsWith('/api/media/') && method === 'GET') {   // only your own class can fetch it, and only once the story is approved (or it is your own)
+    const me = await whoIs(request, db); if (!me) return fail('who-are-you', 401);
+    const m = await db.prepare("SELECT m.mime, m.data FROM media m LEFT JOIN stories s ON s.id = m.story_id WHERE m.id = ? AND m.class_id = ? AND (m.player_id = ? OR s.status = 'ok')").bind(Number(path.slice(11)) || 0, me.class_id, me.id).first();
+    return m ? sendMedia(m) : fail('not-found', 404);
+  }
   let body = {};
   if (method === 'POST') { try { body = await request.json() } catch { return fail('bad-json') } }
 
@@ -152,18 +179,27 @@ async function api(request, env, path) {
   if (!me) return fail('who-are-you', 401);
 
   if (path === '/api/stories' && method === 'GET') {   // the class's stories that a parent has approved, plus your own that are still waiting
-    const rows = await db.prepare("SELECT s.id, s.title, s.body, s.lang, s.status, s.player_id, p.nickname FROM stories s JOIN players p ON p.id = s.player_id WHERE s.class_id = ? AND (s.status = 'ok' OR s.player_id = ?) ORDER BY s.id").bind(me.class_id, me.id).all();
-    return json({ stories: rows.results.map(s => ({ id: s.id, title: s.title, body: s.body, lang: s.lang, author: s.nickname, mine: s.player_id === me.id, waiting: s.status !== 'ok' })) });
+    const rows = await db.prepare("SELECT s.id, s.title, s.body, s.pages, s.lang, s.status, s.player_id, p.nickname FROM stories s JOIN players p ON p.id = s.player_id WHERE s.class_id = ? AND (s.status = 'ok' OR s.player_id = ?) ORDER BY s.id").bind(me.class_id, me.id).all();
+    return json({ stories: rows.results.map(s => ({ id: s.id, title: s.title, pages: pagesOf(s), lang: s.lang, author: s.nickname, mine: s.player_id === me.id, waiting: s.status !== 'ok' })) });
   }
   if (path === '/api/stories' && method === 'POST') {   // a new story always starts as waiting
-    const title = tidyLine(body.title), text = tidyStory(body.body), lang = body.lang === 'fr' ? 'fr' : 'en';
+    const title = tidyLine(body.title), lang = body.lang === 'fr' ? 'fr' : 'en';
+    const raw = Array.isArray(body.pages) && body.pages.length ? body.pages : [{ text: body.body }];
+    if (raw.length > STORY.pagesMax) return fail('story-long');
+    const pages = raw.map(p => ({ text: tidyStory(p && p.text), pic: Number(p && p.pic) || null, sound: Number(p && p.sound) || null })), text = pages.map(p => p.text).filter(Boolean).join('\n\n');
     if (title.length < 2 || title.length > STORY.titleMax) return fail('story-title');
     if (text.length < STORY.bodyMin) return fail('story-short');
-    if (text.length > STORY.bodyMax) return fail('story-long');
+    if (text.length > STORY.bodyMax || pages.some(p => p.text.length > STORY.pageMax)) return fail('story-long');
     const n = await db.prepare("SELECT (SELECT count(*) FROM stories WHERE player_id = ? AND status != 'ok') AS mine, (SELECT count(*) FROM stories WHERE class_id = ?) AS everyone").bind(me.id, me.class_id).first();
     if (n.mine >= STORY.waitingEach) return fail('story-wait', 429);
     if (n.everyone >= STORY.perClass) return fail('story-full', 429);
-    await db.prepare('INSERT INTO stories (class_id, player_id, lang, title, body) VALUES (?, ?, ?, ?, ?)').bind(me.class_id, me.id, lang, title, text).run();
+    const ids = pages.flatMap(p => [[p.pic, 'pic'], [p.sound, 'sound']]).filter(x => x[0]);
+    for (const [id, kind] of ids) {   // every picture and recording must be this player's own, and not already in another story
+      const m = await db.prepare('SELECT id FROM media WHERE id = ? AND player_id = ? AND kind = ? AND story_id IS NULL').bind(id, me.id, kind).first();
+      if (!m) return fail('media-gone');
+    }
+    const made = await db.prepare('INSERT INTO stories (class_id, player_id, lang, title, body, pages) VALUES (?, ?, ?, ?, ?, ?)').bind(me.class_id, me.id, lang, title, text, JSON.stringify(pages)).run();
+    if (ids.length) await db.batch(ids.map(([id]) => db.prepare('UPDATE media SET story_id = ? WHERE id = ? AND player_id = ?').bind(made.meta.last_row_id, id, me.id)));
     return json({ ok: true });
   }
 

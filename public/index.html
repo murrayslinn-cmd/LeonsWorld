@@ -261,7 +261,20 @@ a:focus-visible,button:focus-visible{outline:4px solid var(--sun);outline-offset
 #rSpeak{background:#1769e0;box-shadow:0 5px 0 #0b3f96;font-size:21px}
 #wForm{display:grid;gap:8px}
 #wForm label{font-weight:900}
-#wB{min-height:220px;text-align:left;padding:10px 12px;font:700 18px/1.4 var(--talk);resize:vertical}
+.wtext{min-height:130px;text-align:left;padding:10px 12px;font:700 18px/1.4 var(--talk);resize:vertical;width:100%}
+#wPages{display:grid;gap:12px}
+.wpage{background:#f4e3c1;border-radius:16px;padding:10px;display:grid;gap:8px}
+.wpage img{width:100%;border-radius:12px;display:block}
+.wrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.wrow b{flex:1}
+.mini.rec{background:#c2182b}.mini.rec::before{content:"";display:inline-block;width:12px;height:12px;border-radius:50%;background:#fff;margin-right:8px}
+#wAdd{box-shadow:0 3px 0 #d9c39a;border:3px dashed #c9a66b}
+#easel{position:fixed;inset:0;z-index:20;background:#12275aee;display:grid;place-items:center;padding:10px;touch-action:none}
+.padbox{width:min(100%,(100dvh - 190px)*1.5,900px);display:grid;gap:8px}
+#padc{width:100%;aspect-ratio:3/2;background:#fff;border-radius:14px;touch-action:none;cursor:crosshair;display:block}
+.padrow{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.ink{width:40px;height:40px;border-radius:50%;border:4px solid #fff8;padding:0}.ink.on{border-color:var(--sun);transform:scale(1.18)}
+#easel .mini{background:#fff;color:var(--ink)}#easel .mini.no{background:#c2182b;color:#fff}#easel .mini.yes{background:#12a150;color:#fff}
+.apitem img{max-width:100%;border-radius:10px;display:block}.apitem audio{width:100%}
 #wT{text-align:left}
 #wErr{font-weight:900;color:#c2182b;min-height:1.4em;margin:0}
 .tagrow{display:flex;gap:8px;align-items:baseline;background:var(--snow);border-radius:10px;padding:6px 10px;margin-top:4px}
@@ -326,14 +339,21 @@ a:focus-visible,button:focus-visible{outline:4px solid var(--sun);outline-offset
     <a class="go" id="wJoin" href="#me" style="text-decoration:none;text-align:center;display:grid;place-items:center" data-t="writeJoinGo"></a>
     <form id="wForm">
       <label for="wT" data-t="wLblT">Title</label><input id="wT" class="field" type="text" maxlength="60" autocomplete="off">
-      <label for="wB" data-t="wLblB">Your story</label><textarea id="wB" class="field" maxlength="4000"></textarea>
-      <p class="small" id="wCount"></p>
-      <button class="go" data-t="wSend">Send my story</button>
+      <b data-t="wLblB">Your story</b>
+      <div id="wPages"></div>
+      <button type="button" class="alt" id="wAdd"></button>
+      <input id="wFile" type="file" accept="image/*" hidden>
+      <button class="go" id="wSendB" data-t="wSend">Send my story</button>
       <p id="wErr" aria-live="polite"></p>
     </form>
     <div id="wMine"></div>
   </div>
 </section>
+<div id="easel" hidden><div class="padbox">
+  <canvas id="padc" width="900" height="600"></canvas>
+  <div class="padrow" id="padInks"></div>
+  <div class="padrow"><button type="button" class="mini" id="padSize"></button><button type="button" class="mini" id="padUndo"></button><button type="button" class="mini" id="padClear"></button><button type="button" class="mini no" id="padCancel"></button><button type="button" class="mini yes" id="padDone"></button></div>
+</div></div>
 <section id="stars" class="room" hidden>
   <a class="back" href="#world" data-t="back">Back to Léon's World</a>
   <div class="card">
@@ -534,9 +554,12 @@ const WORDS = {
     jokes: 'Joke Machine', magic: 'Magic Show',
     library: 'Library', libAria: "Open Léon's Library", trophies: 'Trophies', starsAria: 'See your medals and stars', backLib: 'Back to the Library',
     libTitle: "Léon's Library", shGames: 'Board games', shFun: 'Jokes and magic', shStories: 'Stories', chess: 'Chess', four: 'Four in a Row', vsRobot: 'Play Robo-Yeti or a friend', jokesSub: 'A new joke every day', magicSub: 'A number trick',
-    writeBook: 'Write your own story', byWho: n => 'by ' + n, waitingTag: 'waiting for a grown-up', onShelf: 'on the shelf',
+    writeBook: 'Make your own book', byWho: n => 'by ' + n, waitingTag: 'waiting for a grown-up', onShelf: 'on the shelf',
     readMe: 'Read it to me', readBy: n => 'Read by ' + n, readStop: 'Stop reading', theEnd: 'The end', readAgain: 'Start the story again', inFrench: 'This story is in French.', inEnglish: 'This story is in English.', noStory: 'That story is not on the shelf.',
-    writeTitle: 'Write a story', writeSay: 'Write your story here. A grown-up reads every story before it goes on the shelf, so it will say "waiting" for a while.', writeRules: 'No real names, addresses or phone numbers, please.',
+    writeTitle: 'Make a book', writeSay: 'Write your story page by page. Each page can have a photo or a drawing, and you can record yourself reading it. A grown-up looks at every story before it goes on the shelf, so it will say "waiting" for a while.', writeRules: 'No real names, addresses or phone numbers, and no photos of faces, please.',
+    pageN: n => 'Page ' + n, addPage: '+ Add a page', removePage: 'Remove page', photo: 'Add a photo', draw: 'Draw a picture', removePic: 'Remove picture', pageText: 'What happens on this page?',
+    record: 'Record my voice', stopRec: t => 'Stop (' + t + ')', listen: 'Listen', stopListen: 'Stop', delRec: 'Delete recording', noMic: 'The microphone is not working here. Ask a grown-up to allow it.', recLong: 'That recording is too long. Split the page in two and try again.', picBad: 'That picture did not work. Try another one.', sending: 'Sending...',
+    padSize: ['Thin pen', 'Medium pen', 'Fat pen'], padUndo: 'Undo', padClear: 'Wipe', padCancel: 'Cancel', padDone: 'Use this picture', rubber: 'Rubber',
     writeJoin: 'To put a story on the shelf, join your class first.', writeJoinGo: 'Join my class', storiesLive: 'Writing stories only works at leonsworld.app.',
     wLblT: 'Title', wLblB: 'Your story', wSend: 'Send my story', wSent: 'Sent! It is waiting for a grown-up.', wMine: 'My stories', wCount: (n, max) => n + ' of ' + max + ' letters',
     starsTitle: 'Trophy Room', starsSay: 'Every game has three medals. Bronze is 1 star, silver is 2 and gold is 3.', starsTotal: (n, all) => n + (n === 1 ? ' star' : ' stars') + ' out of ' + all,
@@ -556,15 +579,15 @@ const WORDS = {
     err: { 'no-class': 'That class code does not exist. Check it with a grown-up.', 'nick-length': 'A nickname needs 2 to 16 letters.', 'nick-letters': 'Use only letters, numbers and spaces.',
       'nick-rude': 'Not that one! Choose a friendly nickname.', 'nick-taken': 'Somebody already has that nickname. Try another one.', 'class-full': 'This class is full. Tell a grown-up.',
       'no-player': 'I cannot find that player in that class.', 'wrong-key': 'That is not the right player key.', locked: 'Too many wrong tries. Ask a grown-up to unlock it.', server: 'Something went wrong. Try again in a minute.',
-      'story-title': 'Your story needs a title (2 to 60 letters).', 'story-short': 'That is very short! Write a bit more.', 'story-long': 'That is too long. Make it shorter.', 'story-wait': 'You already have 3 stories waiting. Wait for a grown-up to read them.', 'story-full': 'The shelf is full. Tell a grown-up.',
+      'story-title': 'Your story needs a title (2 to 60 letters).', 'story-short': 'That is very short! Write a bit more.', 'story-long': 'That is too long. Make it shorter.', 'story-wait': 'You already have 3 stories waiting. Wait for a grown-up to read them.', 'story-full': 'The shelf is full. Tell a grown-up.', 'media-big': 'That picture or recording is too big.', 'media-type': 'That kind of file does not work here.', 'media-many': 'Too many pictures and recordings are waiting. Send a story first.', 'media-gone': 'A picture or recording went missing. Add it again.',
       'wrong-password': 'That is not the right password.', 'short-password': 'Choose at least 8 letters or numbers.', 'already-set': 'This class already has a parent password.' },
     areas: { stars: 'Stars', boxing: 'Boxing', chess: 'Chess', four: 'Four in a Row', golf: 'Mini Golf', mx: 'Dirt Bikes', skydive: 'Skydiving', archery: 'Archery', avalanche: 'Avalanche', park: 'Snow Park', forest: 'Tree Run', bob: 'Bobsleigh', heli: 'Helicopter', loon: 'Balloons', truck: 'Monster Truck', wake: 'Wakeboard', swim: 'Swimming race', splash: 'Big splash',
       ducks: 'Ducks', sled: 'Snowmobile race', rescue: 'Rescue', target: 'Target landing', rings: '12 rings', conga: 'Conga line', bowl: 'Penguin bowling', funi: 'Funicular', glide: 'Glider' },
     subs: { zoo: 'zoo', hard: 'hard nine', tricks: 'trick shots', rush: 'balloon rush', beginner: 'Beginner', easy: 'Easy', intermediate: 'Intermediate', extreme: 'Extreme', night: 'night', race: 'race', kids: 'kids', gifts: 'gifts', blue: 'blue', red: 'red', green: 'green', black: 'black', croc: 'crocodile', yeti: 'yeti', pizza: 'pizza', rainbow: 'rainbow' },
     parentsHtml: '<h1>For parents</h1>' +
       '<h2>What this is</h2><p>Léon\'s World is a small family project: games made by a child and his dad, for friends and family. There are no adverts, no purchases and no chat. Children cannot send each other messages.</p>' +
-      '<h2>Stories</h2><p>A child who has joined a class can write a story for the Library. Nobody else can see it until the parent who runs the class has read it and put it on the shelf. Then only that class can read it, signed with the nickname.</p>' +
-      '<h2>What is kept</h2><p>Nothing, unless your child joins a class scoreboard. Then we keep a made-up nickname, the class code, their best scores, any stories they send and a scrambled copy of their player key. The tablet or phone itself remembers the language, the jokes heard and the best scores.</p>' +
+      '<h2>Stories</h2><p>A child who has joined a class can make a book for the Library: words, photos or drawings, and a recording of their own voice reading it. Nobody else can see or hear it until the parent who runs the class has checked every page and put it on the shelf. Then only that class can open it, signed with the nickname. We ask children not to photograph faces, and photos are stripped of the place and time the camera adds. The class parent can delete any story, with its pictures and recordings, at any time.</p>' +
+      '<h2>What is kept</h2><p>Nothing, unless your child joins a class scoreboard. Then we keep a made-up nickname, the class code, their best scores, any stories they send (with their pictures and voice recordings) and a scrambled copy of their player key. The tablet or phone itself remembers the language, the jokes heard and the best scores.</p>' +
       '<h2>What is never asked for</h2><p>No real names, email addresses, photos, birthdays or locations. Please help your child choose a nickname that is not their real name.</p>' +
       '<h2>Who can see it</h2><p>Only people who have the same class code can see that class\'s nicknames and scores.</p>' +
       '<h2>Removing a player</h2><p>Ask the parent who gave you the class code. The player and all their scores will be deleted.</p>' +
@@ -590,9 +613,12 @@ const WORDS = {
     jokes: 'Machine à Blagues', magic: 'Spectacle de Magie',
     library: 'Bibliothèque', libAria: 'Ouvrir la Bibliothèque de Léon', trophies: 'Trophées', starsAria: 'Voir tes médailles et tes étoiles', backLib: 'Retour à la Bibliothèque',
     libTitle: 'La Bibliothèque de Léon', shGames: 'Jeux de société', shFun: 'Blagues et magie', shStories: 'Histoires', chess: 'Échecs', four: 'Puissance Quatre', vsRobot: 'Contre Robo-Yéti ou un copain', jokesSub: 'Une blague par jour', magicSub: 'Un tour avec des nombres',
-    writeBook: 'Écris ton histoire', byWho: n => 'par ' + n, waitingTag: 'en attente d\'un adulte', onShelf: 'sur l\'étagère',
+    writeBook: 'Fabrique ton livre', byWho: n => 'par ' + n, waitingTag: 'en attente d\'un adulte', onShelf: 'sur l\'étagère',
     readMe: 'Lis-la-moi', readBy: n => 'Lu par ' + n, readStop: 'Arrêter la lecture', theEnd: 'Fin', readAgain: 'Recommencer l\'histoire', inFrench: 'Cette histoire est en français.', inEnglish: 'Cette histoire est en anglais.', noStory: 'Cette histoire n\'est pas sur l\'étagère.',
-    writeTitle: 'Écrire une histoire', writeSay: 'Écris ton histoire ici. Un adulte lit chaque histoire avant de la mettre sur l\'étagère : elle restera « en attente » un petit moment.', writeRules: 'Pas de vrais noms, d\'adresses ni de numéros de téléphone, s\'il te plaît.',
+    writeTitle: 'Fabriquer un livre', writeSay: 'Écris ton histoire page par page. Chaque page peut avoir une photo ou un dessin, et tu peux t\'enregistrer en train de la lire. Un adulte regarde chaque histoire avant de la mettre sur l\'étagère : elle restera « en attente » un petit moment.', writeRules: 'Pas de vrais noms, d\'adresses ni de numéros de téléphone, et pas de photos de visages, s\'il te plaît.',
+    pageN: n => 'Page ' + n, addPage: '+ Ajouter une page', removePage: 'Enlever la page', photo: 'Ajouter une photo', draw: 'Faire un dessin', removePic: 'Enlever l\'image', pageText: 'Que se passe-t-il sur cette page ?',
+    record: 'Enregistrer ma voix', stopRec: t => 'Arrêter (' + t + ')', listen: 'Écouter', stopListen: 'Arrêter', delRec: 'Effacer l\'enregistrement', noMic: 'Le micro ne marche pas ici. Demande à un adulte de l\'autoriser.', recLong: 'Cet enregistrement est trop long. Coupe la page en deux et réessaie.', picBad: 'Cette image n\'a pas marché. Essaies-en une autre.', sending: 'Envoi en cours...',
+    padSize: ['Crayon fin', 'Crayon moyen', 'Gros crayon'], padUndo: 'Annuler', padClear: 'Effacer tout', padCancel: 'Fermer', padDone: 'Garder ce dessin', rubber: 'Gomme',
     writeJoin: 'Pour mettre une histoire sur l\'étagère, rejoins d\'abord ta classe.', writeJoinGo: 'Rejoindre ma classe', storiesLive: 'On peut écrire des histoires seulement sur leonsworld.app.',
     wLblT: 'Titre', wLblB: 'Ton histoire', wSend: 'Envoyer mon histoire', wSent: 'Envoyée ! Elle attend qu\'un adulte la lise.', wMine: 'Mes histoires', wCount: (n, max) => n + ' lettres sur ' + max,
     starsTitle: 'Salle des Trophées', starsSay: 'Chaque jeu a trois médailles. Le bronze vaut 1 étoile, l\'argent 2 et l\'or 3.', starsTotal: (n, all) => n + (n > 1 ? ' étoiles' : ' étoile') + ' sur ' + all,
@@ -612,15 +638,15 @@ const WORDS = {
     err: { 'no-class': 'Ce code de classe n\'existe pas. Vérifie avec un adulte.', 'nick-length': 'Un surnom fait entre 2 et 16 lettres.', 'nick-letters': 'Seulement des lettres, des chiffres et des espaces.',
       'nick-rude': 'Pas celui-là ! Choisis un surnom sympa.', 'nick-taken': 'Quelqu\'un a déjà ce surnom. Essaie un autre.', 'class-full': 'Cette classe est pleine. Préviens un adulte.',
       'no-player': 'Je ne trouve pas ce joueur dans cette classe.', 'wrong-key': 'Ce n\'est pas la bonne clé de joueur.', locked: 'Trop d\'essais ratés. Demande à un adulte de débloquer.', server: 'Il y a eu un souci. Réessaie dans une minute.',
-      'story-title': 'Il faut un titre (2 à 60 lettres).', 'story-short': 'C\'est très court ! Écris-en un peu plus.', 'story-long': 'C\'est trop long. Raccourcis un peu.', 'story-wait': 'Tu as déjà 3 histoires en attente. Attends qu\'un adulte les lise.', 'story-full': 'L\'étagère est pleine. Préviens un adulte.',
+      'story-title': 'Il faut un titre (2 à 60 lettres).', 'story-short': 'C\'est très court ! Écris-en un peu plus.', 'story-long': 'C\'est trop long. Raccourcis un peu.', 'story-wait': 'Tu as déjà 3 histoires en attente. Attends qu\'un adulte les lise.', 'story-full': 'L\'étagère est pleine. Préviens un adulte.', 'media-big': 'Cette image ou cet enregistrement est trop gros.', 'media-type': 'Ce genre de fichier ne marche pas ici.', 'media-many': 'Trop d\'images et d\'enregistrements en attente. Envoie d\'abord une histoire.', 'media-gone': 'Une image ou un enregistrement a disparu. Ajoute-le de nouveau.',
       'wrong-password': 'Ce n\'est pas le bon mot de passe.', 'short-password': 'Choisissez au moins 8 lettres ou chiffres.', 'already-set': 'Cette classe a déjà un mot de passe parent.' },
     areas: { stars: 'Étoiles', boxing: 'Boxe', chess: 'Échecs', four: 'Puissance Quatre', golf: 'Mini-golf', mx: 'Motocross', skydive: 'Parachutisme', archery: 'Tir à l\'arc', avalanche: 'Avalanche', park: 'Snow Park', forest: 'Forêt', bob: 'Bobsleigh', heli: 'Hélicoptère', loon: 'Montgolfières', truck: 'Monster Truck', wake: 'Wakeboard', swim: 'Course de natation', splash: 'Grand plouf',
       ducks: 'Canards', sled: 'Course de motoneige', rescue: 'Sauvetage', target: 'Atterrissage sur la cible', rings: '12 anneaux', conga: 'Chenille', bowl: 'Bowling des pingouins', funi: 'Funiculaire', glide: 'Planeur' },
     subs: { zoo: 'zoo', hard: 'les neuf difficiles', tricks: 'tirs spéciaux', rush: 'chasse aux ballons', beginner: 'Débutant', easy: 'Facile', intermediate: 'Moyen', extreme: 'Extrême', night: 'nuit', race: 'course', kids: 'enfants', gifts: 'cadeaux', blue: 'bleu', red: 'rouge', green: 'vert', black: 'noir', croc: 'crocodile', yeti: 'yéti', pizza: 'pizza', rainbow: 'arc-en-ciel' },
     parentsHtml: '<h1>Pour les parents</h1>' +
       '<h2>C\'est quoi ?</h2><p>Le Monde de Léon est un petit projet de famille : des jeux créés par un enfant et son papa, pour les amis et la famille. Il n\'y a ni publicité, ni achat, ni messagerie. Les enfants ne peuvent pas s\'envoyer de messages.</p>' +
-      '<h2>Les histoires</h2><p>Un enfant qui a rejoint une classe peut écrire une histoire pour la Bibliothèque. Personne d\'autre ne la voit tant que le parent qui gère la classe ne l\'a pas lue et mise sur l\'étagère. Ensuite, seule cette classe peut la lire, signée du surnom.</p>' +
-      '<h2>Ce qui est conservé</h2><p>Rien, sauf si votre enfant rejoint le classement d\'une classe. Dans ce cas, nous gardons un surnom inventé, le code de la classe, ses meilleurs scores, les histoires envoyées et une copie brouillée de sa clé de joueur. La tablette ou le téléphone retient la langue, les blagues écoutées et les meilleurs scores.</p>' +
+      '<h2>Les histoires</h2><p>Un enfant qui a rejoint une classe peut fabriquer un livre pour la Bibliothèque : du texte, des photos ou des dessins, et un enregistrement de sa propre voix qui le lit. Personne d\'autre ne peut le voir ni l\'écouter tant que le parent qui gère la classe n\'a pas vérifié chaque page et mis le livre sur l\'étagère. Ensuite, seule cette classe peut l\'ouvrir, signé du surnom. Nous demandons aux enfants de ne pas photographier de visages, et les photos sont débarrassées du lieu et de l\'heure ajoutés par l\'appareil. Le parent de la classe peut supprimer une histoire, avec ses images et ses enregistrements, à tout moment.</p>' +
+      '<h2>Ce qui est conservé</h2><p>Rien, sauf si votre enfant rejoint le classement d\'une classe. Dans ce cas, nous gardons un surnom inventé, le code de la classe, ses meilleurs scores, les histoires envoyées (avec leurs images et leurs enregistrements) et une copie brouillée de sa clé de joueur. La tablette ou le téléphone retient la langue, les blagues écoutées et les meilleurs scores.</p>' +
       '<h2>Ce qui n\'est jamais demandé</h2><p>Ni vrai nom, ni adresse e-mail, ni photo, ni date de naissance, ni position. Aidez votre enfant à choisir un surnom qui n\'est pas son vrai nom.</p>' +
       '<h2>Qui peut voir</h2><p>Seules les personnes qui ont le même code de classe voient les surnoms et les scores de cette classe.</p>' +
       '<h2>Supprimer un joueur</h2><p>Demandez au parent qui vous a donné le code de la classe. Le joueur et tous ses scores seront supprimés.</p>' +
@@ -904,7 +930,17 @@ async function storiesLoad() {   // the class's stories, once a parent has appro
   if (location.hash.startsWith('#read=') && !cur) show();
 }
 const allStories = () => STORIES.map(s => ({ id: s.id, title: s.title[lang], by: s.by[lang], lang, pages: s.pages, voice: s.voice && s.voice[lang] }))
-  .concat(classStories.filter(s => !s.waiting).map(s => ({ id: 'c' + s.id, title: s.title, by: T.byWho(s.author), lang: s.lang, text: s.body })));
+  .concat(classStories.filter(s => !s.waiting).map(s => {   // a classmate's book: its pages follow one another
+    const pages = {}; s.pages.forEach((p, i) => { const paras = p.text ? p.text.split(/\n\n+/) : []; pages[i ? 'p' + i : 'start'] = { en: paras, fr: paras, pic: p.pic, sound: p.sound, go: i < s.pages.length - 1 ? [['Next page', 'Page suivante', 'p' + (i + 1)]] : null } });
+    return { id: 'c' + s.id, title: s.title, by: T.byWho(s.author), lang: s.lang, pages, author: s.author };
+  }));
+const mediaUrls = new Map();
+function media(id) {   // fetch a classmate's picture or recording. Only players in the class are allowed to
+  if (!mediaUrls.has(id)) mediaUrls.set(id, fetch('/api/media/' + id, { headers: { authorization: 'Bearer ' + (player ? player.token : '') } }).then(r => { if (!r.ok) throw 0; return r.blob() }).then(b => URL.createObjectURL(b)).catch(e => { mediaUrls.delete(id); throw e }));
+  return mediaUrls.get(id);
+}
+const nowPage = () => cur && cur.pages ? cur.pages[pageId] || cur.pages.start : null;
+const voiceName = () => !cur ? '' : cur.voice || (cur.author && nowPage() && nowPage().sound ? cur.author : '');
 function libDraw() {
   const el = $('storybooks'); el.textContent = '';
   allStories().forEach((s, i) => { const a = mk('a', 'book'); a.href = '#read=' + s.id; a.style.setProperty('--c', BOOKC[i % BOOKC.length]); a.append(mk('b', '', s.title), mk('small', '', s.by)); el.append(a) });
@@ -927,7 +963,7 @@ function hush() {   // stop reading aloud
   talking = false; talkId++; try { speechSynthesis.cancel() } catch {}
   if (tape) { try { tape.pause() } catch {} tape = null }
   for (const s of spans) s.classList.remove('now');
-  $('rSpeak').textContent = cur && cur.voice ? T.readBy(cur.voice) : T.readMe;
+  $('rSpeak').textContent = voiceName() ? T.readBy(voiceName()) : T.readMe;
 }
 function bestVoice(l) {   // tablets come with several voices; pick the most natural one for this language
   let all = []; try { all = speechSynthesis.getVoices() } catch {}
@@ -952,51 +988,149 @@ function sayFrom(i) {
 $('rSpeak').onclick = () => {
   if (talking) return hush();
   hush(); talking = true; $('rSpeak').textContent = T.readStop;
-  if (!cur.voice) return sayFrom(0);
-  const mine = talkId; tape = new Audio('stories/' + cur.id + '-' + pageId + '-' + lang + '.mp3');   // a real recording, when the story has one
-  tape.onended = () => { if (talkId === mine) hush() };
-  const fallBack = () => { if (talkId === mine && talking) { tape = null; 'speechSynthesis' in window ? sayFrom(0) : hush() } };
-  tape.onerror = fallBack; tape.play().catch(fallBack);
+  if (!voiceName()) return sayFrom(0);
+  const mine = talkId, fallBack = () => { if (talkId === mine && talking) { tape = null; 'speechSynthesis' in window ? sayFrom(0) : hush() } };
+  const src = cur.voice ? Promise.resolve('stories/' + cur.id + '-' + pageId + '-' + lang + '.mp3') : media(nowPage().sound);   // a real recording, when the story has one
+  src.then(url => { if (talkId !== mine || !talking) return; tape = new Audio(url); tape.onended = () => { if (talkId === mine) hush() }; tape.onerror = fallBack; tape.play().catch(fallBack) }).catch(fallBack);
 };
 function readOpen(id) { cur = allStories().find(s => s.id === id) || null; pageId = 'start'; readDraw() }
 function readDraw() {
   hush();
   const box = $('rText'), go = $('rGo'); box.textContent = ''; go.textContent = ''; spans = [];
-  $('rSpeak').hidden = !cur || !(cur.voice || 'speechSynthesis' in window); $('rPic').textContent = '';
+  $('rSpeak').hidden = !cur || !(voiceName() || 'speechSynthesis' in window); $('rPic').textContent = '';
   if (!cur) { $('rTitle').textContent = T.noStory; $('rBy').textContent = ''; return }
   $('rTitle').textContent = cur.title; $('rBy').textContent = cur.by + (cur.lang !== lang ? '. ' + (cur.lang === 'fr' ? T.inFrench : T.inEnglish) : '');
-  const page = cur.pages ? cur.pages[pageId] || cur.pages.start : null, paras = page ? page[lang] : cur.text.split(/\n\n+/);
-  if (page && page.img) { const im = mk('img'); im.src = page.img; im.alt = ''; $('rPic').append(im) }
-  else if (PICS[cur.id + '-' + (cur.pages && cur.pages[pageId] ? pageId : 'start')]) $('rPic').innerHTML = PICS[cur.id + '-' + (cur.pages[pageId] ? pageId : 'start')];
+  const page = nowPage(), paras = page[lang], showing = cur.id + pageId;
+  if (page.pic) media(page.pic).then(url => { if (cur && cur.id + pageId === showing) { const im = mk('img'); im.src = url; im.alt = ''; $('rPic').textContent = ''; $('rPic').append(im) } }).catch(() => {});
+  else if (page.img) { const im = mk('img'); im.src = page.img; im.alt = ''; $('rPic').append(im) }
+  else if (PICS[cur.id + '-' + (cur.pages[pageId] ? pageId : 'start')]) $('rPic').innerHTML = PICS[cur.id + '-' + (cur.pages[pageId] ? pageId : 'start')];
   for (const para of paras) {
     const p = mk('p', para.includes('\n') ? 'verse' : '');
     for (const bit of sentences(para)) { const s = mk('span', '', bit); p.append(s); if (bit.trim()) spans.push(s) }
     box.append(p);
   }
   const turn = to => { pageId = to; sound.pop(); readDraw(); $('read').scrollTo(0, 0) };
-  if (page && page.go) for (const [en, fr, to] of page.go) { const b = mk('button', 'pick', lang === 'fr' ? fr : en); b.onclick = () => turn(to); go.append(b) }
-  else { go.append(mk('p', '', T.theEnd)); if (cur.pages && Object.keys(cur.pages).length > 1) { const b = mk('button', 'pick', T.readAgain); b.onclick = () => turn('start'); go.append(b) } }
+  if (page.go) for (const [en, fr, to] of page.go) { const b = mk('button', 'pick', lang === 'fr' ? fr : en); b.onclick = () => turn(to); go.append(b) }
+  else { go.append(mk('p', '', T.theEnd)); if (Object.keys(cur.pages).length > 1) { const b = mk('button', 'pick', T.readAgain); b.onclick = () => turn('start'); go.append(b) } }
 }
+// ----- writing a book: pages with words, a photo or a drawing, and your own voice -----
+const BOOK = { pages: 8, recordSeconds: 75, picBytes: 480000, soundBytes: 1400000 };   // the most pages in one story, and the longest recording for one page
+const blankPage = () => ({ text: '', pic: null, picUrl: '', picId: 0, sound: null, soundUrl: '', soundId: 0 });
+let draft = [blankPage()], rec = null, wBusy = false, picFor = 0, nowPlaying = null;
+const wNote = t => { $('wErr').textContent = t || '' };
+function setPic(i, blob) { const p = draft[i]; if (!p) return; if (p.picUrl) URL.revokeObjectURL(p.picUrl); p.pic = blob; p.picId = 0; p.picUrl = blob ? URL.createObjectURL(blob) : ''; pagesDraw() }
+function setSound(i, blob) { const p = draft[i]; if (!p) return; if (p.soundUrl) URL.revokeObjectURL(p.soundUrl); p.sound = blob; p.soundId = 0; p.soundUrl = blob ? URL.createObjectURL(blob) : ''; pagesDraw() }
+function pagesDraw() {
+  const el = $('wPages'); el.textContent = '';
+  const btn = (label, cls, fn) => { const b = mk('button', cls, label); b.type = 'button'; b.onclick = fn; return b };
+  draft.forEach((p, i) => {
+    const card = mk('div', 'wpage'), top = mk('div', 'wrow'), tools = mk('div', 'wrow'), voice = mk('div', 'wrow');
+    top.append(mk('b', '', T.pageN(i + 1))); if (draft.length > 1) top.append(btn(T.removePage, 'mini no', () => { if (rec) return; setPic(i, null); setSound(i, null); draft.splice(i, 1); pagesDraw() }));
+    card.append(top);
+    if (p.picUrl) { const im = mk('img'); im.src = p.picUrl; im.alt = ''; card.append(im); tools.append(btn(T.removePic, 'mini', () => setPic(i, null))) }
+    else tools.append(btn(T.photo, 'mini', () => { picFor = i; $('wFile').value = ''; $('wFile').click() }), btn(T.draw, 'mini', () => easelOpen(i)));
+    card.append(tools);
+    const ta = mk('textarea', 'field wtext'); ta.maxLength = 1500; ta.value = p.text; ta.placeholder = T.pageText; ta.setAttribute('aria-label', T.pageN(i + 1)); ta.oninput = () => { p.text = ta.value }; card.append(ta);
+    if (rec && rec.i === i) { const b = btn(T.stopRec('0:00'), 'mini no', () => rec && rec.mr.stop()); b.id = 'recStop'; voice.append(b) }
+    else if (p.soundUrl) voice.append(btn(nowPlaying && nowPlaying.i === i ? T.stopListen : T.listen, 'mini yes', () => listen(i)), btn(T.delRec, 'mini', () => { quiet(); setSound(i, null) }));
+    else voice.append(btn(T.record, 'mini rec', () => recStart(i)));
+    card.append(voice); el.append(card);
+  });
+  $('wAdd').hidden = draft.length >= BOOK.pages; $('wAdd').textContent = T.addPage;
+}
+function quiet() { if (nowPlaying) { try { nowPlaying.a.pause() } catch {} nowPlaying = null } }
+function listen(i) { const was = nowPlaying && nowPlaying.i === i; quiet(); if (!was) { const a = new Audio(draft[i].soundUrl); nowPlaying = { i, a }; a.onended = () => { if (nowPlaying && nowPlaying.a === a) { nowPlaying = null; pagesDraw() } }; a.play().catch(() => { nowPlaying = null; pagesDraw() }) } pagesDraw() }
+async function recStart(i) {   // record this page being read aloud
+  if (rec) return; quiet(); wNote('');
+  let stream; try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }) } catch { return wNote(T.noMic) }
+  if (!window.MediaRecorder) { stream.getTracks().forEach(t => t.stop()); return wNote(T.noMic) }
+  const type = ['audio/mp4;codecs=mp4a.40.2', 'audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg'].find(t => MediaRecorder.isTypeSupported(t)) || '';   // mp4 first: every tablet can play it back
+  let mr; try { mr = new MediaRecorder(stream, type ? { mimeType: type, audioBitsPerSecond: 64000 } : { audioBitsPerSecond: 64000 }) } catch { stream.getTracks().forEach(t => t.stop()); return wNote(T.noMic) }
+  const chunks = [], me = rec = { i, mr, t0: Date.now(), timer: 0 };
+  mr.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data) };
+  mr.onstop = () => {
+    stream.getTracks().forEach(t => t.stop()); clearInterval(me.timer); if (rec === me) rec = null;
+    const blob = new Blob(chunks, { type: (mr.mimeType || type || 'audio/webm').split(';')[0] });
+    if (blob.size > BOOK.soundBytes) { wNote(T.recLong); pagesDraw() } else if (blob.size) setSound(i, blob); else pagesDraw();
+  };
+  me.timer = setInterval(() => { const s = Math.floor((Date.now() - me.t0) / 1000), b = $('recStop'); if (b) b.textContent = T.stopRec(Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0')); if (s >= BOOK.recordSeconds && mr.state === 'recording') mr.stop() }, 300);
+  mr.start(); pagesDraw();
+}
+async function shrink(file) {   // make a photo small enough to send. Redrawing it also strips the hidden place and time a camera adds
+  const url = URL.createObjectURL(file);
+  try {
+    const im = new Image(); im.src = url; await im.decode();
+    let max = 1200, q = .82, blob = null;
+    for (let k = 0; k < 5; k++) {
+      const sc = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(im.naturalWidth * sc)); c.height = Math.max(1, Math.round(im.naturalHeight * sc));
+      const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height);
+      blob = await new Promise(r => c.toBlob(r, 'image/jpeg', q)); if (blob && blob.size <= BOOK.picBytes) return blob; max *= .75; q -= .08;
+    }
+    return null;
+  } finally { URL.revokeObjectURL(url) }
+}
+$('wFile').onchange = async () => { const f = $('wFile').files[0]; if (!f) return; wNote(''); let blob = null; try { blob = await shrink(f) } catch {} blob ? setPic(picFor, blob) : wNote(T.picBad) };
+$('wAdd').onclick = () => { if (draft.length < BOOK.pages) { draft.push(blankPage()); pagesDraw() } };
+
+// the drawing pad
+const easel = { i: 0, col: '#12275a', size: 1, undo: [], down: false, last: null };
+const INKS = ['#12275a', '#c8102e', '#ff7a1a', '#ffd21f', '#12a150', '#1769e0', '#8b4be8', '#8a5a2b', '#ff8fc7', '#ffffff'], NIBS = [5, 12, 28];
+function easelOpen(i) {
+  easel.i = i; easel.undo = []; const c = $('padc'), x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+  easelDraw(); $('easel').hidden = false;
+}
+function easelDraw() {
+  const row = $('padInks'); row.textContent = '';
+  for (const ink of INKS) { const b = mk('button', 'ink' + (ink === easel.col ? ' on' : '')); b.type = 'button'; b.style.background = ink; b.setAttribute('aria-label', ink === '#ffffff' ? T.rubber : ink); b.onclick = () => { easel.col = ink; easelDraw() }; row.append(b) }
+  $('padSize').textContent = T.padSize[easel.size]; $('padUndo').textContent = T.padUndo; $('padClear').textContent = T.padClear; $('padCancel').textContent = T.padCancel; $('padDone').textContent = T.padDone;
+}
+{
+  const c = $('padc'), x = c.getContext('2d'), at = e => { const r = c.getBoundingClientRect(); return [(e.clientX - r.left) * c.width / r.width, (e.clientY - r.top) * c.height / r.height] };
+  const snap = () => { easel.undo.push(x.getImageData(0, 0, c.width, c.height)); if (easel.undo.length > 12) easel.undo.shift() };
+  c.addEventListener('pointerdown', e => { e.preventDefault(); try { c.setPointerCapture(e.pointerId) } catch {} snap(); easel.down = true; easel.last = at(e); x.fillStyle = easel.col; x.beginPath(); x.arc(easel.last[0], easel.last[1], NIBS[easel.size] / 2, 0, 7); x.fill() });
+  c.addEventListener('pointermove', e => { if (!easel.down) return; const p = at(e); x.strokeStyle = easel.col; x.lineWidth = NIBS[easel.size]; x.lineCap = x.lineJoin = 'round'; x.beginPath(); x.moveTo(easel.last[0], easel.last[1]); x.lineTo(p[0], p[1]); x.stroke(); easel.last = p });
+  const up = () => { easel.down = false }; c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
+  $('padSize').onclick = () => { easel.size = (easel.size + 1) % 3; easelDraw() };
+  $('padUndo').onclick = () => { const s = easel.undo.pop(); if (s) x.putImageData(s, 0, 0) };
+  $('padClear').onclick = () => { snap(); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height) };
+  $('padCancel').onclick = () => { $('easel').hidden = true };
+  $('padDone').onclick = () => c.toBlob(b => { $('easel').hidden = true; if (b) setPic(easel.i, b) }, 'image/jpeg', .85);
+}
+
 function writeDraw() {
   const ok = online && !!player;
   $('wSay').textContent = !online ? T.storiesLive : ok ? T.writeSay + ' ' + T.writeRules : T.writeJoin;
-  $('wForm').hidden = !ok; $('wJoin').hidden = !online || ok;
-  $('wCount').textContent = T.wCount($('wB').value.length, 4000);
+  $('wForm').hidden = !ok; $('wJoin').hidden = !online || ok; $('wSendB').disabled = wBusy;
+  pagesDraw();
   const el = $('wMine'); el.textContent = ''; const mine = classStories.filter(s => s.mine);
   if (!ok || !mine.length) return;
   el.append(mk('h2', '', T.wMine));
   for (const s of mine) { const row = mk('div', 'tagrow'); row.append(mk('span', '', s.title), mk('i', '', s.waiting ? T.waitingTag : T.onShelf)); el.append(row) }
 }
-$('wB').oninput = () => { $('wCount').textContent = T.wCount($('wB').value.length, 4000) };
+async function upload(kind, blob) {
+  let r, d = {};
+  try { r = await fetch('/api/media?kind=' + kind, { method: 'POST', headers: { 'content-type': blob.type, authorization: 'Bearer ' + player.token }, body: blob }); d = await r.json() } catch { throw new Error('server') }
+  if (!r.ok) throw new Error(d.error || 'server');
+  return d.id;
+}
 $('wForm').onsubmit = async e => {
-  e.preventDefault(); $('wErr').textContent = '';
-  try { await call('/api/stories', { title: $('wT').value, body: $('wB').value, lang }); $('wForm').reset(); sound.magic(); await storiesLoad(); $('wErr').textContent = T.wSent }
-  catch (err) { $('wErr').textContent = T.err[err.message] || T.err.server; sound.oops() }
+  e.preventDefault(); if (wBusy || rec) return; quiet(); wBusy = true; $('wSendB').disabled = true; wNote(T.sending);
+  try {
+    for (const p of draft) { if (p.pic && !p.picId) p.picId = await upload('pic', p.pic); if (p.sound && !p.soundId) p.soundId = await upload('sound', p.sound) }
+    await call('/api/stories', { title: $('wT').value, lang, pages: draft.map(p => ({ text: p.text, pic: p.picId || null, sound: p.soundId || null })) });
+    for (const p of draft) { if (p.picUrl) URL.revokeObjectURL(p.picUrl); if (p.soundUrl) URL.revokeObjectURL(p.soundUrl) }
+    draft = [blankPage()]; $('wForm').reset(); sound.magic(); wBusy = false; await storiesLoad(); wNote(T.wSent);
+  } catch (err) { wBusy = false; $('wSendB').disabled = false; wNote(T.err[err.message] || T.err.server); sound.oops() }
 };
 
 // ----- the class parent's page: read stories before they go on the shelf, and look after the players -----
 let ap = null, apData = null, apClaim = false, apSure = '';
 const pcall = (what, more) => call('/api/parent/' + what, { ...ap, ...more });
+const pUrls = new Map(); let pLine = Promise.resolve();
+function pmedia(id) {   // the parent's copy of a picture or recording, fetched one at a time
+  if (!pUrls.has(id)) pUrls.set(id, pLine = pLine.catch(() => {}).then(() => fetch('/api/parent/media', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...ap, id }) })).then(r => { if (!r.ok) throw 0; return r.blob() }).then(b => URL.createObjectURL(b)));
+  return pUrls.get(id);
+}
 function approveOpen() { if (!apData && player && !$('apCode').value) $('apCode').value = player.classCode; approveDraw() }
 function approveDraw() {
   $('apSay').textContent = !online ? T.onlyLive : apClaim ? T.apFirst : T.apSay; $('apGo').textContent = apClaim ? T.apSet : T.apOpen; $('apGo').disabled = !online;
@@ -1005,7 +1139,11 @@ function approveDraw() {
   if (!apData) return;
   const act = (label, cls, key, run) => { const b = mk('button', 'mini ' + cls, key && apSure === key ? T.sure : label); b.type = 'button';
     b.onclick = async () => { if (key && apSure !== key) { apSure = key; return approveDraw() } apSure = ''; try { await run(); apData = await pcall('list') } catch {} approveDraw() }; return b };
-  const story = (s, shelf) => { const it = mk('div', 'apitem'), row = mk('div'); it.append(mk('b', '', s.title + ' (' + s.nickname + ', ' + s.lang.toUpperCase() + ')'), mk('pre', '', s.body));
+  const story = (s, shelf) => { const it = mk('div', 'apitem'), row = mk('div'); it.append(mk('b', '', s.title + ' (' + s.nickname + ', ' + s.lang.toUpperCase() + ')'));
+    s.pages.forEach((p, i) => { if (s.pages.length > 1) it.append(mk('i', '', T.pageN(i + 1)));
+      if (p.pic) { const im = mk('img'); im.alt = ''; it.append(im); pmedia(p.pic).then(u => { im.src = u }).catch(() => {}) }
+      if (p.text) it.append(mk('pre', '', p.text));
+      if (p.sound) { const au = mk('audio'); au.controls = true; au.preload = 'none'; it.append(au); pmedia(p.sound).then(u => { au.src = u }).catch(() => {}) } });
     if (!shelf) row.append(act(T.approve, 'yes', '', () => pcall('story', { id: s.id, action: 'approve' })));
     row.append(act(T.del, 'no', 's' + s.id, () => pcall('story', { id: s.id, action: 'delete' }))); it.append(row); return it };
   el.append(mk('h2', '', T.apWaiting)); apData.waiting.length ? apData.waiting.forEach(s => el.append(story(s))) : el.append(mk('p', '', T.apNone));

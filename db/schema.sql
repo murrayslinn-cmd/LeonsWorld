@@ -40,7 +40,21 @@ CREATE TABLE IF NOT EXISTS stories (
   lang TEXT NOT NULL DEFAULT 'en',
   title TEXT NOT NULL,
   body TEXT NOT NULL,
+  pages TEXT NOT NULL DEFAULT '',           -- the story page by page, as JSON: [{ text, pic, sound }]. pic and sound are ids in the media table
   status TEXT NOT NULL DEFAULT 'waiting',   -- 'waiting' until the class parent approves it, then 'ok'
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE INDEX IF NOT EXISTS stories_class ON stories(class_id, status);
+CREATE TABLE IF NOT EXISTS media (          -- pictures and voice recordings children add to their stories
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  class_id INTEGER NOT NULL REFERENCES classes(id),
+  player_id INTEGER NOT NULL REFERENCES players(id),
+  story_id INTEGER,                         -- empty until the story is sent
+  kind TEXT NOT NULL,                       -- 'pic' or 'sound'
+  mime TEXT NOT NULL,
+  size INTEGER NOT NULL DEFAULT 0,
+  data BLOB NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS media_story ON media(story_id);
+CREATE INDEX IF NOT EXISTS media_player ON media(player_id, story_id);

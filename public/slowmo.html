@@ -46,7 +46,8 @@ input.field{width:110px}input.field.long{width:100%}
 .result b{display:block;font:400 40px/1 "Lilita One",Impact,sans-serif;color:var(--sun)}
 .result small{display:block;font-size:15px;color:#bfe3ff}
 .note{font-size:15px;color:#3b5190}
-#movie video{width:100%;border-radius:12px;background:#000;display:block}
+#movie video,#rec{width:100%;border-radius:12px;background:#000;display:block}
+#mMarks{display:grid;gap:6px}#mMarks .row{background:#fff;border-radius:12px;padding:4px 6px 4px 12px}#mMarks .row b{flex:1}#mMarks .mini{min-width:46px;padding:4px 10px}
 #bar{height:14px;border-radius:8px;background:#b9c9ea;overflow:hidden}#bar i{display:block;height:100%;width:0;background:var(--go)}
 #say{min-height:1.4em;font-weight:900;color:var(--stop)}
 </style>
@@ -78,11 +79,12 @@ input.field{width:110px}input.field.long{width:100%}
       <div class="row"><label for="mSpeed" id="mSpeedL"></label><select class="field" id="mSpeed"></select><button class="mini" id="mFreeze"></button></div>
       <div class="row"><label for="mTitle" id="mTitleL"></label></div><input class="field long" id="mTitle" maxlength="30" autocomplete="off">
       <div class="row"><span id="mFxL" style="font-weight:900"></span><button class="mini" data-fx="whoosh"></button><button class="mini" data-fx="crash"></button><button class="mini" data-fx="boing"></button><button class="mini b" id="mFxClear"></button></div>
-      <p class="note" id="mMarks"></p>
+      <div id="mMarks"></div>
       <button class="go" id="mMake"></button>
+      <canvas id="rec" hidden></canvas>
       <div id="bar" hidden><i></i></div>
       <video id="out" playsinline controls loop hidden></video>
-      <div class="row" id="mAfter" hidden><a class="mini y" id="mSave" style="text-decoration:none;display:grid;place-items:center"></a><button class="mini a" id="mEnter"></button></div>
+      <div class="row" id="mAfter" hidden><button class="mini y" id="mSave"></button><button class="mini a" id="mEnter"></button></div>
       <div id="enter" hidden style="display:grid;gap:8px"><p id="enText"></p><input class="field long" id="enTitle" maxlength="40" autocomplete="off"><button class="go" id="enSend"></button></div>
       <p id="say" aria-live="polite"></p>
     </div>
@@ -99,7 +101,8 @@ const RULES = {
   clipBytes: 1900000,      // the biggest file the challenge will take
   freezeSeconds: 1.2,      // how long a freeze frame holds
   titleSeconds: 1.8,       // how long the title shows at the start
-  toyScale: 64             // a Hot Wheels car is 64 times smaller than a real car
+  toyScale: 64,            // a Hot Wheels car is 64 times smaller than a real car
+  soundNudge: 0.05         // how far "a bit earlier" and "a bit later" move a sound, in seconds of video
 };
 /* =================================================================== */
 
@@ -113,9 +116,9 @@ const WORDS = {
     sA: 'Car is at the green line', sB: 'Car is at the red line', sDist: 'Distance between the lines (cm)', sSlow: 'How slow is the video?', slow: n => n === 1 ? 'Normal speed' : n + ' times slower',
     sNone: 'Mark both lines to see the speed.', sBack: 'The red mark must come after the green mark.', sSpeed: 'km/h', sReal: (ms, cm, t) => 'That is ' + ms + ' metres every second: ' + cm + ' cm in ' + t + ' seconds.', sToy: k => 'If your toy car were a real car, that would be ' + k + ' km/h!',
     sNote: 'A phone slows the video down when it films slow-mo. If the speed looks silly, try another "how slow" setting. Most phones are 4 or 8 times slower.',
-    mText: 'Choose where your movie starts and ends. It can be up to 10 seconds long. The sound of your video is left out.', mIn: 'Start here', mOut: 'End here', mLen: s => 'Movie length: about ' + s + ' s', mLong: ' (it will stop at 10 s)',
+    mText: 'Choose where your movie starts and ends. It can be up to 10 seconds long. The sound of your video is left out. To add a sound, stop on the exact picture where it should start, then tap the sound.', mIn: 'Start here', mOut: 'End here', mLen: s => 'Movie length: about ' + s + ' s', mLong: ' (it will stop at 10 s)',
     mSpeed: 'Speed', speeds: ['As filmed', 'Half speed', 'Super slow'], mFreeze: 'Freeze frame here', mFreezeOn: t => 'Freeze at ' + t + ' s (tap to remove)', mTitle: 'A title for the start (if you want one)',
-    mFx: 'Sound here:', fx: { whoosh: 'Whoosh', crash: 'Crash', boing: 'Boing' }, mFxClear: 'Clear sounds', marks: n => n ? n + ' sound' + (n > 1 ? 's' : '') + ' added.' : '', freezeWord: 'FREEZE!',
+    mFx: 'Sound on this picture:', fx: { whoosh: 'Whoosh', crash: 'Crash', boing: 'Boing' }, mFxClear: 'Clear sounds', fxAt: (name, t) => name + ' at ' + t + ' s', earlier: 'A bit earlier', later: 'A bit later', remove: 'Remove', freezeWord: 'FREEZE!', shrinking: 'That movie is a bit big. Making a smaller copy...',
     mMake: 'Make my movie', making: 'Making your movie... keep this page open.', mSave: 'Save it to this tablet', mEnter: 'Enter it in the challenge', tooBig: 'The movie file is too big for the challenge. Make it shorter and try again.', noRec: 'This tablet cannot make movies in the browser. Try Chrome.',
     enText: c => 'Challenge: ' + c + '. Give your clip a name. Remember: toys and cars only, no people.', enSend: 'Send my clip', sending: 'Sending...', sent: 'Sent! A grown-up will look at it first.', enJoin: 'Join your class in Léon\'s World first, then you can enter.', enNone: 'There is no challenge open right now.', enLive: 'Entering only works at leonsworld.app.',
     err: { server: 'Something went wrong. Try again in a minute.', 'media-big': 'That clip is too big.', 'entry-title': 'Your clip needs a name (2 to 40 letters).', 'no-challenge': 'That challenge has finished.', 'who-are-you': 'Join your class first.' }, badVideo: 'That video would not open. Try another one.' },
@@ -127,9 +130,9 @@ const WORDS = {
     sA: 'La voiture est à la ligne verte', sB: 'La voiture est à la ligne rouge', sDist: 'Distance entre les lignes (cm)', sSlow: 'La vidéo est ralentie combien de fois ?', slow: n => n === 1 ? 'Vitesse normale' : n + ' fois plus lente',
     sNone: 'Marque les deux lignes pour voir la vitesse.', sBack: 'La marque rouge doit venir après la marque verte.', sSpeed: 'km/h', sReal: (ms, cm, t) => 'Ça fait ' + ms + ' mètres par seconde : ' + cm + ' cm en ' + t + ' secondes.', sToy: k => 'Si ta petite voiture était une vraie voiture, elle roulerait à ' + k + ' km/h !',
     sNote: 'Le téléphone ralentit la vidéo quand il filme au ralenti. Si la vitesse a l\'air bizarre, essaie un autre réglage. La plupart des téléphones ralentissent 4 ou 8 fois.',
-    mText: 'Choisis où ton film commence et où il finit. Il peut durer jusqu\'à 10 secondes. Le son de ta vidéo n\'est pas gardé.', mIn: 'Début ici', mOut: 'Fin ici', mLen: s => 'Durée du film : environ ' + s + ' s', mLong: ' (il s\'arrêtera à 10 s)',
+    mText: 'Choisis où ton film commence et où il finit. Il peut durer jusqu\'à 10 secondes. Le son de ta vidéo n\'est pas gardé. Pour ajouter un bruit, arrête-toi sur l\'image exacte où il doit commencer, puis touche le bruit.', mIn: 'Début ici', mOut: 'Fin ici', mLen: s => 'Durée du film : environ ' + s + ' s', mLong: ' (il s\'arrêtera à 10 s)',
     mSpeed: 'Vitesse', speeds: ['Comme filmé', 'Deux fois plus lent', 'Super ralenti'], mFreeze: 'Arrêt sur image ici', mFreezeOn: t => 'Arrêt à ' + t + ' s (touche pour enlever)', mTitle: 'Un titre pour le début (si tu veux)',
-    mFx: 'Un bruit ici :', fx: { whoosh: 'Whoosh', crash: 'Crash', boing: 'Boing' }, mFxClear: 'Enlever les bruits', marks: n => n ? n + ' bruit' + (n > 1 ? 's' : '') + ' ajouté' + (n > 1 ? 's' : '') + '.' : '', freezeWord: 'STOP !',
+    mFx: 'Un bruit sur cette image :', fx: { whoosh: 'Whoosh', crash: 'Crash', boing: 'Boing' }, mFxClear: 'Enlever les bruits', fxAt: (name, t) => name + ' à ' + t + ' s', earlier: 'Un peu plus tôt', later: 'Un peu plus tard', remove: 'Enlever', freezeWord: 'STOP !', shrinking: 'Ce film est un peu gros. Fabrication d\'une copie plus petite...',
     mMake: 'Fabriquer mon film', making: 'Fabrication du film... garde cette page ouverte.', mSave: 'L\'enregistrer sur cette tablette', mEnter: 'Participer au défi', tooBig: 'Le film est trop gros pour le défi. Raccourcis-le et réessaie.', noRec: 'Cette tablette ne peut pas fabriquer de film dans le navigateur. Essaie Chrome.',
     enText: c => 'Défi : ' + c + '. Donne un nom à ton clip. Rappel : seulement des jouets et des voitures, pas de personnes.', enSend: 'Envoyer mon clip', sending: 'Envoi en cours...', sent: 'Envoyé ! Un adulte va d\'abord le regarder.', enJoin: 'Rejoins d\'abord ta classe dans Le Monde de Léon, puis tu pourras participer.', enNone: 'Aucun défi n\'est ouvert en ce moment.', enLive: 'On peut participer seulement sur leonsworld.app.',
     err: { server: 'Il y a eu un souci. Réessaie dans une minute.', 'media-big': 'Ce clip est trop gros.', 'entry-title': 'Il faut un nom pour ton clip (2 à 40 lettres).', 'no-challenge': 'Ce défi est terminé.', 'who-are-you': 'Rejoins d\'abord ta classe.' }, badVideo: 'Cette vidéo ne s\'ouvre pas. Essaies-en une autre.' }
@@ -183,7 +186,7 @@ async function measure() {   // play a tiny bit, very slowly, and time the gap b
     v.pause(); v.playbackRate = 1; S.busy = false;
     const gaps = seen.slice(1).map((t, i) => t - seen[i]).filter(g => g > .0015).sort((a, b) => a - b);
     if (gaps.length) FRAME = Math.max(1 / 480, Math.min(1 / 15, gaps[0]));
-  }
+  } else { try { await v.play(); await new Promise(r => setTimeout(r, 150)) } catch {} if (v.src !== mine) return; v.pause() }   // an iPhone shows no picture until the video has played a moment
   $('sSlow').value = 1 / FRAME > 100 ? 1 : 8;   // a video with over 100 pictures a second plays at real speed, so nothing to undo
   v.currentTime = 0.001; movieDraw(); speedDraw();
 }
@@ -221,12 +224,15 @@ function tab(name) { S.tab = name; for (const b of document.querySelectorAll('#t
 for (const b of document.querySelectorAll('#tabs button')) b.onclick = () => tab(b.dataset.tab);
 
 // ----- photo finish -----
-function save(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000) }
+const apple = /iP(hone|ad|od)/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+async function save(blob, name) {
+  if (apple && navigator.canShare) { const f = new File([blob], name, { type: blob.type }); if (navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f] }); return } catch (e) { if (e && e.name === 'AbortError') return } } }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000) }
 $('fSnap').onclick = () => {
   const c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight; const x = c.getContext('2d'); x.drawImage(v, 0, 0);
   const px = S.finish * c.width; x.strokeStyle = '#ffd21f'; x.lineWidth = Math.max(3, c.width / 200); x.beginPath(); x.moveTo(px, 0); x.lineTo(px, c.height); x.stroke();
   const fh = Math.max(22, c.height / 12); x.fillStyle = '#12275a'; x.fillRect(0, 0, c.width, fh * 1.5); x.fillStyle = '#ffd21f'; x.font = '400 ' + fh + 'px "Lilita One",Impact,sans-serif'; x.textBaseline = 'middle'; x.fillText(T.banner + '  ' + v.currentTime.toFixed(2) + ' s', fh * .5, fh * .78);
-  c.toBlob(b => b && save(b, 'photo-finish.png'), 'image/png');
+  if (apple) save(new Blob([Uint8Array.from(atob(c.toDataURL('image/jpeg', .9).split(',')[1]), ch => ch.charCodeAt(0))], { type: 'image/jpeg' }), 'photo-finish.jpg'); else c.toBlob(b => b && save(b, 'photo-finish.png'), 'image/png');
 };
 
 // ----- speed trap: distance divided by time. The time in the video is stretched, so we shrink it back by how slow the video is -----
@@ -247,13 +253,20 @@ function movieLen() { return Math.max(0, S.outT - S.inT) / +$('mSpeed').value + 
 function movieDraw() {
   const len = movieLen(); $('mLen').textContent = T.mLen(Math.min(len, RULES.movieSeconds).toFixed(1)) + (len > RULES.movieSeconds + .05 ? T.mLong : '');
   $('mIn').textContent = T.mIn + ' ✓ ' + S.inT.toFixed(2) + ' s'; $('mOut').textContent = T.mOut + ' ✓ ' + S.outT.toFixed(2) + ' s';
-  $('mFreeze').textContent = S.freeze === null ? T.mFreeze : T.mFreezeOn(S.freeze.toFixed(2)); $('mMarks').textContent = T.marks(S.fx.length); $('mMake').disabled = S.busy || S.outT - S.inT < .2;
+  $('mFreeze').textContent = S.freeze === null ? T.mFreeze : T.mFreezeOn(S.freeze.toFixed(2)); marksDraw(); $('mMake').disabled = S.busy || S.outT - S.inT < .2;
+}
+function marksDraw() {
+  const el = $('mMarks'); el.textContent = ''; S.fx.sort((a, b) => a.t - b.t);
+  S.fx.forEach((f, i) => { const row = document.createElement('div'), name = document.createElement('b'); row.className = 'row'; name.textContent = T.fxAt(T.fx[f.kind], f.t.toFixed(2)); row.append(name);
+    const btn = (label, say, run) => { const b = document.createElement('button'); b.className = 'mini'; b.type = 'button'; b.textContent = label; b.setAttribute('aria-label', say); b.onclick = () => { if (S.busy) return; run(); movieDraw() }; row.append(b) };
+    const move = d => { f.t = clamp(f.t + d, 0, v.duration); v.pause(); v.currentTime = f.t };
+    btn('◀', T.earlier, () => move(-RULES.soundNudge)); btn('▶', T.later, () => move(RULES.soundNudge)); btn('✕', T.remove, () => S.fx.splice(S.fx.indexOf(f), 1)); el.append(row) });
 }
 $('mIn').onclick = () => { S.inT = v.currentTime; if (S.outT <= S.inT) S.outT = v.duration; movieDraw() };
 $('mOut').onclick = () => { if (v.currentTime > S.inT + .1) S.outT = v.currentTime; movieDraw() };
 $('mSpeed').onchange = movieDraw;
 $('mFreeze').onclick = () => { S.freeze = S.freeze === null ? v.currentTime : null; movieDraw() };
-for (const b of document.querySelectorAll('[data-fx]')) b.onclick = () => { if (S.fx.length < 6) S.fx.push({ t: v.currentTime, kind: b.dataset.fx }); noise(b.dataset.fx); movieDraw() };
+for (const b of document.querySelectorAll('[data-fx]')) b.onclick = () => { if (S.busy) return; v.pause(); if (S.fx.length < 6) S.fx.push({ t: v.currentTime, kind: b.dataset.fx }); noise(b.dataset.fx); movieDraw() };   // the video stops so the sound sits on the picture you can see
 $('mFxClear').onclick = () => { S.fx = []; movieDraw() };
 let ac = null;
 function noise(kind, out) {   // three little sounds made from scratch, so no sound files are needed
@@ -266,38 +279,43 @@ function noise(kind, out) {   // three little sounds made from scratch, so no so
   } catch {}
 }
 const seek = t => new Promise(r => { const done = () => { v.removeEventListener('seeked', done); r() }; v.addEventListener('seeked', done); v.currentTime = t; setTimeout(done, 1500) });
-async function makeMovie() {
+async function makeMovie(small) {   // small: a number under 1 makes a smaller copy, for when the first one is too big to send
+  small = typeof small === 'number' ? small : 1;
   if (S.busy) return; say('');
   if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) return say(T.noRec);
   const type = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4;codecs=avc1.42E01E', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'].find(t => MediaRecorder.isTypeSupported(t));
   if (!type) return say(T.noRec);
-  S.busy = true; S.blob = null; $('out').hidden = $('mAfter').hidden = $('enter').hidden = true; $('bar').hidden = false; $('bar').firstChild.style.width = '0'; say(T.making); movieDraw();
-  const k = RULES.movieSide / Math.max(v.videoWidth, v.videoHeight), c = document.createElement('canvas'); c.width = Math.round(v.videoWidth * Math.min(1, k) / 2) * 2; c.height = Math.round(v.videoHeight * Math.min(1, k) / 2) * 2;
-  const x = c.getContext('2d'), stream = c.captureStream(30), speed = +$('mSpeed').value, title = $('mTitle').value.trim(), fx = S.fx.filter(f => f.t >= S.inT && f.t <= S.outT).map(f => ({ ...f, done: false }));
-  let dest = null; if (fx.length) try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); await ac.resume(); dest = ac.createMediaStreamDestination(); for (const t of dest.stream.getAudioTracks()) stream.addTrack(t) } catch { dest = null }
-  let mr; try { mr = new MediaRecorder(stream, { mimeType: dest ? type : type.replace(/,(mp4a\.40\.2|opus)/, ''), videoBitsPerSecond: RULES.movieBits, audioBitsPerSecond: 48000 }) } catch { try { mr = new MediaRecorder(stream, { videoBitsPerSecond: RULES.movieBits }) } catch { S.busy = false; $('bar').hidden = true; movieDraw(); return say(T.noRec) } }
+  S.busy = true; S.blob = null; $('out').hidden = $('mAfter').hidden = $('enter').hidden = true; $('bar').hidden = false; $('bar').firstChild.style.width = '0'; say(small < 1 ? T.shrinking : T.making); movieDraw();
+  const k = RULES.movieSide * small / Math.max(v.videoWidth, v.videoHeight), c = $('rec'); c.hidden = false; c.width = Math.round(v.videoWidth * Math.min(1, k) / 2) * 2; c.height = Math.round(v.videoHeight * Math.min(1, k) / 2) * 2;
+  // The movie is filmed off this little canvas while you watch. Each picture is handed to the recorder the moment it is painted, so the pictures and the sounds keep the same clock
+  let stream = apple ? null : c.captureStream(0), cam = stream && stream.getVideoTracks()[0]; if (!cam || !cam.requestFrame) { stream = c.captureStream(30); cam = null }   // iPhones and iPads take the pictures by themselves, 30 a second
+  const x = c.getContext('2d'), speed = +$('mSpeed').value, title = $('mTitle').value.trim(), fx = S.fx.filter(f => f.t >= S.inT && f.t <= S.outT).map(f => ({ ...f, done: false }));
+  let dest = null, hum = null; if (fx.length) try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); await ac.resume(); dest = ac.createMediaStreamDestination(); hum = ac.createOscillator(); const hush = ac.createGain(); hush.gain.value = .0001; hum.connect(hush).connect(dest); hum.start(); for (const t of dest.stream.getAudioTracks()) stream.addTrack(t); await new Promise(r => setTimeout(r, 200)) } catch { dest = null }   // a hum too quiet to hear keeps the sound track running from the very start, so a sound lands where you put it
+  let mr; try { mr = new MediaRecorder(stream, { mimeType: dest ? type : type.replace(/,(mp4a\.40\.2|opus)/, ''), videoBitsPerSecond: RULES.movieBits * small * small, audioBitsPerSecond: 48000 }) } catch { try { mr = new MediaRecorder(stream, { videoBitsPerSecond: RULES.movieBits * small * small }) } catch { S.busy = false; $('bar').hidden = true; c.hidden = true; movieDraw(); return say(T.noRec) } }
   const chunks = []; mr.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data) };
   const finished = new Promise(r => { mr.onstop = r });
   v.pause(); await seek(S.inT); v.playbackRate = speed; v.muted = true;
   const paint = held => { x.drawImage(v, 0, 0, c.width, c.height); const fh = Math.round(c.height / 9);
     if (title && performance.now() - t0 < RULES.titleSeconds * 1000) { x.fillStyle = '#12275acc'; x.fillRect(0, c.height - fh * 2, c.width, fh * 2); x.fillStyle = '#ffd21f'; x.font = '400 ' + fh + 'px "Lilita One",Impact,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(title, c.width / 2, c.height - fh, c.width * .94) }
-    if (held) { x.strokeStyle = '#ffd21f'; x.lineWidth = fh / 3; x.strokeRect(0, 0, c.width, c.height); x.fillStyle = '#ffd21f'; x.font = '400 ' + fh + 'px "Lilita One",Impact,sans-serif'; x.textAlign = 'left'; x.textBaseline = 'top'; x.fillText(T.freezeWord, fh * .5, fh * .5) } };
-  let t0 = performance.now(), froze = S.freeze === null || S.freeze < S.inT || S.freeze > S.outT, holdUntil = 0;
+    if (held) { x.strokeStyle = '#ffd21f'; x.lineWidth = fh / 3; x.strokeRect(0, 0, c.width, c.height); x.fillStyle = '#ffd21f'; x.font = '400 ' + fh + 'px "Lilita One",Impact,sans-serif'; x.textAlign = 'left'; x.textBaseline = 'top'; x.fillText(T.freezeWord, fh * .5, fh * .5) } if (cam) cam.requestFrame() };
+  let painted = 0, t0 = performance.now(), froze = S.freeze === null || S.freeze < S.inT || S.freeze > S.outT, holdUntil = 0;
   paint(false); mr.start(250); t0 = performance.now(); try { await v.play() } catch {}
   await new Promise(done => { const loop = () => {
     const now = performance.now(), spent = (now - t0) / 1000;
     for (const f of fx) if (!f.done && v.currentTime >= f.t) { f.done = true; noise(f.kind, dest) }
     if (!froze && v.currentTime >= S.freeze) { froze = true; v.pause(); holdUntil = now + RULES.freezeSeconds * 1000 }
     if (holdUntil && now >= holdUntil) { holdUntil = 0; v.play().catch(() => {}) }
-    paint(holdUntil > 0); $('bar').firstChild.style.width = Math.min(100, spent / Math.min(RULES.movieSeconds, movieLen()) * 100) + '%';
+    if (now - painted > 30) { painted = now; paint(holdUntil > 0) }   // about 30 pictures a second, whatever the screen does
+    $('bar').firstChild.style.width = Math.min(100, spent / Math.min(RULES.movieSeconds, movieLen()) * 100) + '%';
     if (spent >= RULES.movieSeconds || (!holdUntil && (v.currentTime >= S.outT || v.ended))) return done();
     requestAnimationFrame(loop) }; requestAnimationFrame(loop) });
-  v.pause(); v.playbackRate = 1; mr.stop(); await finished; for (const t of stream.getTracks()) t.stop();
+  v.pause(); v.playbackRate = 1; mr.stop(); await finished; for (const t of stream.getTracks()) t.stop(); if (hum) try { hum.stop() } catch {} c.hidden = true;
   S.blob = new Blob(chunks, { type: (mr.mimeType || type).split(';')[0] }); S.busy = false; $('bar').hidden = true; say('');
   const o = $('out'); if (o.src) URL.revokeObjectURL(o.src); o.src = URL.createObjectURL(S.blob); o.muted = !dest; o.hidden = false; o.play().catch(() => {});
-  $('mSave').href = o.src; $('mSave').download = 'slow-mo.' + (S.blob.type.includes('mp4') ? 'mp4' : 'webm'); $('mAfter').hidden = false; movieDraw();
+  $('mAfter').hidden = false; movieDraw();
 }
-$('mMake').onclick = makeMovie;
+$('mMake').onclick = () => makeMovie();
+$('mSave').onclick = () => { if (S.blob) save(S.blob, 'slow-mo.' + (S.blob.type.includes('mp4') ? 'mp4' : 'webm')) };
 
 // ----- entering the challenge: only the finished movie is sent, never the video you opened -----
 const player = () => { try { return JSON.parse(get('leons-world-player') || 'null') } catch { return null } };
@@ -305,7 +323,7 @@ async function api(path, opts) { let r, d = {}; try { r = await fetch(path, opts
 $('mEnter').onclick = async () => {
   say(''); const p = player();
   if (!p) return say(T.enJoin);
-  if (S.blob && S.blob.size > RULES.clipBytes) return say(T.tooBig);
+  if (S.blob && S.blob.size > RULES.clipBytes) { await makeMovie(.7); say(''); if (!S.blob || S.blob.size > RULES.clipBytes) return say(T.tooBig) }
   let d; try { d = await api('/api/challenge', { headers: { authorization: 'Bearer ' + p.token } }) } catch (e) { return say(e.message === 'server' ? T.enLive : T.err[e.message] || T.err.server) }
   if (!d.challenge || !d.challenge.open) return say(T.enNone);
   S.challenge = d.challenge; $('enText').textContent = T.enText(d.challenge.title[lang] || d.challenge.title.en); $('enTitle').value = $('mTitle').value.trim(); $('enter').hidden = false; $('enTitle').focus();

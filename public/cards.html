@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Yeti Cards</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;900&display=swap">
+<style>
+/* The Library's games table: warm wood, a blue rack, orange and yellow counters. */
+:root{color-scheme:light;--ink:#12275a;--orange:#ff7a1a;--sun:#ffd21f;--wood:#6b3f1d;--rack:#1769e0}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;color:#fff;font:700 17px/1.35 Nunito,system-ui,sans-serif;overscroll-behavior:none}
+body{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;display:grid;grid-template-rows:auto auto 1fr auto;gap:8px;padding:10px 8px max(10px,2vh);justify-items:center;
+  background:repeating-linear-gradient(90deg,#6b3f1d 0 90px,#63391a 90px 180px)}
+h1,.big{font-family:"Lilita One",Impact,sans-serif;font-weight:400;line-height:1.05;margin:0}
+button{font:inherit;color:inherit;border:0;cursor:pointer}
+button:focus-visible{outline:4px solid var(--sun);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#top{width:min(100%,640px);display:flex;gap:8px;align-items:center}
+#top h1{flex:1;font-size:26px;text-align:center;color:var(--sun);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.alt{background:#fff;border-radius:14px;min-height:46px;padding:6px 14px;color:var(--ink);font-weight:900;box-shadow:0 3px 0 #0004;white-space:nowrap}
+.alt:disabled{opacity:.45;cursor:default}
+#say{width:min(100%,640px);min-height:46px;background:var(--ink);border-radius:14px;padding:8px 14px;text-align:center;display:flex;gap:10px;align-items:center;justify-content:center;font-weight:900}
+#say i{width:24px;height:24px;border-radius:50%;flex:none;border:3px solid #fff}
+#bar{width:min(100%,640px);display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.panel{position:fixed;inset:0;display:grid;place-items:center;padding:16px;overflow-y:auto;background:#2a1608cc;z-index:3}
+.card{background:var(--orange);color:#2a1000;border-radius:28px;padding:20px 20px 22px;width:min(440px,100%);text-align:center;box-shadow:0 8px 0 #b94a00;display:grid;gap:10px}
+.card h1{font-size:clamp(38px,11vw,52px);color:#fff;text-shadow:0 4px 0 #a23f00}
+.card p{margin:0}
+.go{font:400 25px "Lilita One",Impact,sans-serif;background:var(--ink);color:#fff;border-radius:18px;padding:10px 24px;box-shadow:0 5px 0 #060f2b;min-height:56px}
+.go:active{transform:translateY(4px);box-shadow:0 1px 0 #060f2b}
+.small{font-size:15px}
+.pill{justify-self:center;background:#2a1000;color:#ffd9b8;border-radius:14px;padding:8px 14px}
+#endbig{font:400 44px "Lilita One",Impact,sans-serif;color:#fff;text-shadow:0 4px 0 #a23f00;line-height:1.05}
+#table{align-self:center;width:min(100%,560px);display:grid;gap:12px;justify-items:center}
+#them,#hand{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+#them span{width:30px;height:44px;border-radius:7px;background:#12275a;border:3px solid #fff;box-shadow:0 2px 0 #0005}
+#mid{display:flex;gap:18px;align-items:center}
+.card{width:68px;height:98px;border-radius:12px;border:4px solid #fff;color:#fff;font:400 40px "Lilita One",Impact,sans-serif;display:grid;place-items:center;position:relative;box-shadow:0 4px 0 #0005;padding:0}
+.card i{position:absolute;top:3px;left:6px;font:900 15px Nunito,sans-serif;font-style:normal}
+.card.a{background:#c8102e}.card.b{background:#1769e0}.card.c{background:#12a150}.card.d{background:#e0a000}.card.w{background:conic-gradient(#c8102e 0 25%,#1769e0 0 50%,#12a150 0 75%,#e0a000 0);font-size:19px;text-shadow:0 2px 0 #0008}
+#hand .card:disabled{opacity:.45;cursor:default}#hand .card:not(:disabled){transform:translateY(-8px)}
+#pile{width:68px;height:98px;border-radius:12px;background:#12275a;border:4px solid #fff;color:#fff;font-weight:900;box-shadow:0 4px 0 #0005,4px 4px 0 #fff8}
+#pile:disabled{opacity:.6}
+#now{width:26px;height:26px;border-radius:50%;border:3px solid #fff}
+#colours{display:flex;gap:8px;justify-content:center}#colours button{width:64px;height:64px;border-radius:16px;border:4px solid #fff;color:#fff;font-size:24px}
+</style>
+</head><body>
+<div id="top"><button class="alt" id="home"></button><h1 id="ttl"></h1><button class="alt" id="toMenu"></button></div>
+<div id="say" aria-live="polite"><i id="dot"></i><span id="sayText"></span></div>
+<div id="table"><div id="them"></div><div id="mid"><button id="pile"></button><div id="topc"></div><span id="now"></span></div><div id="colours" hidden></div><div id="hand"></div></div>
+<div id="bar"><button class="alt" id="fresh"></button></div>
+
+<div class="panel" id="menu"><div class="card">
+  <h1 id="mTitle"></h1>
+  <p id="mText"></p>
+  <p class="small" id="mRules"></p>
+  <p class="pill small" id="mBest"></p>
+  <button class="go" data-level="1"></button>
+  <button class="go" data-level="2"></button>
+  <button class="go" data-level="3"></button>
+  <button class="alt" id="home2"></button>
+</div></div>
+<div class="panel" id="end" hidden><div class="card">
+  <div id="endbig"></div>
+  <p id="eText"></p>
+  <button class="go" id="again"></button>
+  <button class="alt" id="look"></button>
+  <button class="alt" id="toMenu2"></button>
+</div></div>
+
+<script src="versus.js"></script>
+<script>
+{
+/* ===== YETI CARDS RULES: change these to change the game ===== */
+const RULES = {
+  hand: 6,           // how many cards each player starts with. The server deals 6 too, so keep them the same
+  easySkips: 0.3     // how often Easy Robo-Yeti picks up a card even though it could play one
+};
+/* ============================================================= */
+
+/*ENGINE-START*/
+// 44 cards: four colours (a red, b blue, c green, d yellow), each with 1 to 9 and a +2 (p), and four wild yetis (w0 to w3).
+const SHAPE = { a: '●', b: '▲', c: '■', d: '★' };   // each colour has its own shape too, for anyone who mixes colours up
+function deal(seed, hand) { const d = []; for (const c of 'abcd') for (const v of '123456789p') d.push(c + v); for (let i = 0; i < 4; i++) d.push('w' + i);
+  let s = seed % 2147483647 || 1; for (let i = d.length - 1; i > 0; i--) { s = s * 16807 % 2147483647; const j = s % (i + 1); [d[i], d[j]] = [d[j], d[i]] }
+  let k = 2 * hand; while (d[k][0] === 'w' || d[k][1] === 'p') k++; [d[2 * hand], d[k]] = [d[k], d[2 * hand]]; return d }
+function view(seed, moves, hand) {   // replay the moves: who holds which cards, and what is on top
+  const d = deal(seed, hand), got = [d.slice(0, hand), d.slice(hand, 2 * hand)], played = [[], []]; let next = 2 * hand + 1, plus = false;
+  const draw = (who, n) => { for (let i = 0; i < n && next < d.length; i++) got[who].push(d[next++]) };
+  moves.forEach((mv, i) => { const who = i % 2; if (plus) draw(who, 2); plus = false; if (mv[0] === 'd') draw(who, 1); const c = mv.split('-')[1]; if (c) { played[who].push(c); plus = c[1] === 'p' } });
+  if (plus && moves.length) draw(moves.length % 2, 2);
+  return { start: d[2 * hand], hands: [0, 1].map(w => got[w].filter(c => !played[w].includes(c))), left: d.length - next } }
+function top(start, moves) { for (let i = moves.length - 1; i >= 0; i--) { const p = moves[i].split('-'); if (p[1]) return { card: p[1], colour: p[2] || p[1][0], plus: p[1][1] === 'p' && i === moves.length - 1 } } return { card: start, colour: start[0], plus: false } }
+const fits = (c, t) => c[0] === 'w' || c[0] === t.colour || (t.card[0] !== 'w' && c[1] === t.card[1]);
+function robot(hand, t, level, theirs, left, R, rnd) {   // which move Robo-Yeti makes
+  const ok = hand.filter(c => fits(c, t)); if (!ok.length || (level === 1 && left && rnd() < R.easySkips)) return 'd';
+  const most = 'abcd'.split('').sort((x, y) => hand.filter(c => c[0] === y).length - hand.filter(c => c[0] === x).length)[0];
+  let c = level === 1 ? ok[Math.floor(rnd() * ok.length)] : (level === 3 && theirs <= 2 && ok.find(x => x[1] === 'p')) || ok.find(x => x[1] === 'p') || ok.find(x => x[0] !== 'w' && (level < 3 || x[0] === most)) || ok.find(x => x[0] !== 'w') || ok[0];
+  return 'p-' + c + (c[0] === 'w' ? '-' + most : '') }
+/*ENGINE-END*/
+
+const WORDS = {
+  en: { title: 'Yeti Cards', short: 'Yeti Cards', text: 'Get rid of all your cards before the yeti does!', rules: 'Play a card with the same colour or the same number as the card on top. A YETI card goes on anything and you choose the colour. A +2 makes the other player pick up two. Nothing to play? Tap the pile to pick up a card.',
+    levels: ['', 'Easy', 'Medium', 'Hard'], none: 'Beat Robo-Yeti to win a medal!', bestWin: l => 'Hardest Robo-Yeti beaten: ' + l, library: 'Library', menu: 'Menu', fresh: 'New game', again: 'Play again', look: 'Look at the table',
+    you: 'Your turn', think: 'Robo-Yeti is thinking...', plus: 'You picked up two cards! Your turn.', pick: 'Pick a colour', pile: n => n ? 'Pick up' : 'Pass', yeti: 'YETI', win: 'You win!', lose: 'Robo-Yeti wins!', loseText: 'Have another go!', winText: l => 'You beat Robo-Yeti on ' + l + '!', draw: 'A draw!', drawText: 'The pile ran out and you have the same number of cards.' },
+  fr: { title: 'Cartes Yéti', short: 'Cartes Yéti', text: 'Débarrasse-toi de toutes tes cartes avant le yéti !', rules: 'Pose une carte de la même couleur ou du même nombre que la carte du dessus. Une carte YÉTI va sur tout et tu choisis la couleur. Un +2 fait piocher deux cartes à l\'autre joueur. Rien à poser ? Touche la pioche pour prendre une carte.',
+    levels: ['', 'Facile', 'Moyen', 'Difficile'], none: 'Bats Robo-Yéti pour gagner une médaille !', bestWin: l => 'Robo-Yéti le plus fort battu : ' + l, library: 'Bibliothèque', menu: 'Menu', fresh: 'Nouvelle partie', again: 'Rejouer', look: 'Regarder la table',
+    you: 'À toi de jouer', think: 'Robo-Yéti réfléchit...', plus: 'Tu as pioché deux cartes ! À toi.', pick: 'Choisis une couleur', pile: n => n ? 'Piocher' : 'Passer', yeti: 'YÉTI', win: 'Tu as gagné !', lose: 'Robo-Yéti a gagné !', loseText: 'Retente ta chance !', winText: l => 'Tu as battu Robo-Yéti en niveau ' + l + ' !', draw: 'Match nul !', drawText: 'La pioche est vide et vous avez autant de cartes.' }
+};
+const $ = i => document.getElementById(i);
+const get = k => { try { return localStorage.getItem(k) } catch {} }, put = (k, v) => { try { localStorage.setItem(k, v) } catch {} };
+const lang = get('leons-world-lang') || ((navigator.language || 'en').toLowerCase().startsWith('fr') ? 'fr' : 'en'), T = WORDS[lang] || WORDS.en;
+document.documentElement.lang = lang; document.title = T.title;
+let ac;
+function wake() { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume() } catch {} }
+function tone(type, f1, f2, d, vol = .16, wait = 0) { if (!ac) return; try { const t = ac.currentTime + wait, o = ac.createOscillator(), a = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(f2, t + d); a.gain.setValueAtTime(vol, t); a.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(a).connect(ac.destination); o.start(t); o.stop(t + d) } catch {} }
+const sfx = { tap: () => tone('triangle', 600, 700, .05, .08), move: () => tone('triangle', 320, 200, .09), good: () => [660, 880].forEach((f, i) => tone('triangle', f, f, .12, .14, i * .08)), bad: () => tone('square', 200, 120, .18, .1),
+  win: () => [523, 659, 784, 1047].forEach((f, i) => tone('triangle', f, f * 1.01, .25, .16, i * .12)), lose: () => tone('triangle', 330, 140, .6, .18) };
+addEventListener('pointerdown', wake, true); addEventListener('keydown', wake, true);
+const goHome = () => { if (parent !== window) parent.postMessage('leons-world-library', '*'); else location.href = './#library' };
+const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e };
+function rng(seed) { let s = seed % 2147483647 || 1; return () => (s = s * 16807 % 2147483647) / 2147483647 }
+
+const BEST = 'leons-line-best-cards';   // the hardest Robo-Yeti you have beaten: 1, 2 or 3
+let level = 1, seed = 1, moves = [], over = null, busy = false, wild = null;
+const V = Versus({
+  start() { $('menu').hidden = true; for (const k of ['toMenu', 'fresh']) $(k).style.display = 'none' }, apply(s, quiet) { if (!quiet) sfx.move() },
+  finished: () => { const s = state(); return s.mine.length === 0 || s.theirs === 0 || (!s.left && moves2().slice(-2).join() === 'd,d') },
+  ended: text => { over = { title: text }; $('endbig').textContent = text; $('eText').textContent = ''; $('again').hidden = true; $('toMenu2').textContent = V.backWord; $('toMenu2').onclick = goHome; $('end').hidden = false }, redraw: () => draw()
+});
+const moves2 = () => V.on ? (V.match ? V.match.moves : []) : moves;
+function state() {   // what I can see: my cards, how many they hold, the card on top
+  if (V.on) { const m = V.match; if (!m || !m.cards) return { mine: [], theirs: 0, left: 0, top: { card: 'a1', colour: 'a' }, turn: false, ready: false }; return { mine: m.cards.mine, theirs: m.cards.theirs, left: m.cards.left, top: top(m.cards.start, m.moves), turn: V.mine(), ready: true } }
+  const v = view(seed, moves, RULES.hand); return { mine: v.hands[0], theirs: v.hands[1].length, robot: v.hands[1], left: v.left, top: top(v.start, moves), turn: !over && !busy && moves.length % 2 === 0, ready: true };
+}
+const face = c => { const b = mk('button', 'card ' + c[0], c[0] === 'w' ? T.yeti : c[1] === 'p' ? '+2' : c[1]); if (c[0] !== 'w') b.append(mk('i', '', SHAPE[c[0]])); return b };
+function draw() {
+  const s = state(); if (!s.ready) { $('sayText').textContent = V.say(); return }
+  const them = $('them'); them.textContent = ''; for (let i = 0; i < s.theirs; i++) them.append(mk('span'));
+  const t = $('topc'); t.textContent = ''; const f = face(s.top.card); f.disabled = true; t.append(f); $('now').className = 'card ' + s.top.colour; $('now').style.cssText = 'width:30px;height:30px;border-radius:50%;border-width:3px';   // the colour to follow, which matters after a yeti card
+  const hand = $('hand'); hand.textContent = ''; for (const c of s.mine) { const b = face(c); b.disabled = !s.turn || !!wild || !fits(c, s.top); b.onclick = () => c[0] === 'w' ? (wild = c, draw()) : send('p-' + c); hand.append(b) }
+  $('pile').textContent = T.pile(s.left); $('pile').disabled = !s.turn || !!wild;
+  const col = $('colours'); col.hidden = !wild; col.textContent = ''; if (wild) for (const k of 'abcd') { const b = mk('button', 'card ' + k, SHAPE[k]); b.style.cssText = 'width:64px;height:64px;font-size:26px'; b.onclick = () => { const w = wild; wild = null; send('p-' + w + '-' + k) }; col.append(b) }
+  $('sayText').textContent = wild ? T.pick : V.on ? (s.turn && s.top.plus ? T.plus : V.say()) : over ? over.title : busy ? T.think : s.top.plus ? T.plus : T.you; $('dot').hidden = true;
+}
+function endOf(list, s) {   // has this move finished the game? '' or 'win' / 'lose' / 'draw' for the player who just moved (their cards are s.mine)
+  const last = list[list.length - 1]; if (last !== 'd') return s.mine.length === 1 ? 'win' : ''; if (s.left || list[list.length - 2] !== 'd') return ''; return s.mine.length < s.theirs ? 'win' : s.mine.length > s.theirs ? 'lose' : 'draw' }
+async function send(mv) {
+  const s = state(); if (!s.turn) return; sfx.move();
+  if (V.on) { await V.post(mv, endOf([...V.match.moves, mv], s)); return draw() }
+  moves.push(mv); if (finishSolo()) return; busy = true; draw();
+  setTimeout(() => { if (over) return; const st = state(), r = robot(st.robot, st.top, level, st.mine.length, st.left, RULES, Math.random); moves.push(r); busy = false; sfx.move(); if (!finishSolo()) draw() }, 900);
+}
+function finishSolo() {
+  const v = view(seed, moves, RULES.hand), who = (moves.length - 1) % 2, stuck = !v.left && moves.slice(-2).join() === 'd,d'; let res = v.hands[who].length === 0 ? (who === 0 ? 1 : -1) : stuck ? Math.sign(v.hands[1].length - v.hands[0].length) || 2 : 0; if (!res) return false;
+  const o = over = {}; if (res === 2) { o.title = T.draw; o.text = T.drawText } else if (res === 1) { o.title = T.win; o.text = T.winText(T.levels[level]); sfx.win(); if (level > (+get(BEST) || 0)) put(BEST, level) } else { o.title = T.lose; o.text = T.loseText; sfx.lose() }
+  busy = false; draw(); setTimeout(() => { if (over === o) { $('endbig').textContent = o.title; $('eText').textContent = o.text; $('again').hidden = false; $('end').hidden = false } }, 900); return true;
+}
+$('pile').onclick = () => send('d');
+function start() { seed = 1 + Math.floor(Math.random() * 2147483000); moves = []; over = null; busy = false; wild = null; $('end').hidden = true; draw() }
+function menu() {
+  $('ttl').textContent = T.short; $('mTitle').textContent = T.title; $('mText').textContent = T.text; $('mRules').textContent = T.rules; const best = +get(BEST) || 0; $('mBest').textContent = best ? T.bestWin(T.levels[Math.min(best, 3)]) : T.none;
+  for (const x of document.querySelectorAll('[data-level]')) x.textContent = T.levels[+x.dataset.level];
+  $('home').textContent = $('home2').textContent = T.library; $('toMenu').textContent = $('toMenu2').textContent = T.menu; $('fresh').textContent = T.fresh; $('again').textContent = T.again; $('look').textContent = T.look;
+  $('end').hidden = true; $('menu').hidden = false;
+}
+for (const x of document.querySelectorAll('[data-level]')) x.onclick = () => { level = +x.dataset.level; $('menu').hidden = true; start() };
+$('fresh').onclick = $('again').onclick = start; $('toMenu').onclick = $('toMenu2').onclick = () => { over = over || { title: '' }; menu() }; $('look').onclick = () => { $('end').hidden = true }; $('home').onclick = $('home2').onclick = goHome;
+if (location.hash === '#test') window.__cards = { state, moves: () => moves, over: () => over, fits };
+menu(); if (V.on) $('menu').hidden = true;
+}
+</script>
+</body></html>

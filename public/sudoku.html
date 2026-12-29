@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Sudoku</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;900&display=swap">
+<style>
+/* The Library's games table: warm wood, a blue rack, orange and yellow counters. */
+:root{color-scheme:light;--ink:#12275a;--orange:#ff7a1a;--sun:#ffd21f;--wood:#6b3f1d;--rack:#1769e0}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;color:#fff;font:700 17px/1.35 Nunito,system-ui,sans-serif;overscroll-behavior:none}
+body{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;display:grid;grid-template-rows:auto auto 1fr auto;gap:8px;padding:10px 8px max(10px,2vh);justify-items:center;
+  background:repeating-linear-gradient(90deg,#6b3f1d 0 90px,#63391a 90px 180px)}
+h1,.big{font-family:"Lilita One",Impact,sans-serif;font-weight:400;line-height:1.05;margin:0}
+button{font:inherit;color:inherit;border:0;cursor:pointer}
+button:focus-visible{outline:4px solid var(--sun);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#top{width:min(100%,640px);display:flex;gap:8px;align-items:center}
+#top h1{flex:1;font-size:26px;text-align:center;color:var(--sun);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.alt{background:#fff;border-radius:14px;min-height:46px;padding:6px 14px;color:var(--ink);font-weight:900;box-shadow:0 3px 0 #0004;white-space:nowrap}
+.alt:disabled{opacity:.45;cursor:default}
+#say{width:min(100%,640px);min-height:46px;background:var(--ink);border-radius:14px;padding:8px 14px;text-align:center;display:flex;gap:10px;align-items:center;justify-content:center;font-weight:900}
+#say i{width:24px;height:24px;border-radius:50%;flex:none;border:3px solid #fff}
+#bar{width:min(100%,640px);display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.panel{position:fixed;inset:0;display:grid;place-items:center;padding:16px;overflow-y:auto;background:#2a1608cc;z-index:3}
+.card{background:var(--orange);color:#2a1000;border-radius:28px;padding:20px 20px 22px;width:min(440px,100%);text-align:center;box-shadow:0 8px 0 #b94a00;display:grid;gap:10px}
+.card h1{font-size:clamp(38px,11vw,52px);color:#fff;text-shadow:0 4px 0 #a23f00}
+.card p{margin:0}
+.go{font:400 25px "Lilita One",Impact,sans-serif;background:var(--ink);color:#fff;border-radius:18px;padding:10px 24px;box-shadow:0 5px 0 #060f2b;min-height:56px}
+.go:active{transform:translateY(4px);box-shadow:0 1px 0 #060f2b}
+.small{font-size:15px}
+.pill{justify-self:center;background:#2a1000;color:#ffd9b8;border-radius:14px;padding:8px 14px}
+#endbig{font:400 44px "Lilita One",Impact,sans-serif;color:#fff;text-shadow:0 4px 0 #a23f00;line-height:1.05}
+#grid{align-self:center;width:min(100vw - 16px,100dvh - 330px,540px);aspect-ratio:1;display:grid;grid-auto-rows:1fr;background:#2a1608;padding:5px;border-radius:12px;gap:2px}
+#grid button{background:#fff;color:#1769e0;font:400 clamp(16px,5.2vw,30px) "Lilita One",Impact,sans-serif;padding:0;border-radius:4px}
+#grid button.given{color:var(--ink);background:#f3dfb8}#grid button.sel{background:var(--sun)}#grid button.same{background:#ffe9a8}#grid button.clash{color:#c2182b;box-shadow:inset 0 0 0 3px #c2182b}
+#grid button.bl{margin-left:4px}#grid button.bt{margin-top:4px}
+#pad{width:min(100%,540px);display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+#pad button{min-width:46px;min-height:50px;border-radius:12px;background:#fff;color:var(--ink);font:400 24px "Lilita One",Impact,sans-serif;box-shadow:0 3px 0 #0004}
+#pad button.x{background:#c2182b;color:#fff}
+</style>
+</head><body>
+<div id="top"><button class="alt" id="home"></button><h1 id="ttl"></h1><button class="alt" id="toMenu"></button></div>
+<div id="say" aria-live="polite"><i id="dot"></i><span id="sayText"></span></div>
+<div id="grid"></div>
+<div id="pad"></div>
+<div id="bar"><button class="alt" id="fresh"></button></div>
+
+<div class="panel" id="menu"><div class="card">
+  <h1 id="mTitle"></h1>
+  <p id="mText"></p>
+  <p class="small" id="mRules"></p>
+  <p class="pill small" id="mBest"></p>
+  <button class="go" data-level="1"></button>
+  <button class="go" data-level="2"></button>
+  <button class="go" data-level="3"></button>
+  <button class="alt" id="home2"></button>
+</div></div>
+<div class="panel" id="end" hidden><div class="card">
+  <div id="endbig"></div>
+  <p id="eText"></p>
+  <button class="go" id="again"></button>
+  <button class="alt" id="look"></button>
+  <button class="alt" id="toMenu2"></button>
+</div></div>
+
+<script src="versus.js"></script>
+<script>
+{
+/* ===== SUDOKU RULES: change these to change the game ===== */
+const RULES = {
+  // each level: the size of the grid, the size of a box (rows by columns), and how many squares start empty
+  levels: [null, { size: 4, boxR: 2, boxC: 2, holes: 9 }, { size: 6, boxR: 2, boxC: 3, holes: 20 }, { size: 9, boxR: 3, boxC: 3, holes: 46 }],
+  versusLevel: 2,     // the level used when you race a classmate
+  robot: [0, 60, 240, 900]   // Robo-Yeti's time for each level, in seconds
+};
+/* ========================================================= */
+
+/*ENGINE-START*/
+// A grid is a flat list, row by row. 0 is an empty square.
+function okAt(g, L, i, v) { const n = L.size, r = Math.floor(i / n), c = i % n, br = r - r % L.boxR, bc = c - c % L.boxC;
+  for (let k = 0; k < n; k++) if ((k !== c && g[r * n + k] === v) || (k !== r && g[k * n + c] === v)) return false;
+  for (let y = br; y < br + L.boxR; y++) for (let x = bc; x < bc + L.boxC; x++) if (y * n + x !== i && g[y * n + x] === v) return false; return true }
+function count(g, L, limit, rnd) {   // how many ways the grid can be finished (stops at limit). With rnd, it fills the grid with one of them
+  let best = -1, opts = null; for (let i = 0; i < g.length; i++) if (!g[i]) { const o = []; for (let v = 1; v <= L.size; v++) if (okAt(g, L, i, v)) o.push(v); if (!opts || o.length < opts.length) { best = i; opts = o; if (o.length < 2) break } }
+  if (best < 0) return 1; if (rnd) opts.sort(() => rnd() - .5); let n = 0;
+  for (const v of opts) { g[best] = v; n += count(g, L, limit - n, rnd); if (n >= limit) { if (!rnd) g[best] = 0; return n } } g[best] = 0; return n }
+function makeSudoku(L, rnd) {   // a full answer, then squares rubbed out one at a time while there is still only one answer
+  const full = new Array(L.size * L.size).fill(0); count(full, L, 1, rnd); const puzzle = full.slice(), order = puzzle.map((_, i) => i).sort(() => rnd() - .5); let holes = 0;
+  for (const i of order) { if (holes >= L.holes) break; const keep = puzzle[i]; puzzle[i] = 0; if (count(puzzle.slice(), L, 2) === 1) holes++; else puzzle[i] = keep }
+  return { puzzle, full } }
+/*ENGINE-END*/
+
+const WORDS = {
+  en: { title: 'Sudoku', short: 'Sudoku', text: 'Fill every row, every column and every box with each number once.', rules: 'Tap a square, then tap a number. A number turns red if the same one is already in its row, column or box.',
+    levels: ['', 'Small (4 by 4)', 'Medium (6 by 6)', 'Big (9 by 9)'], none: 'Finish a grid to win a medal!', best: l => 'Biggest grid finished: ' + l, library: 'Library', menu: 'Menu', fresh: 'New grid', again: 'Another grid', look: 'Look at the grid', rub: 'Rub out',
+    say: t => 'Time: ' + t, win: 'Solved!', winText: (t, r) => 'Your time: ' + t + '. Robo-Yeti took ' + r + '.', wait: n => 'Your time is in. Waiting for ' + n + ' to finish.', their: (n, t) => n + ' took ' + t + '.', mine: t => 'Your time: ' + t },
+  fr: { title: 'Sudoku', short: 'Sudoku', text: 'Remplis chaque ligne, chaque colonne et chaque boîte avec chaque nombre une seule fois.', rules: 'Touche une case, puis un nombre. Un nombre devient rouge si le même est déjà dans sa ligne, sa colonne ou sa boîte.',
+    levels: ['', 'Petit (4 sur 4)', 'Moyen (6 sur 6)', 'Grand (9 sur 9)'], none: 'Termine une grille pour gagner une médaille !', best: l => 'Plus grande grille terminée : ' + l, library: 'Bibliothèque', menu: 'Menu', fresh: 'Nouvelle grille', again: 'Une autre grille', look: 'Regarder la grille', rub: 'Effacer',
+    say: t => 'Temps : ' + t, win: 'Résolu !', winText: (t, r) => 'Ton temps : ' + t + '. Robo-Yéti a mis ' + r + '.', wait: n => 'Ton temps est envoyé. On attend que ' + n + ' finisse.', their: (n, t) => n + ' a mis ' + t + '.', mine: t => 'Ton temps : ' + t }
+};
+const $ = i => document.getElementById(i);
+const get = k => { try { return localStorage.getItem(k) } catch {} }, put = (k, v) => { try { localStorage.setItem(k, v) } catch {} };
+const lang = get('leons-world-lang') || ((navigator.language || 'en').toLowerCase().startsWith('fr') ? 'fr' : 'en'), T = WORDS[lang] || WORDS.en;
+document.documentElement.lang = lang; document.title = T.title;
+let ac;
+function wake() { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume() } catch {} }
+function tone(type, f1, f2, d, vol = .16, wait = 0) { if (!ac) return; try { const t = ac.currentTime + wait, o = ac.createOscillator(), a = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(f2, t + d); a.gain.setValueAtTime(vol, t); a.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(a).connect(ac.destination); o.start(t); o.stop(t + d) } catch {} }
+const sfx = { tap: () => tone('triangle', 600, 700, .05, .08), move: () => tone('triangle', 320, 200, .09), good: () => [660, 880].forEach((f, i) => tone('triangle', f, f, .12, .14, i * .08)), bad: () => tone('square', 200, 120, .18, .1),
+  win: () => [523, 659, 784, 1047].forEach((f, i) => tone('triangle', f, f * 1.01, .25, .16, i * .12)), lose: () => tone('triangle', 330, 140, .6, .18) };
+addEventListener('pointerdown', wake, true); addEventListener('keydown', wake, true);
+const goHome = () => { if (parent !== window) parent.postMessage('leons-world-library', '*'); else location.href = './#library' };
+const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e };
+function rng(seed) { let s = seed % 2147483647 || 1; return () => (s = s * 16807 % 2147483647) / 2147483647 }
+
+const BEST = 'leons-line-best-sudoku';   // the biggest grid you have finished: 1, 2 or 3
+const clock = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+let level = 1, L = RULES.levels[1], S = null, g = [], sel = -1, t0 = 0, secs = 0, done = false, times = [];
+const KEEP = () => 'leons-world-sudoku-m' + new URLSearchParams(location.search).get('m');
+function vsShow(text) { $('endbig').textContent = text; $('eText').textContent = T.mine(clock(secs)) + ' ' + T.their(V.opponent, clock(times[1 - V.me])); $('again').hidden = true; $('toMenu2').textContent = V.backWord; $('toMenu2').onclick = goHome; $('end').hidden = false }
+const V = Versus({
+  start() { $('menu').hidden = true; for (const k of ['toMenu', 'fresh']) $(k).style.display = 'none'; const kept = get(KEEP()); begin(RULES.versusLevel, rng(104729 * V.match.id + 7)); if (kept !== null) { secs = +kept; done = true; g = S.full.slice(); waitEnd() } },
+  apply(s, quiet, i) { times[i] = +s.slice(1) }, finished: () => times[0] !== undefined && times[1] !== undefined,
+  ended: text => vsShow(text),
+  redraw: () => { if (V.on && done && V.mine() && times[V.me] === undefined) { times[V.me] = secs; const first = V.count() === 0, them = times[1 - V.me]; V.sent('t' + secs, first ? '' : secs < them ? 'win' : secs > them ? 'lose' : 'draw'); if (!first) setTimeout(() => vsShow(V.endText()), 50) } draw() }
+});
+function begin(lv, rnd) { level = lv; L = RULES.levels[lv]; S = makeSudoku(L, rnd || Math.random); g = S.puzzle.slice(); sel = -1; done = false; t0 = Date.now(); secs = 0; $('end').hidden = true; $('grid').style.gridTemplateColumns = 'repeat(' + L.size + ',1fr)'; draw() }
+function draw() {
+  if (!S) return; const el = $('grid'), n = L.size; el.textContent = '';
+  g.forEach((v, i) => { const r = Math.floor(i / n), c = i % n, given = S.puzzle[i] !== 0, b = mk('button', (given ? 'given' : '') + (i === sel ? ' sel' : '') + (sel >= 0 && v && v === g[sel] && i !== sel ? ' same' : '') + (v && !given && !okAt(g, L, i, v) ? ' clash' : '') + (c && c % L.boxC === 0 ? ' bl' : '') + (r && r % L.boxR === 0 ? ' bt' : ''), v || '');
+    b.onclick = () => { if (done) return; sel = given ? -1 : i; sfx.tap(); draw() }; el.append(b) });
+  const pad = $('pad'); pad.textContent = ''; for (let v = 1; v <= n; v++) { const b = mk('button', '', v); b.disabled = done || sel < 0; b.onclick = () => set(v); pad.append(b) } const x = mk('button', 'x', T.rub); x.disabled = done || sel < 0; x.onclick = () => set(0); pad.append(x);
+  $('sayText').textContent = V.on && done ? V.say() : T.say(clock(done ? secs : (Date.now() - t0) / 1000)); $('dot').hidden = true;
+}
+function set(v) { if (sel < 0 || done) return; g[sel] = v; v && !okAt(g, L, sel, v) ? sfx.bad() : sfx.move();
+  if (g.every((x, i) => x === S.full[i])) { done = true; secs = Math.max(1, Math.round((Date.now() - t0) / 1000)); sel = -1; sfx.win();
+    if (V.on) { put(KEEP(), secs); return waitEnd() }
+    if (level > (+get(BEST) || 0)) put(BEST, level); $('endbig').textContent = T.win; $('eText').textContent = T.winText(clock(secs), clock(RULES.robot[level])); $('again').hidden = false; $('end').hidden = false }
+  draw() }
+function waitEnd() { $('endbig').textContent = T.win; $('eText').textContent = T.mine(clock(secs)) + ' ' + T.wait(V.opponent); $('again').hidden = true; $('toMenu2').textContent = V.backWord; $('toMenu2').onclick = goHome; $('end').hidden = false; draw() }
+setInterval(() => { if (S && !done && $('menu').hidden) $('sayText').textContent = T.say(clock((Date.now() - t0) / 1000)) }, 1000);
+function menu() {
+  $('ttl').textContent = T.short; $('mTitle').textContent = T.title; $('mText').textContent = T.text; $('mRules').textContent = T.rules; const best = +get(BEST) || 0; $('mBest').textContent = best ? T.best(T.levels[Math.min(best, 3)]) : T.none;
+  for (const x of document.querySelectorAll('[data-level]')) x.textContent = T.levels[+x.dataset.level];
+  $('home').textContent = $('home2').textContent = T.library; $('toMenu').textContent = $('toMenu2').textContent = T.menu; $('fresh').textContent = T.fresh; $('again').textContent = T.again; $('look').textContent = T.look;
+  $('end').hidden = true; $('menu').hidden = false;
+}
+for (const x of document.querySelectorAll('[data-level]')) x.onclick = () => { $('menu').hidden = true; begin(+x.dataset.level) };
+$('fresh').onclick = $('again').onclick = () => begin(level); $('toMenu').onclick = $('toMenu2').onclick = menu; $('look').onclick = () => { $('end').hidden = true }; $('home').onclick = $('home2').onclick = goHome;
+if (location.hash === '#test') window.__sudoku = { state: () => ({ level, g, full: S && S.full, puzzle: S && S.puzzle, done, secs }) };
+menu(); if (V.on) $('menu').hidden = true;
+}
+</script>
+</body></html>

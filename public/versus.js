@@ -50,10 +50,14 @@ function Versus(hooks) {
   let hideBubble = 0;
   function showSticker(k) { bubble.textContent = ''; const who = document.createElement('small'); who.textContent = W.says(V.opponent); bubble.append(who, STICKERS[lang][k] || ''); bubble.hidden = false; clearTimeout(hideBubble); hideBubble = setTimeout(() => { bubble.hidden = true }, VERSUS.stickerShows) }
 
-  V.mine = () => V.status === 'playing' && applied % 2 === V.me && !queue.length;
+  V.mine = () => V.status === 'playing' && applied % 2 === V.me && !queue.length && !V.posting; V.count = () => applied;
   V.say = () => lostLink ? W.lost : V.status === 'loading' ? W.loading : V.status === 'gone' ? W.gone : V.status === 'invited' ? W.invited(V.opponent) : V.status === 'done' ? V.endText() : applied % 2 === V.me && !queue.length ? W.you : W.them(V.opponent);
   V.endText = () => V.result === 'draw' ? W.draw : (V.result === 'a') === (V.me === 0) ? (finishedByMove ? W.win : W.gaveUp(V.opponent)) : finishedByMove ? W.lose(V.opponent) : W.iGaveUp;
-  V.backWord = W.back;
+  V.backWord = W.back; V.match = null;
+  // For games where the server adds something to a move (which card you drew, whether a shot hit): send it, then read the game again.
+  // The move comes back through apply() like the other player's moves do.
+  V.post = async (move, over) => { if (V.posting) return false; V.posting = true; hooks.redraw(); let ok = true; try { await api('/api/match/move', { id, n: applied, move, over: over || '' }); lostLink = false } catch (e) { ok = false; lostLink = !e.status } V.posting = false; await ask(); return ok };
+  V.secret = async secret => { try { await api('/api/match/secret', { id, secret }) } catch {} await ask() };
 
   // the page tells us about a move the player just made here
   V.sent = (move, over) => { queue.push({ n: applied, move, over: over || '' }); applied++; if (over) { V.status = 'done'; finishedByMove = true; V.result = over === 'draw' ? 'draw' : V.me ? 'b' : 'a' } push(); hooks.redraw() };
@@ -66,9 +70,9 @@ function Versus(hooks) {
     if (queue.length) return;
     let m; try { m = (await api('/api/match?id=' + id)).match; lostLink = false } catch (e) { if (e.status === 404 || e.status === 401) { V.status = 'gone'; stop.hidden = true } else lostLink = true; return hooks.redraw() }
     if (queue.length) return;
-    V.me = m.me; V.opponent = m.opponent;
+    V.me = m.me; V.opponent = m.opponent; V.match = m;
     if (!started) { started = true; applied = 0; hooks.start(m.me); seenSticker = m.stickerN }
-    while (applied < m.moves.length) { const last = applied === m.moves.length - 1; if (hooks.apply(m.moves[applied], !last || m.status !== 'playing') === false) break; applied++ }
+    while (applied < m.moves.length) { const last = applied === m.moves.length - 1; if (hooks.apply(m.moves[applied], !last || m.status !== 'playing', applied) === false) break; applied++ }
     const was = V.status; V.status = m.status; V.result = m.result;
     if (m.status === 'done' && was !== 'done') { finishedByMove = m.moves.length > 0 && hooks.finished(); hooks.ended(V.endText()) }
     if (m.stickerN > seenSticker) { seenSticker = m.stickerN; if (m.sticker >= 0) showSticker(m.sticker) }

@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Times-Table Four</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;900&display=swap">
+<style>
+/* The Library's games table: warm wood, a blue rack, orange and yellow counters. */
+:root{color-scheme:light;--ink:#12275a;--orange:#ff7a1a;--sun:#ffd21f;--wood:#6b3f1d;--rack:#1769e0}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;color:#fff;font:700 17px/1.35 Nunito,system-ui,sans-serif;overscroll-behavior:none}
+body{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;display:grid;grid-template-rows:auto auto 1fr auto;gap:8px;padding:10px 8px max(10px,2vh);justify-items:center;
+  background:repeating-linear-gradient(90deg,#6b3f1d 0 90px,#63391a 90px 180px)}
+h1,.big{font-family:"Lilita One",Impact,sans-serif;font-weight:400;line-height:1.05;margin:0}
+button{font:inherit;color:inherit;border:0;cursor:pointer}
+button:focus-visible{outline:4px solid var(--sun);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#top{width:min(100%,640px);display:flex;gap:8px;align-items:center}
+#top h1{flex:1;font-size:26px;text-align:center;color:var(--sun);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.alt{background:#fff;border-radius:14px;min-height:46px;padding:6px 14px;color:var(--ink);font-weight:900;box-shadow:0 3px 0 #0004;white-space:nowrap}
+.alt:disabled{opacity:.45;cursor:default}
+#say{width:min(100%,640px);min-height:46px;background:var(--ink);border-radius:14px;padding:8px 14px;text-align:center;display:flex;gap:10px;align-items:center;justify-content:center;font-weight:900}
+#say i{width:24px;height:24px;border-radius:50%;flex:none;border:3px solid #fff}
+#bar{width:min(100%,640px);display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.panel{position:fixed;inset:0;display:grid;place-items:center;padding:16px;overflow-y:auto;background:#2a1608cc;z-index:3}
+.card{background:var(--orange);color:#2a1000;border-radius:28px;padding:20px 20px 22px;width:min(440px,100%);text-align:center;box-shadow:0 8px 0 #b94a00;display:grid;gap:10px}
+.card h1{font-size:clamp(38px,11vw,52px);color:#fff;text-shadow:0 4px 0 #a23f00}
+.card p{margin:0}
+.go{font:400 25px "Lilita One",Impact,sans-serif;background:var(--ink);color:#fff;border-radius:18px;padding:10px 24px;box-shadow:0 5px 0 #060f2b;min-height:56px}
+.go:active{transform:translateY(4px);box-shadow:0 1px 0 #060f2b}
+.small{font-size:15px}
+.pill{justify-self:center;background:#2a1000;color:#ffd9b8;border-radius:14px;padding:8px 14px}
+#endbig{font:400 44px "Lilita One",Impact,sans-serif;color:#fff;text-shadow:0 4px 0 #a23f00;line-height:1.05}
+#board{align-self:center;width:min(100vw - 16px,100dvh - 390px,520px);aspect-ratio:1;display:grid;grid-template-columns:repeat(6,1fr);gap:4px;background:#2a1608;padding:6px;border-radius:14px}
+#board div{display:grid;place-items:center;border-radius:10px;background:#f3dfb8;color:var(--ink);font:400 clamp(16px,5vw,26px) "Lilita One",Impact,sans-serif}
+#board div.a{background:var(--orange);color:#fff}#board div.b{background:#12275a;color:#fff}#board div.new{outline:4px solid var(--sun)}#board div.won{animation:pulse .5s ease-in-out infinite alternate}#board div.aim{outline:4px dashed var(--sun)}
+@keyframes pulse{to{transform:scale(.86)}}
+#pick{width:min(100%,520px);display:grid;gap:6px}
+.nums{display:grid;grid-template-columns:auto repeat(9,1fr);gap:4px;align-items:center}.nums b{font-size:14px;padding-right:4px;white-space:nowrap}
+.nums button{min-height:44px;border-radius:10px;background:#fff;color:var(--ink);font:400 20px "Lilita One",Impact,sans-serif;padding:0}
+.nums button.on{background:var(--sun);box-shadow:inset 0 0 0 3px var(--ink)}.nums button:disabled{opacity:.35;cursor:default}.nums button.on:disabled{opacity:1}
+#sum{text-align:center;font:400 24px "Lilita One",Impact,sans-serif;color:var(--sun);min-height:30px}
+</style>
+</head><body>
+<div id="top"><button class="alt" id="home"></button><h1 id="ttl"></h1><button class="alt" id="toMenu"></button></div>
+<div id="say" aria-live="polite"><i id="dot"></i><span id="sayText"></span></div>
+<div id="board"></div>
+<div id="sum"></div>
+<div id="pick"><div class="nums" id="n0"></div><div class="nums" id="n1"></div></div>
+<div id="bar"><button class="alt" id="fresh"></button></div>
+
+<div class="panel" id="menu"><div class="card">
+  <h1 id="mTitle"></h1>
+  <p id="mText"></p>
+  <p class="small" id="mRules"></p>
+  <p class="pill small" id="mBest"></p>
+  <button class="go" data-level="1"></button>
+  <button class="go" data-level="2"></button>
+  <button class="go" data-level="3"></button>
+  <button class="go" data-level="0" style="background:#7a4a1c;box-shadow:0 5px 0 #3f2408"></button>
+  <button class="alt" id="home2"></button>
+</div></div>
+<div class="panel" id="end" hidden><div class="card">
+  <div id="endbig"></div>
+  <p id="eText"></p>
+  <button class="go" id="again"></button>
+  <button class="alt" id="look"></button>
+  <button class="alt" id="toMenu2"></button>
+</div></div>
+
+<script src="versus.js"></script>
+<script>
+{
+/* ===== TIMES-TABLE FOUR RULES: change these to change the game ===== */
+const RULES = {
+  inARow: 4,          // how many squares in a row win
+  easyWild: 0.5,      // how often Easy Robo-Yeti plays any old move
+  mediumLook: 2,      // how many moves ahead Medium looks
+  hardLook: 4         // how many moves ahead Hard looks
+};
+// The board: every number you can make by multiplying two numbers from 1 to 9.
+const BOARD = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 14, 15, 16, 18, 20, 21, 24, 25, 27, 28, 30, 32, 35, 36, 40, 42, 45, 48, 49, 54, 56, 63, 64, 72, 81];
+/* =================================================================== */
+
+/*ENGINE-START*/
+// A position is { own: 36 squares (0 empty, 1 orange, -1 blue), mark: the two chosen numbers (0 = not chosen yet), side: who plays }.
+const fresh0 = () => ({ own: new Array(36).fill(0), mark: [0, 0], side: 1 });
+const LINES = (() => { const out = []; for (let r = 0; r < 6; r++) for (let c = 0; c < 6; c++) for (const [dr, dc] of [[0, 1], [1, 0], [1, 1], [1, -1]]) { const l = []; for (let k = 0; k < 4; k++) { const rr = r + dr * k, cc = c + dc * k; if (rr < 0 || rr > 5 || cc < 0 || cc > 5) break; l.push(rr * 6 + cc) } if (l.length === 4) out.push(l) } return out })();
+function legal(p) {   // a move is [which number to change, its new value]
+  const out = [];
+  if (!p.mark[0]) { for (let v = 1; v <= 9; v++) out.push([0, v]); return out }
+  for (const w of p.mark[1] ? [0, 1] : [1]) for (let v = 1; v <= 9; v++) { if (v === p.mark[w]) continue; const other = p.mark[1 - w]; if (p.own[BOARD.indexOf(v * other)] === 0) out.push([w, v]) }
+  return out;
+}
+function make(p, m) { const n = { own: p.own.slice(), mark: p.mark.slice(), side: -p.side }; n.mark[m[0]] = m[1]; if (n.mark[0] && n.mark[1]) n.own[BOARD.indexOf(n.mark[0] * n.mark[1])] = p.side; return n }
+const winLine = (own, side) => LINES.find(l => l.every(i => own[i] === side)) || null;
+function score(p, side) { let s = 0; for (const l of LINES) { let a = 0, b = 0; for (const i of l) { if (p.own[i] === side) a++; else if (p.own[i] === -side) b++ } if (a && !b) s += [0, 1, 8, 60][a] || 0; if (b && !a) s -= [0, 1, 9, 70][b] || 0 } return s }
+function search(p, depth, alpha, beta) {   // how good is this for the player about to move?
+  if (winLine(p.own, -p.side)) return -10000 - depth; const ms = legal(p); if (!ms.length) return 0; if (depth <= 0) return score(p, p.side);
+  for (const m of ms) { const v = -search(make(p, m), depth - 1, -beta, -alpha); if (v > alpha) { alpha = v; if (alpha >= beta) break } } return alpha;
+}
+function think(p, level, R, rand) { const ms = legal(p), rnd = rand || Math.random; if (!ms.length) return null; if (level === 1 && rnd() < R.easyWild) return ms[Math.floor(rnd() * ms.length)];
+  const d = level === 1 ? 1 : level === 2 ? R.mediumLook : R.hardLook; let best = [], top = -Infinity; for (const m of ms) { const v = -search(make(p, m), d - 1, -Infinity, Infinity); if (v > top) { top = v; best = [m] } else if (v === top) best.push(m) } return best[Math.floor(rnd() * best.length)] }
+/*ENGINE-END*/
+
+const WORDS = {
+  en: { title: 'Times-Table Four', short: 'Times Four', text: 'Multiply two numbers to claim a square. Get four in a row!', rules: 'On your turn, change ONE of the two numbers. The answer to the multiplication is the square you win. You cannot land on a square that is taken. Orange goes first.',
+    levels: ['Two players', 'Easy', 'Medium', 'Hard'], none: 'Beat Robo-Yeti to win a medal!', bestWin: l => 'Hardest Robo-Yeti beaten: ' + l, library: 'Library', menu: 'Menu', fresh: 'New game', again: 'Play again', look: 'Look at the board',
+    first: 'Pick the first number.', second: 'Pick the second number.', you: 'Your turn: change one number.', think: 'Robo-Yeti is thinking...', turn: ['Blue: change one number.', '', 'Orange: change one number.'], n0: '1st', n1: '2nd',
+    win: 'You win!', lose: 'Robo-Yeti wins!', loseText: 'Have another go!', winText: l => 'You beat Robo-Yeti on ' + l + '!', sideWin: ['Blue wins!', '', 'Orange wins!'], draw: 'A draw!', drawText: 'No moves left.' },
+  fr: { title: 'Puissance Tables', short: 'Puissance Tables', text: 'Multiplie deux nombres pour gagner une case. Aligne-en quatre !', rules: 'À ton tour, change UN des deux nombres. Le résultat de la multiplication est la case que tu gagnes. Tu ne peux pas tomber sur une case déjà prise. Les orange commencent.',
+    levels: ['Deux joueurs', 'Facile', 'Moyen', 'Difficile'], none: 'Bats Robo-Yéti pour gagner une médaille !', bestWin: l => 'Robo-Yéti le plus fort battu : ' + l, library: 'Bibliothèque', menu: 'Menu', fresh: 'Nouvelle partie', again: 'Rejouer', look: 'Regarder le plateau',
+    first: 'Choisis le premier nombre.', second: 'Choisis le deuxième nombre.', you: 'À toi : change un nombre.', think: 'Robo-Yéti réfléchit...', turn: ['Bleus : changez un nombre.', '', 'Orange : changez un nombre.'], n0: '1er', n1: '2e',
+    win: 'Tu as gagné !', lose: 'Robo-Yéti a gagné !', loseText: 'Retente ta chance !', winText: l => 'Tu as battu Robo-Yéti en niveau ' + l + ' !', sideWin: ['Les bleus gagnent !', '', 'Les orange gagnent !'], draw: 'Match nul !', drawText: 'Plus aucun coup possible.' }
+};
+const $ = i => document.getElementById(i);
+const get = k => { try { return localStorage.getItem(k) } catch {} }, put = (k, v) => { try { localStorage.setItem(k, v) } catch {} };
+const lang = get('leons-world-lang') || ((navigator.language || 'en').toLowerCase().startsWith('fr') ? 'fr' : 'en'), T = WORDS[lang] || WORDS.en;
+document.documentElement.lang = lang; document.title = T.title;
+let ac;
+function wake() { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume() } catch {} }
+function tone(type, f1, f2, d, vol = .16, wait = 0) { if (!ac) return; try { const t = ac.currentTime + wait, o = ac.createOscillator(), a = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(f2, t + d); a.gain.setValueAtTime(vol, t); a.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(a).connect(ac.destination); o.start(t); o.stop(t + d) } catch {} }
+const sfx = { tap: () => tone('triangle', 600, 700, .05, .08), move: () => tone('triangle', 320, 200, .09), good: () => [660, 880].forEach((f, i) => tone('triangle', f, f, .12, .14, i * .08)), bad: () => tone('square', 200, 120, .18, .1),
+  win: () => [523, 659, 784, 1047].forEach((f, i) => tone('triangle', f, f * 1.01, .25, .16, i * .12)), lose: () => tone('triangle', 330, 140, .6, .18) };
+addEventListener('pointerdown', wake, true); addEventListener('keydown', wake, true);
+const goHome = () => { if (parent !== window) parent.postMessage('leons-world-library', '*'); else location.href = './#library' };
+const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e };
+function rng(seed) { let s = seed % 2147483647 || 1; return () => (s = s * 16807 % 2147483647) / 2147483647 }
+
+const BEST = 'leons-line-best-times';   // the hardest Robo-Yeti you have beaten: 1, 2 or 3
+let P = fresh0(), level = 1, over = null, busy = false, won = [], lastSq = -1;
+function vsEnd(text) { over = over || { title: text }; $('endbig').textContent = text; $('eText').textContent = ''; $('again').hidden = true; $('toMenu2').textContent = V.backWord; $('toMenu2').onclick = goHome; $('end').hidden = false; draw() }
+const V = Versus({
+  start() { level = 0; $('menu').hidden = true; for (const k of ['fresh', 'toMenu']) $(k).style.display = 'none'; start() },
+  apply(s, quiet) { const m = [+s[0], +s[1]]; if (over || !legal(P).some(x => x[0] === m[0] && x[1] === m[1])) return false; play(m, true, quiet) },
+  finished: () => !!(over && over.real), ended: vsEnd, redraw: () => draw()
+});
+const myTurn = () => !over && !busy && (V.on ? V.mine() : level === 0 || P.side === 1);
+function draw() {
+  const el = $('board'); el.textContent = '';
+  BOARD.forEach((n, i) => el.append(mk('div', (P.own[i] === 1 ? 'a' : P.own[i] === -1 ? 'b' : '') + (i === lastSq ? ' new' : '') + (won.includes(i) ? ' won' : ''), n)));
+  const ms = over ? [] : legal(P), mine = myTurn();
+  for (const w of [0, 1]) { const row = $('n' + w); row.textContent = ''; row.append(mk('b', '', T['n' + w])); for (let v = 1; v <= 9; v++) { const b = mk('button', P.mark[w] === v ? 'on' : '', v); b.disabled = !mine || !ms.some(m => m[0] === w && m[1] === v); b.onclick = () => play([w, v]); row.append(b) } }
+  $('sum').textContent = P.mark[0] && P.mark[1] ? P.mark[0] + ' × ' + P.mark[1] + ' = ' + P.mark[0] * P.mark[1] : P.mark[0] ? P.mark[0] + ' × ?' : '';
+  const step = !P.mark[0] ? T.first : !P.mark[1] ? T.second : null;
+  $('sayText').textContent = V.on ? (mine && step ? step : V.say()) : over ? over.title : busy ? T.think : step || (level ? T.you : T.turn[P.side + 1]);
+  $('dot').style.background = P.side === 1 ? 'var(--orange)' : '#12275a'; $('dot').hidden = !!over;
+}
+function start() { P = fresh0(); over = null; busy = false; won = []; lastSq = -1; $('end').hidden = true; draw() }
+function play(m, remote, quiet) {
+  const mover = P.side; P = make(P, m); lastSq = P.mark[0] && P.mark[1] ? BOARD.indexOf(P.mark[0] * P.mark[1]) : -1; if (!quiet) lastSq >= 0 ? sfx.good() : sfx.tap();
+  const w = winLine(P.own, mover), stuck = !w && !legal(P).length;
+  if (w || stuck) { const o = over = { real: true }; won = w || [];
+    if (V.on) { o.title = ''; if (!remote) { V.sent('' + m[0] + m[1], w ? 'win' : 'draw'); if (w) sfx.win(); setTimeout(() => vsEnd(V.endText()), 1100) } return draw() }
+    if (stuck) { o.title = o.big = T.draw; o.text = T.drawText } else if (level === 0) { o.title = o.big = T.sideWin[mover + 1]; o.text = ''; sfx.win() }
+    else if (mover === 1) { o.title = o.big = T.win; o.text = T.winText(T.levels[level]); sfx.win(); if (level > (+get(BEST) || 0)) put(BEST, level) } else { o.title = o.big = T.lose; o.text = T.loseText; sfx.lose() }
+    draw(); setTimeout(() => { if (over === o) { $('endbig').textContent = o.big; $('eText').textContent = o.text; $('end').hidden = false; $('again').focus() } }, 1200); return }
+  if (V.on && !remote) V.sent('' + m[0] + m[1], '');
+  draw(); if (!V.on && level > 0 && P.side === -1) { busy = true; draw(); const mine = P; setTimeout(() => { if (mine !== P || over) return; const r = think(P, level, RULES); busy = false; if (r) play(r) }, 650) }
+}
+$('fresh').onclick = start;
+function menu() {
+  $('ttl').textContent = T.short; $('mTitle').textContent = T.title; $('mText').textContent = T.text; $('mRules').textContent = T.rules;
+  const best = +get(BEST) || 0; $('mBest').textContent = best ? T.bestWin(T.levels[Math.min(best, 3)]) : T.none;
+  for (const x of document.querySelectorAll('[data-level]')) x.textContent = T.levels[+x.dataset.level];
+  $('home').textContent = $('home2').textContent = T.library; $('toMenu').textContent = $('toMenu2').textContent = T.menu; $('fresh').textContent = T.fresh; $('again').textContent = T.again; $('look').textContent = T.look;
+  $('end').hidden = true; $('menu').hidden = false;
+}
+for (const x of document.querySelectorAll('[data-level]')) x.onclick = () => { level = +x.dataset.level; $('menu').hidden = true; start() };
+$('toMenu').onclick = $('toMenu2').onclick = () => { over = over || { title: '' }; busy = false; menu() };
+$('again').onclick = start; $('look').onclick = () => { $('end').hidden = true }; $('home').onclick = $('home2').onclick = goHome;
+if (location.hash === '#test') window.__times = { state: () => ({ P, level, over, busy }), legal: () => legal(P) };
+menu(); draw(); if (V.on) $('menu').hidden = true;
+}
+</script>
+</body></html>

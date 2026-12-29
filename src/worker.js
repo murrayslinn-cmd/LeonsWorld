@@ -12,8 +12,26 @@ const MEDIA = { pic: { max: 500000, types: ['image/jpeg', 'image/png', 'image/we
   clip: { max: 1900000, types: ['video/mp4', 'video/webm'] }, spare: 40 };   // pictures and voice recordings for stories, and short clips for a challenge, in bytes. The database takes 2 MB at most in one row
 const CHALLENGE = { titleMax: 60, entryTitleMax: 40, starsEach: 3, keep: 12 };   // each player has 3 stars to give in a challenge, never to their own clip. The class keeps its last 12 challenges
 const LETTER = { min: 3, max: 600, perDay: 3, perClass: 300, kinds: ['idea', 'question', 'problem', 'hello'] };   // letters to the people who run the class. Nobody but the class parent sees one unless the parent passes it on
-const MATCH = { games: ['chess', 'four', 'draughts'], openEach: 8, movesMax: 600, stickers: 6, keepDays: 30 };   // board games against a classmate on another tablet. Stickers are numbers from a fixed list: no typed words
-const MOVE = { chess: /^[a-h][1-8][a-h][1-8][nbrq]?$/, four: /^[0-6]$/, draughts: /^\d{1,2}(-\d{1,2}){1,12}$/ };
+const MATCH = { games: ['chess', 'four', 'draughts', 'times', 'target', 'sudoku', 'cards', 'ships'], openEach: 8, movesMax: 600, stickers: 6, keepDays: 30 };   // board games against a classmate on another tablet. Stickers are numbers from a fixed list: no typed words
+const MOVE = { chess: /^[a-h][1-8][a-h][1-8][nbrq]?$/, four: /^[0-6]$/, draughts: /^\d{1,2}(-\d{1,2}){1,12}$/, times: /^[01][1-9]$/, target: /^s\d{1,2}$/, sudoku: /^t\d{1,5}$/, cards: /^(d|p-([abcd][1-9p]|w[0-3]-[abcd]))$/, ships: /^[0-7][0-7]$/ };
+// Yeti Cards: 44 cards. Four colours (a b c d), each with 1 to 9 and a +2 (p), and four wild yetis (w0 to w3). The server shuffles and only tells each player their own cards.
+const CARDS = { hand: 6 };
+function deal(seed) { const d = []; for (const c of 'abcd') for (const v of '123456789p') d.push(c + v); for (let i = 0; i < 4; i++) d.push('w' + i);
+  let s = seed % 2147483647 || 1; for (let i = d.length - 1; i > 0; i--) { s = s * 16807 % 2147483647; const j = s % (i + 1); [d[i], d[j]] = [d[j], d[i]] }
+  let k = 2 * CARDS.hand; while (d[k][0] === 'w' || d[k][1] === 'p') k++; [d[2 * CARDS.hand], d[k]] = [d[k], d[2 * CARDS.hand]]; return d }   // the first card on the table is always a plain number
+function cardsView(m, moves, mine) {   // replay the moves to see who has been dealt which cards
+  const d = deal(m.seed), got = [d.slice(0, CARDS.hand), d.slice(CARDS.hand, 2 * CARDS.hand)], played = [[], []]; let next = 2 * CARDS.hand + 1, plus = false;
+  const draw = (who, n) => { for (let i = 0; i < n && next < d.length; i++) got[who].push(d[next++]) };
+  moves.forEach((mv, i) => { const who = i % 2; if (plus) draw(who, 2); plus = false; if (mv[0] === 'd') draw(who, 1); const c = mv.split('-')[1]; if (c) { played[who].push(c); plus = c[1] === 'p' } });
+  if (plus && moves.length) draw(moves.length % 2, 2);   // a +2 was just played: the next player already holds the two cards
+  const hand = who => got[who].filter(c => !played[who].includes(c));
+  return { start: d[2 * CARDS.hand], mine: hand(mine), theirs: hand(1 - mine).length, left: d.length - next, hands: [hand(0), hand(1)] } }
+// Battleships: 8 by 8, ships of 4, 3, 3 and 2 squares. A secret is the squares of each ship, like "00,01,02,03;20,30,40;..."
+const SHIPS = [4, 3, 3, 2];
+function shipsOk(secret) { const ships = String(secret || '').split(';').map(s => s.split(',')); if (ships.length !== SHIPS.length) return false; const seen = new Set();
+  return ships.every((cells, i) => { if (cells.length !== SHIPS[i] || !cells.every(c => /^[0-7][0-7]$/.test(c) && !seen.has(c) && seen.add(c))) return false;
+    const rs = cells.map(c => +c[0]), cs = cells.map(c => +c[1]), row = rs.every(r => r === rs[0]), col = cs.every(c => c === cs[0]), line = (row ? cs : rs).slice().sort((x, y) => x - y);
+    return (row || col) && line.every((v, k) => !k || v === line[k - 1] + 1) }) }
 const PARENT = { passwordMin: 8, tries: 8, lockSeconds: 900 };   // 8 wrong parent passwords locks the parents' page for 15 minutes
 const RUDE = ['fuck', 'shit', 'bitch', 'cunt', 'dick', 'cock', 'pussy', 'nigg', 'fag', 'whore', 'slut', 'bastard', 'wank', 'penis', 'vagin', 'sex', 'porn', 'nazi', 'hitler', 'rape', 'kill',
   'merde', 'putain', 'pute', 'salope', 'salaud', 'connard', 'connasse', 'encul', 'nique', 'couille', 'batard', 'bordel', 'zizi', 'viol', 'tuer'];
@@ -265,7 +283,9 @@ async function api(request, env, path) {
   }
   const seeMatch = (m, full) => { const mine = m.a_id === me.id ? 0 : 1, moves = JSON.parse(m.moves);
     return { id: m.id, game: m.game, me: mine, opponent: mine ? m.a_name : m.b_name, status: m.status, result: m.result, count: moves.length, myTurn: m.status === 'playing' && moves.length % 2 === mine,
-      ...(full ? { moves, sticker: mine ? m.sticker_a : m.sticker_b, stickerN: mine ? m.sticker_a_n : m.sticker_b_n } : {}) } };
+      ...(full ? { moves, sticker: mine ? m.sticker_a : m.sticker_b, stickerN: mine ? m.sticker_a_n : m.sticker_b_n } : {}),
+      ...(full && m.game === 'cards' ? (v => ({ cards: { start: v.start, mine: v.mine, theirs: v.theirs, left: v.left } }))(cardsView(m, moves, mine)) : {}),
+      ...(full && m.game === 'ships' ? { ready: [!!m.secret_a, !!m.secret_b], secret: mine ? m.secret_b : m.secret_a, theirSecret: m.status === 'done' ? (mine ? m.secret_a : m.secret_b) : '' } : {}) } };
   const MATCH_ROW = 'SELECT m.*, pa.nickname AS a_name, pb.nickname AS b_name FROM matches m JOIN players pa ON pa.id = m.a_id JOIN players pb ON pb.id = m.b_id';
   if (path === '/api/matches' && method === 'GET') {
     await db.prepare("DELETE FROM matches WHERE class_id = ? AND updated_at < datetime('now', ?)").bind(me.class_id, '-' + MATCH.keepDays + ' days').run();
@@ -285,7 +305,7 @@ async function api(request, env, path) {
       const n = await db.prepare("SELECT (SELECT count(*) FROM matches WHERE (a_id = ?1 OR b_id = ?1) AND status IN ('invited', 'playing')) AS open, (SELECT count(*) FROM matches WHERE game = ?3 AND status IN ('invited', 'playing') AND ((a_id = ?1 AND b_id = ?2) OR (a_id = ?2 AND b_id = ?1))) AS same").bind(me.id, other.id, body.game).first();
       if (n.same) return fail('match-same', 409);
       if (n.open >= MATCH.openEach) return fail('match-many', 429);
-      const made = await db.prepare('INSERT INTO matches (class_id, game, a_id, b_id) VALUES (?, ?, ?, ?)').bind(me.class_id, body.game, me.id, other.id).run();
+      const made = await db.prepare('INSERT INTO matches (class_id, game, a_id, b_id, seed) VALUES (?, ?, ?, ?, ?)').bind(me.class_id, body.game, me.id, other.id, 1 + pick(2147483000)).run();
       return json({ id: made.meta.last_row_id });
     }
     const m = await db.prepare('SELECT * FROM matches WHERE id = ? AND (a_id = ? OR b_id = ?)').bind(Number(body.id) || 0, me.id, me.id).first();
@@ -296,13 +316,27 @@ async function api(request, env, path) {
       await db.prepare(`UPDATE matches SET status = ?, ${touch} WHERE id = ?`).bind(body.yes ? 'playing' : 'declined', m.id).run();
       return json({ ok: true });
     }
+    if (path === '/api/match/secret') {   // battleships: where I hid my ships. It can be set once, and the other player never sees it until the game is over
+      if (m.game !== 'ships' || m.status !== 'playing' || (mine ? m.secret_b : m.secret_a) || !shipsOk(body.secret)) return fail('bad-action');
+      await db.prepare(mine ? `UPDATE matches SET secret_b = ?, ${touch} WHERE id = ?` : `UPDATE matches SET secret_a = ?, ${touch} WHERE id = ?`).bind(String(body.secret), m.id).run();
+      return json({ ok: true });
+    }
     if (path === '/api/match/move') {
-      const move = String(body.move || ''), n = Number(body.n);
-      if (n === moves.length - 1 && moves[n] === move && n % 2 === mine) return json({ ok: true });   // the same move sent twice: fine
+      let move = String(body.move || ''); const n = Number(body.n);
+      if (n === moves.length - 1 && moves[n].slice(0, move.length) === move && n % 2 === mine) return json({ ok: true });   // the same move sent twice: fine
       if (m.status !== 'playing' || moves.length % 2 !== mine || n !== moves.length) return fail('not-your-turn', 409);
       if (!MOVE[m.game].test(move) || moves.length >= MATCH.movesMax) return fail('bad-move');
+      let over = body.over;
+      if (m.game === 'cards') { const v = cardsView(m, moves, mine), c = move.split('-')[1]; if (c && !v.mine.includes(c)) return fail('bad-move');   // you can only play a card you hold
+        const stuck = move === 'd' && !v.left && moves[moves.length - 1] === 'd'; if (!stuck && !(over === 'win' && c && v.mine.length === 1)) over = '' }   // a win is your last card; when the pile is empty and both pass, fewer cards wins
+      if (m.game === 'ships') {   // the server looks at the other player's hidden ships and writes the answer after the shot: m miss, h hit, s sunk
+        if (!m.secret_a || !m.secret_b) return fail('not-ready', 409);
+        const shots = moves.filter((x, i) => i % 2 === mine).map(x => x.slice(0, 2)); if (shots.includes(move)) return fail('bad-move');
+        const ships = (mine ? m.secret_a : m.secret_b).split(';').map(s => s.split(',')), hit = ships.find(s => s.includes(move)); shots.push(move);
+        move += !hit ? 'm' : hit.every(c => shots.includes(c)) ? 's' : 'h'; over = ships.every(s => s.every(c => shots.includes(c))) ? 'win' : '';
+      }
       moves.push(move);
-      const result = body.over === 'win' ? (mine ? 'b' : 'a') : body.over === 'draw' ? 'draw' : '';
+      const result = over === 'win' ? (mine ? 'b' : 'a') : over === 'lose' ? (mine ? 'a' : 'b') : over === 'draw' ? 'draw' : '';
       await db.prepare(`UPDATE matches SET moves = ?, status = ?, result = ?, ${touch} WHERE id = ?`).bind(JSON.stringify(moves), result ? 'done' : 'playing', result, m.id).run();
       return json({ ok: true });
     }

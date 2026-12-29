@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Number Target</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;900&display=swap">
+<style>
+/* The Library's games table: warm wood, a blue rack, orange and yellow counters. */
+:root{color-scheme:light;--ink:#12275a;--orange:#ff7a1a;--sun:#ffd21f;--wood:#6b3f1d;--rack:#1769e0}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;color:#fff;font:700 17px/1.35 Nunito,system-ui,sans-serif;overscroll-behavior:none}
+body{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;display:grid;grid-template-rows:auto auto 1fr auto;gap:8px;padding:10px 8px max(10px,2vh);justify-items:center;
+  background:repeating-linear-gradient(90deg,#6b3f1d 0 90px,#63391a 90px 180px)}
+h1,.big{font-family:"Lilita One",Impact,sans-serif;font-weight:400;line-height:1.05;margin:0}
+button{font:inherit;color:inherit;border:0;cursor:pointer}
+button:focus-visible{outline:4px solid var(--sun);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#top{width:min(100%,640px);display:flex;gap:8px;align-items:center}
+#top h1{flex:1;font-size:26px;text-align:center;color:var(--sun);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.alt{background:#fff;border-radius:14px;min-height:46px;padding:6px 14px;color:var(--ink);font-weight:900;box-shadow:0 3px 0 #0004;white-space:nowrap}
+.alt:disabled{opacity:.45;cursor:default}
+#say{width:min(100%,640px);min-height:46px;background:var(--ink);border-radius:14px;padding:8px 14px;text-align:center;display:flex;gap:10px;align-items:center;justify-content:center;font-weight:900}
+#say i{width:24px;height:24px;border-radius:50%;flex:none;border:3px solid #fff}
+#bar{width:min(100%,640px);display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.panel{position:fixed;inset:0;display:grid;place-items:center;padding:16px;overflow-y:auto;background:#2a1608cc;z-index:3}
+.card{background:var(--orange);color:#2a1000;border-radius:28px;padding:20px 20px 22px;width:min(440px,100%);text-align:center;box-shadow:0 8px 0 #b94a00;display:grid;gap:10px}
+.card h1{font-size:clamp(38px,11vw,52px);color:#fff;text-shadow:0 4px 0 #a23f00}
+.card p{margin:0}
+.go{font:400 25px "Lilita One",Impact,sans-serif;background:var(--ink);color:#fff;border-radius:18px;padding:10px 24px;box-shadow:0 5px 0 #060f2b;min-height:56px}
+.go:active{transform:translateY(4px);box-shadow:0 1px 0 #060f2b}
+.small{font-size:15px}
+.pill{justify-self:center;background:#2a1000;color:#ffd9b8;border-radius:14px;padding:8px 14px}
+#endbig{font:400 44px "Lilita One",Impact,sans-serif;color:#fff;text-shadow:0 4px 0 #a23f00;line-height:1.05}
+#goal{align-self:center;display:grid;gap:8px;justify-items:center;width:min(100%,520px)}
+#tgt{font:400 clamp(54px,16vw,84px) "Lilita One",Impact,sans-serif;color:var(--sun);line-height:1;background:#2a1608;border-radius:18px;padding:8px 28px}
+#tiles,#ops{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+#tiles button{min-width:64px;min-height:60px;border-radius:14px;background:#fff;color:var(--ink);font:400 28px "Lilita One",Impact,sans-serif;box-shadow:0 4px 0 #0005;padding:0 10px}
+#tiles button.on{background:var(--sun)}#tiles button.new{outline:4px solid var(--orange)}
+#ops button{width:60px;height:56px;border-radius:50%;background:var(--ink);color:#fff;font:400 30px "Lilita One",Impact,sans-serif;box-shadow:0 4px 0 #0005}
+#ops button.on{background:var(--orange)}#ops button:disabled{opacity:.4}
+#steps{min-height:44px;text-align:center;font-weight:900;color:#ffd9b8;white-space:pre-line}
+#eText{white-space:pre-line}
+</style>
+</head><body>
+<div id="top"><button class="alt" id="home"></button><h1 id="ttl"></h1><button class="alt" id="toMenu"></button></div>
+<div id="say" aria-live="polite"><i id="dot"></i><span id="sayText"></span></div>
+<div id="goal"><div id="tgt"></div><div id="tiles"></div><div id="ops"></div><div id="steps"></div></div>
+<div id="bar"><button class="alt" id="undo"></button><button class="alt" id="reset"></button><button class="alt" id="done" style="background:var(--sun)"></button></div>
+
+<div class="panel" id="menu"><div class="card">
+  <h1 id="mTitle"></h1>
+  <p id="mText"></p>
+  <p class="small" id="mRules"></p>
+  <p class="pill small" id="mBest"></p>
+  <button class="go" data-level="1"></button>
+  <button class="go" data-level="2"></button>
+  <button class="go" data-level="3"></button>
+  <button class="alt" id="home2"></button>
+</div></div>
+<div class="panel" id="end" hidden><div class="card">
+  <div id="endbig"></div>
+  <p id="eText"></p>
+  <button class="go" id="again"></button>
+  <button class="alt" id="look"></button>
+  <button class="alt" id="toMenu2"></button>
+</div></div>
+
+<script src="versus.js"></script>
+<script>
+{
+/* ===== NUMBER TARGET RULES: change these to change the game ===== */
+const RULES = {
+  puzzles: 5,                      // how many puzzles in one round
+  points: [[0, 10], [5, 7], [10, 5], [25, 2]],   // how far from the target you are, and the points for it: spot on = 10
+  // each level: how many numbers you get, how many may be big ones (25, 50, 75, 100), and the biggest target
+  levels: [null, { n: 4, big: 0, max: 60 }, { n: 5, big: 1, max: 300 }, { n: 6, big: 2, max: 999 }],
+  versusLevel: 2                   // the level used when you play a classmate
+};
+/* ================================================================ */
+
+/*ENGINE-START*/
+const OPS = { '+': (a, b) => a + b, '−': (a, b) => a - b, '×': (a, b) => a * b, '÷': (a, b) => b && a % b === 0 ? a / b : NaN };
+function solve(nums, target) {   // the closest you can get, and one way to do it
+  let best = { gap: Infinity, steps: [] };
+  const go = (list, steps) => { for (const v of list) { const gap = Math.abs(v - target); if (gap < best.gap) best = { gap, steps: steps.slice(), value: v } } if (best.gap === 0 || list.length < 2) return;
+    for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) { const a = Math.max(list[i], list[j]), b = Math.min(list[i], list[j]), rest = list.filter((_, k) => k !== i && k !== j);
+      for (const op in OPS) { const r = OPS[op](a, b); if (!(r > 0) || (op === '×' && b === 1) || (op === '÷' && b === 1)) continue; steps.push(a + ' ' + op + ' ' + b + ' = ' + r); go([...rest, r], steps); steps.pop(); if (best.gap === 0) return } } };
+  go(nums, []); return best;
+}
+function makePuzzle(level, rnd, R) {   // numbers, and a target that can be reached with them
+  const L = R.levels[level];
+  for (;;) { const nums = []; const bigs = Math.floor(rnd() * (L.big + 1)); for (let i = 0; i < bigs; i++) nums.push([25, 50, 75, 100][Math.floor(rnd() * 4)]); while (nums.length < L.n) nums.push(1 + Math.floor(rnd() * 10));
+    let list = nums.slice(), used = 0; while (list.length > 1 && used < L.n - 1) { const i = Math.floor(rnd() * list.length); let j = Math.floor(rnd() * (list.length - 1)); if (j >= i) j++; const a = Math.max(list[i], list[j]), b = Math.min(list[i], list[j]), ops = Object.keys(OPS), op = ops[Math.floor(rnd() * 4)], r = OPS[op](a, b);
+      if (!(r > 0) || r > L.max * 2) { used += .34; continue } list = list.filter((_, k) => k !== i && k !== j); list.push(r); used++ }
+    const target = list[list.length - 1]; if (target >= (level === 1 ? 11 : 30) && target <= L.max && !nums.includes(target)) return { nums: nums.sort((x, y) => y - x), target } }
+}
+const pointsFor = (gap, R) => { for (const [g, p] of R.points) if (gap <= g) return p; return 0 };
+/*ENGINE-END*/
+
+const WORDS = {
+  en: { title: 'Number Target', short: 'Number Target', text: 'Use the numbers to make the target. Five puzzles, ten points each.', rules: 'Tap a number, then + − × or ÷, then another number. The two numbers turn into the answer. Spot on is 10 points; close still scores. Press Done when you cannot get closer.',
+    levels: ['', 'Easy', 'Medium', 'Hard'], none: 'Best round: none yet. Robo-Yeti scored 30!', best: n => 'Your best round: ' + n + ' of 50', library: 'Library', menu: 'Menu', undo: 'Undo', reset: 'Start again', done: 'Done', again: 'Play again', look: 'Close', next: 'Next puzzle',
+    say: (n, all, pts) => 'Puzzle ' + n + ' of ' + all + '  ·  ' + pts + ' points', exact: 'Spot on! +10', close: (gap, p) => gap + ' away: +' + p, far: gap => gap + ' away: no points', way: 'One way to do it:', round: 'Round over', total: n => n + ' of 50 points', record: 'A new best!',
+    wait: n => 'Your score is in. Waiting for ' + n + ' to finish.', their: (n, s) => n + ' scored ' + s + '.', versus: n => 'Against ' + n + ': the same five puzzles.' },
+  fr: { title: 'Le Compte est Bon', short: 'Le Compte est Bon', text: 'Utilise les nombres pour atteindre la cible. Cinq problèmes, dix points chacun.', rules: 'Touche un nombre, puis + − × ou ÷, puis un autre nombre. Les deux nombres deviennent le résultat. Pile dessus : 10 points ; tout près, ça compte aussi. Appuie sur Fini quand tu ne peux pas faire mieux.',
+    levels: ['', 'Facile', 'Moyen', 'Difficile'], none: 'Meilleure manche : aucune. Robo-Yéti a fait 30 !', best: n => 'Ta meilleure manche : ' + n + ' sur 50', library: 'Bibliothèque', menu: 'Menu', undo: 'Annuler', reset: 'Recommencer', done: 'Fini', again: 'Rejouer', look: 'Fermer', next: 'Problème suivant',
+    say: (n, all, pts) => 'Problème ' + n + ' sur ' + all + '  ·  ' + pts + ' points', exact: 'Le compte est bon ! +10', close: (gap, p) => 'À ' + gap + ' près : +' + p, far: gap => 'À ' + gap + ' près : pas de point', way: 'Une façon de faire :', round: 'Manche terminée', total: n => n + ' points sur 50', record: 'Nouveau record !',
+    wait: n => 'Ton score est envoyé. On attend que ' + n + ' finisse.', their: (n, s) => n + ' a fait ' + s + '.', versus: n => 'Contre ' + n + ' : les cinq mêmes problèmes.' }
+};
+const $ = i => document.getElementById(i);
+const get = k => { try { return localStorage.getItem(k) } catch {} }, put = (k, v) => { try { localStorage.setItem(k, v) } catch {} };
+const lang = get('leons-world-lang') || ((navigator.language || 'en').toLowerCase().startsWith('fr') ? 'fr' : 'en'), T = WORDS[lang] || WORDS.en;
+document.documentElement.lang = lang; document.title = T.title;
+let ac;
+function wake() { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume() } catch {} }
+function tone(type, f1, f2, d, vol = .16, wait = 0) { if (!ac) return; try { const t = ac.currentTime + wait, o = ac.createOscillator(), a = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(f2, t + d); a.gain.setValueAtTime(vol, t); a.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(a).connect(ac.destination); o.start(t); o.stop(t + d) } catch {} }
+const sfx = { tap: () => tone('triangle', 600, 700, .05, .08), move: () => tone('triangle', 320, 200, .09), good: () => [660, 880].forEach((f, i) => tone('triangle', f, f, .12, .14, i * .08)), bad: () => tone('square', 200, 120, .18, .1),
+  win: () => [523, 659, 784, 1047].forEach((f, i) => tone('triangle', f, f * 1.01, .25, .16, i * .12)), lose: () => tone('triangle', 330, 140, .6, .18) };
+addEventListener('pointerdown', wake, true); addEventListener('keydown', wake, true);
+const goHome = () => { if (parent !== window) parent.postMessage('leons-world-library', '*'); else location.href = './#library' };
+const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e };
+function rng(seed) { let s = seed % 2147483647 || 1; return () => (s = s * 16807 % 2147483647) / 2147483647 }
+
+const BEST = 'leons-line-best-target';   // your best round, out of 50
+let level = 1, rnd = Math.random, n = 0, total = 0, puz = null, tiles = [], pickA = -1, op = '', log = [], history = [], shown = false, scores = [], roundDone = false;
+const KEEP = () => 'leons-world-target-m' + new URLSearchParams(location.search).get('m');   // my score for this game, kept until it is my turn to send it
+function vsShow(text) { $('endbig').textContent = text; $('eText').textContent = T.total(total) + '\n' + T.their(V.opponent, scores[1 - V.me]); $('again').hidden = true; $('toMenu2').textContent = V.backWord; $('toMenu2').onclick = goHome; $('end').hidden = false }
+const V = Versus({
+  start() { level = RULES.versusLevel; rnd = rng(7919 * V.match.id + 13); $('menu').hidden = true; $('toMenu').style.display = 'none'; const kept = get(KEEP()); if (kept !== null) { total = +kept; roundDone = true; shownEnd() } else begin() },
+  apply(s, quiet, i) { scores[i] = +s.slice(1) }, finished: () => scores.length >= 2 && scores[0] !== undefined && scores[1] !== undefined,
+  ended: text => vsShow(text),
+  redraw: () => { if (V.on && roundDone && V.mine() && scores[V.me] === undefined) { scores[V.me] = total; const first = V.count() === 0, them = scores[1 - V.me]; V.sent('s' + total, first ? '' : total > them ? 'win' : total < them ? 'lose' : 'draw'); if (!first) setTimeout(() => vsShow(V.endText()), 50) } draw() }
+});
+function begin() { n = 0; total = 0; roundDone = false; $('end').hidden = true; nextPuzzle() }
+function nextPuzzle() { n++; puz = makePuzzle(level, rnd, RULES); tiles = puz.nums.map(v => ({ v })); pickA = -1; op = ''; log = []; history = []; shown = false; $('end').hidden = true; draw() }
+function draw() {
+  if (!puz) return; $('tgt').textContent = puz.target;
+  const el = $('tiles'); el.textContent = ''; tiles.forEach((t, i) => { const b = mk('button', (i === pickA ? 'on' : '') + (t.fresh ? ' new' : ''), t.v); b.disabled = shown; b.onclick = () => tap(i); el.append(b) });
+  const ops = $('ops'); ops.textContent = ''; for (const o in OPS) { const b = mk('button', o === op ? 'on' : '', o); b.disabled = shown || pickA < 0; b.onclick = () => { op = o; sfx.tap(); draw() }; ops.append(b) }
+  $('steps').textContent = log.join('\n'); $('sayText').textContent = V.on && roundDone ? V.say() : T.say(n, RULES.puzzles, total); $('dot').hidden = true; $('undo').disabled = shown || !history.length; $('reset').disabled = shown || !history.length; $('done').disabled = shown;
+}
+function tap(i) {
+  if (pickA < 0 || !op) { pickA = pickA === i ? -1 : i; sfx.tap(); return draw() }
+  if (i === pickA) { pickA = -1; return draw() }
+  const a = tiles[pickA].v, b = tiles[i].v, r = OPS[op](Math.max(a, b), Math.min(a, b));
+  if (!(r > 0)) { sfx.bad(); return }   // the answer must be a whole number above zero
+  history.push({ tiles: tiles.map(t => ({ v: t.v })), log: log.slice() }); log.push(Math.max(a, b) + ' ' + op + ' ' + Math.min(a, b) + ' = ' + r);
+  tiles = tiles.filter((_, k) => k !== i && k !== pickA).map(t => ({ v: t.v })); tiles.push({ v: r, fresh: true }); pickA = -1; op = ''; sfx.move(); draw();
+  if (r === puz.target) finish();
+}
+$('undo').onclick = () => { const h = history.pop(); if (!h) return; tiles = h.tiles; log = h.log; pickA = -1; op = ''; draw() };
+$('reset').onclick = () => { tiles = puz.nums.map(v => ({ v })); log = []; history = []; pickA = -1; op = ''; draw() };
+$('done').onclick = () => finish();
+function finish() {
+  const gap = Math.min(...tiles.map(t => Math.abs(t.v - puz.target))), pts = pointsFor(gap, RULES), sol = solve(puz.nums, puz.target); total += pts; shown = true; pts === 10 ? sfx.win() : pts ? sfx.good() : sfx.lose(); draw();
+  const last = n >= RULES.puzzles;
+  $('endbig').textContent = gap === 0 ? T.exact : pts ? T.close(gap, pts) : T.far(gap); $('eText').textContent = gap === 0 ? '' : T.way + '\n' + sol.steps.join('\n');
+  $('again').textContent = last ? T.round : T.next; $('again').hidden = false; $('again').onclick = () => last ? endRound() : nextPuzzle(); $('toMenu2').hidden = V.on; $('end').hidden = false;
+}
+function endRound() { roundDone = true; const best = +get(BEST) || 0, rec = total > best; if (rec && !V.on) put(BEST, total); if (V.on) { put(KEEP(), total); return shownEnd() }
+  $('endbig').textContent = T.total(total); $('eText').textContent = rec ? T.record : T.best(Math.max(best, total)); $('again').textContent = T.again; $('again').onclick = begin; $('toMenu2').hidden = false; $('end').hidden = false; sfx.win() }
+function shownEnd() { puz = puz || { target: '', nums: [] }; $('endbig').textContent = T.total(total); $('eText').textContent = T.wait(V.opponent); $('again').hidden = true; $('toMenu2').hidden = false; $('toMenu2').textContent = V.backWord; $('toMenu2').onclick = goHome; $('end').hidden = false; draw() }
+function menu() {
+  $('ttl').textContent = T.short; $('mTitle').textContent = T.title; $('mText').textContent = T.text; $('mRules').textContent = T.rules; const best = +get(BEST) || 0; $('mBest').textContent = best ? T.best(best) : T.none;
+  for (const x of document.querySelectorAll('[data-level]')) x.textContent = T.levels[+x.dataset.level];
+  $('home').textContent = $('home2').textContent = T.library; $('toMenu').textContent = $('toMenu2').textContent = T.menu; $('undo').textContent = T.undo; $('reset').textContent = T.reset; $('done').textContent = T.done; $('look').textContent = T.look;
+  $('end').hidden = true; $('menu').hidden = false;
+}
+for (const x of document.querySelectorAll('[data-level]')) x.onclick = () => { level = +x.dataset.level; rnd = Math.random; $('menu').hidden = true; begin() };
+$('toMenu').onclick = $('toMenu2').onclick = menu; $('look').onclick = () => { $('end').hidden = true }; $('home').onclick = $('home2').onclick = goHome;
+if (location.hash === '#test') window.__target = { state: () => ({ n, total, puz, tiles: tiles.map(t => t.v), level }), solve, makePuzzle };
+menu(); if (V.on) $('menu').hidden = true;
+}
+</script>
+</body></html>

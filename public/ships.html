@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Battleships</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;900&display=swap">
+<style>
+/* The Library's games table: warm wood, a blue rack, orange and yellow counters. */
+:root{color-scheme:light;--ink:#12275a;--orange:#ff7a1a;--sun:#ffd21f;--wood:#6b3f1d;--rack:#1769e0}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;color:#fff;font:700 17px/1.35 Nunito,system-ui,sans-serif;overscroll-behavior:none}
+body{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;display:grid;grid-template-rows:auto auto 1fr auto;gap:8px;padding:10px 8px max(10px,2vh);justify-items:center;
+  background:repeating-linear-gradient(90deg,#6b3f1d 0 90px,#63391a 90px 180px)}
+h1,.big{font-family:"Lilita One",Impact,sans-serif;font-weight:400;line-height:1.05;margin:0}
+button{font:inherit;color:inherit;border:0;cursor:pointer}
+button:focus-visible{outline:4px solid var(--sun);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#top{width:min(100%,640px);display:flex;gap:8px;align-items:center}
+#top h1{flex:1;font-size:26px;text-align:center;color:var(--sun);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.alt{background:#fff;border-radius:14px;min-height:46px;padding:6px 14px;color:var(--ink);font-weight:900;box-shadow:0 3px 0 #0004;white-space:nowrap}
+.alt:disabled{opacity:.45;cursor:default}
+#say{width:min(100%,640px);min-height:46px;background:var(--ink);border-radius:14px;padding:8px 14px;text-align:center;display:flex;gap:10px;align-items:center;justify-content:center;font-weight:900}
+#say i{width:24px;height:24px;border-radius:50%;flex:none;border:3px solid #fff}
+#bar{width:min(100%,640px);display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.panel{position:fixed;inset:0;display:grid;place-items:center;padding:16px;overflow-y:auto;background:#2a1608cc;z-index:3}
+.card{background:var(--orange);color:#2a1000;border-radius:28px;padding:20px 20px 22px;width:min(440px,100%);text-align:center;box-shadow:0 8px 0 #b94a00;display:grid;gap:10px}
+.card h1{font-size:clamp(38px,11vw,52px);color:#fff;text-shadow:0 4px 0 #a23f00}
+.card p{margin:0}
+.go{font:400 25px "Lilita One",Impact,sans-serif;background:var(--ink);color:#fff;border-radius:18px;padding:10px 24px;box-shadow:0 5px 0 #060f2b;min-height:56px}
+.go:active{transform:translateY(4px);box-shadow:0 1px 0 #060f2b}
+.small{font-size:15px}
+.pill{justify-self:center;background:#2a1000;color:#ffd9b8;border-radius:14px;padding:8px 14px}
+#endbig{font:400 44px "Lilita One",Impact,sans-serif;color:#fff;text-shadow:0 4px 0 #a23f00;line-height:1.05}
+#seas{align-self:center;width:min(100%,560px);display:grid;gap:8px;justify-items:center}
+.sea{display:grid;grid-template-columns:repeat(8,1fr);grid-auto-rows:1fr;gap:2px;background:#0b3f96;padding:4px;border-radius:12px}
+#their{width:min(100vw - 16px,100dvh - 420px,440px);aspect-ratio:1}#mine{width:min(46vw,190px);aspect-ratio:1}
+.sea button,.sea div{background:#36a9e8;border-radius:4px;padding:0;display:grid;place-items:center;font:900 clamp(12px,4vw,22px) Nunito,sans-serif;color:#fff}
+.sea .ship{background:#6b7280}.sea .m{background:#bfe3ff}.sea .m::after{content:"•";color:#0b3f96}.sea .h{background:var(--orange)}.sea .h::after{content:"✹"}.sea .s{background:#c2182b}.sea .s::after{content:"✖"}
+.sea button:disabled{cursor:default}.sea button:not(:disabled):hover{background:#7fd0ff}
+#seas h2{font:400 18px "Lilita One",Impact,sans-serif;color:var(--sun);margin:0}
+</style>
+</head><body>
+<div id="top"><button class="alt" id="home"></button><h1 id="ttl"></h1><button class="alt" id="toMenu"></button></div>
+<div id="say" aria-live="polite"><i id="dot"></i><span id="sayText"></span></div>
+<div id="seas"><h2 id="h1"></h2><div class="sea" id="their"></div><h2 id="h2"></h2><div class="sea" id="mine"></div></div>
+<div id="bar"><button class="alt" id="shuffle"></button><button class="alt" id="ready" style="background:var(--sun)"></button><button class="alt" id="fresh"></button></div>
+
+<div class="panel" id="menu"><div class="card">
+  <h1 id="mTitle"></h1>
+  <p id="mText"></p>
+  <p class="small" id="mRules"></p>
+  <p class="pill small" id="mBest"></p>
+  <button class="go" data-level="1"></button>
+  <button class="go" data-level="2"></button>
+  <button class="go" data-level="3"></button>
+  <button class="alt" id="home2"></button>
+</div></div>
+<div class="panel" id="end" hidden><div class="card">
+  <div id="endbig"></div>
+  <p id="eText"></p>
+  <button class="go" id="again"></button>
+  <button class="alt" id="look"></button>
+  <button class="alt" id="toMenu2"></button>
+</div></div>
+
+<script src="versus.js"></script>
+<script>
+{
+/* ===== BATTLESHIPS RULES =====
+   The sea is 8 by 8 and the ships are 4, 3, 3 and 2 squares long. The server checks the same sizes, so change them in both places. */
+const FLEET = [4, 3, 3, 2];
+/* ============================= */
+
+/*ENGINE-START*/
+// A square is written row then column, like "34". A fleet is written "00,01,02,03;20,30,40;..." (one ship after another).
+function randomFleet(rnd) { for (;;) { const used = new Set(), ships = []; let ok = true;
+  for (const len of FLEET) { let placed = false; for (let t = 0; t < 60 && !placed; t++) { const across = rnd() < .5, r = Math.floor(rnd() * (across ? 8 : 9 - len)), c = Math.floor(rnd() * (across ? 9 - len : 8)), cells = [];
+      for (let k = 0; k < len; k++) cells.push('' + (across ? r : r + k) + (across ? c + k : c)); if (cells.some(x => used.has(x))) continue; cells.forEach(x => used.add(x)); ships.push(cells); placed = true } if (!placed) { ok = false; break } }
+  if (ok) return ships.map(s => s.join(',')).join(';') } }
+function shotResult(fleet, shots, cell) {   // shots already includes this one. m miss, h hit, s sunk
+  const ship = fleet.split(';').map(s => s.split(',')).find(s => s.includes(cell)); return !ship ? 'm' : ship.every(c => shots.includes(c)) ? 's' : 'h' }
+const allSunk = (fleet, shots) => fleet.split(/[;,]/).every(c => shots.includes(c));
+function board(moves, who) {   // what player "who" knows about the other sea: every shot and what happened
+  const b = {}; moves.forEach((m, i) => { if (i % 2 === who) b[m.slice(0, 2)] = m[2] });
+  for (const k in b) if (b[k] === 's') { const todo = [k]; while (todo.length) { const c = todo.pop(), r = +c[0], q = +c[1]; for (const n of ['' + (r - 1) + q, '' + (r + 1) + q, '' + r + (q - 1), '' + r + (q + 1)]) if (b[n] === 'h') { b[n] = 's'; todo.push(n) } } }
+  return b }
+function robotShot(known, level, rnd) {   // Easy shoots anywhere. Medium and Hard go round a hit until the ship sinks. Hard also hunts on every other square
+  const free = []; for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) if (!known['' + r + c]) free.push('' + r + c);
+  if (level > 1) { const near = []; for (const k in known) if (known[k] === 'h') { const r = +k[0], c = +k[1]; for (const n of ['' + (r - 1) + c, '' + (r + 1) + c, '' + r + (c - 1), '' + r + (c + 1)]) if (free.includes(n)) near.push(n) } if (near.length) return near[Math.floor(rnd() * near.length)] }
+  const hunt = level === 3 ? free.filter(k => (+k[0] + +k[1]) % 2 === 0) : free, pool = hunt.length ? hunt : free; return pool[Math.floor(rnd() * pool.length)] }
+/*ENGINE-END*/
+
+const WORDS = {
+  en: { title: 'Battleships', short: 'Battleships', text: 'Hide your four ships, then find the yeti\'s before he finds yours.', rules: 'Press Shuffle until you like where your ships are, then Ready. Tap a square of the big sea to fire. Orange is a hit, red is a ship sunk, a dot is a miss. You take turns.',
+    levels: ['', 'Easy', 'Medium', 'Hard'], none: 'Beat Robo-Yeti to win a medal!', bestWin: l => 'Hardest Robo-Yeti beaten: ' + l, library: 'Library', menu: 'Menu', fresh: 'New game', again: 'Play again', look: 'Look at the sea', shuffle: 'Shuffle my ships', ready: 'Ready!',
+    place: 'Your ships are the grey squares. Shuffle, then press Ready.', waitThem: n => 'Waiting for ' + n + ' to hide their ships.', you: 'Your turn: tap a square.', think: 'Robo-Yeti is aiming...', their: 'Their sea: tap to fire', mine: 'Your sea',
+    hit: 'Hit!', miss: 'Miss.', sunk: 'Ship sunk!', win: 'You win!', lose: 'Robo-Yeti wins!', loseText: 'All your ships are sunk. Have another go!', winText: l => 'You beat Robo-Yeti on ' + l + '!' },
+  fr: { title: 'Bataille Navale', short: 'Bataille Navale', text: 'Cache tes quatre bateaux, puis trouve ceux du yéti avant qu\'il trouve les tiens.', rules: 'Appuie sur Mélanger jusqu\'à ce que tes bateaux soient bien cachés, puis sur Prêt. Touche une case de la grande mer pour tirer. Orange : touché. Rouge : coulé. Un point : à l\'eau. Chacun son tour.',
+    levels: ['', 'Facile', 'Moyen', 'Difficile'], none: 'Bats Robo-Yéti pour gagner une médaille !', bestWin: l => 'Robo-Yéti le plus fort battu : ' + l, library: 'Bibliothèque', menu: 'Menu', fresh: 'Nouvelle partie', again: 'Rejouer', look: 'Regarder la mer', shuffle: 'Mélanger mes bateaux', ready: 'Prêt !',
+    place: 'Tes bateaux sont les cases grises. Mélange, puis appuie sur Prêt.', waitThem: n => 'On attend que ' + n + ' cache ses bateaux.', you: 'À toi : touche une case.', think: 'Robo-Yéti vise...', their: 'Sa mer : touche pour tirer', mine: 'Ta mer',
+    hit: 'Touché !', miss: 'À l\'eau.', sunk: 'Coulé !', win: 'Tu as gagné !', lose: 'Robo-Yéti a gagné !', loseText: 'Tous tes bateaux sont coulés. Retente ta chance !', winText: l => 'Tu as battu Robo-Yéti en niveau ' + l + ' !' }
+};
+const $ = i => document.getElementById(i);
+const get = k => { try { return localStorage.getItem(k) } catch {} }, put = (k, v) => { try { localStorage.setItem(k, v) } catch {} };
+const lang = get('leons-world-lang') || ((navigator.language || 'en').toLowerCase().startsWith('fr') ? 'fr' : 'en'), T = WORDS[lang] || WORDS.en;
+document.documentElement.lang = lang; document.title = T.title;
+let ac;
+function wake() { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume() } catch {} }
+function tone(type, f1, f2, d, vol = .16, wait = 0) { if (!ac) return; try { const t = ac.currentTime + wait, o = ac.createOscillator(), a = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(f2, t + d); a.gain.setValueAtTime(vol, t); a.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(a).connect(ac.destination); o.start(t); o.stop(t + d) } catch {} }
+const sfx = { tap: () => tone('triangle', 600, 700, .05, .08), move: () => tone('triangle', 320, 200, .09), good: () => [660, 880].forEach((f, i) => tone('triangle', f, f, .12, .14, i * .08)), bad: () => tone('square', 200, 120, .18, .1),
+  win: () => [523, 659, 784, 1047].forEach((f, i) => tone('triangle', f, f * 1.01, .25, .16, i * .12)), lose: () => tone('triangle', 330, 140, .6, .18) };
+addEventListener('pointerdown', wake, true); addEventListener('keydown', wake, true);
+const goHome = () => { if (parent !== window) parent.postMessage('leons-world-library', '*'); else location.href = './#library' };
+const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e };
+function rng(seed) { let s = seed % 2147483647 || 1; return () => (s = s * 16807 % 2147483647) / 2147483647 }
+
+const BEST = 'leons-line-best-ships';   // the hardest Robo-Yeti you have beaten: 1, 2 or 3
+let level = 1, fleet = randomFleet(Math.random), foe = '', moves = [], placed = false, over = null, busy = false, note = '';
+const V = Versus({
+  start() { $('menu').hidden = true; for (const k of ['toMenu', 'fresh']) $(k).style.display = 'none'; if (V.match.secret) { fleet = V.match.secret; placed = true } },
+  apply(s, quiet, i) { if (!quiet) { s[2] === 'm' ? sfx.tap() : sfx.good(); if (i % 2 === V.me) note = s[2] === 'm' ? T.miss : s[2] === 's' ? T.sunk : T.hit } },
+  finished: () => { const ms = V.match ? V.match.moves : []; return [0, 1].some(w => Object.values(board(ms, w)).filter(x => x === 's').length >= FLEET.reduce((a, b) => a + b, 0)) },
+  ended: text => { over = { title: text }; $('endbig').textContent = text; $('eText').textContent = ''; $('again').hidden = true; $('toMenu2').textContent = V.backWord; $('toMenu2').onclick = goHome; $('end').hidden = false }, redraw: () => { if (V.match && V.match.secret) { fleet = V.match.secret; placed = true } draw() }
+});
+const list = () => V.on ? (V.match ? V.match.moves : []) : moves, me = () => V.on ? V.me : 0;
+const bothReady = () => V.on ? !!(V.match && V.match.ready && V.match.ready[0] && V.match.ready[1]) : placed;
+const myTurn = () => !over && !busy && placed && bothReady() && (V.on ? V.mine() : moves.length % 2 === 0);
+function draw() {
+  const ms = list(), known = board(ms, me()), theirs = board(ms, 1 - me()), ships = fleet.split(/[;,]/), can = myTurn();
+  const a = $('their'); a.textContent = ''; for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) { const k = '' + r + c, b = mk('button', known[k] || ''); b.disabled = !can || !!known[k]; b.setAttribute('aria-label', (r + 1) + ', ' + (c + 1)); b.onclick = () => fire(k); a.append(b) }
+  const m = $('mine'); m.textContent = ''; for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) { const k = '' + r + c; m.append(mk('div', (theirs[k] || '') + (ships.includes(k) && !theirs[k] ? ' ship' : ''))) }
+  $('h1').textContent = T.their; $('h2').textContent = T.mine; $('their').style.opacity = placed ? 1 : .35; $('shuffle').hidden = $('ready').hidden = placed;
+  $('sayText').textContent = !placed ? T.place : !bothReady() ? T.waitThem(V.opponent) : over ? over.title : busy ? T.think : V.on ? (can ? (note ? note + ' ' : '') + T.you : V.say()) : (note ? note + ' ' : '') + T.you; $('dot').hidden = true;
+}
+$('shuffle').onclick = () => { fleet = randomFleet(Math.random); sfx.tap(); draw() };
+$('ready').onclick = async () => { placed = true; sfx.good(); if (V.on) await V.secret(fleet); else foe = randomFleet(Math.random); draw() };
+async function fire(k) {
+  if (!myTurn()) return; note = '';
+  if (V.on) { await V.post(k); return draw() }
+  const shots = moves.filter((_, i) => i % 2 === 0).map(x => x.slice(0, 2)); shots.push(k); const res = shotResult(foe, shots, k); moves.push(k + res); note = res === 'm' ? T.miss : res === 's' ? T.sunk : T.hit; res === 'm' ? sfx.tap() : sfx.good();
+  if (allSunk(foe, shots)) return finish(true); busy = true; draw();
+  setTimeout(() => { if (over) return; const kn = board(moves, 1), s = robotShot(kn, level, Math.random), rs = moves.filter((_, i) => i % 2 === 1).map(x => x.slice(0, 2)); rs.push(s); moves.push(s + shotResult(fleet, rs, s)); busy = false; if (allSunk(fleet, rs)) return finish(false); draw() }, 850);
+}
+function finish(won) { const o = over = { title: won ? T.win : T.lose }; busy = false; won ? sfx.win() : sfx.lose(); if (won && level > (+get(BEST) || 0)) put(BEST, level); draw();
+  setTimeout(() => { if (over === o) { $('endbig').textContent = o.title; $('eText').textContent = won ? T.winText(T.levels[level]) : T.loseText; $('again').hidden = false; $('end').hidden = false } }, 900) }
+function start() { fleet = randomFleet(Math.random); foe = ''; moves = []; placed = false; over = null; busy = false; note = ''; $('end').hidden = true; draw() }
+function menu() {
+  $('ttl').textContent = T.short; $('mTitle').textContent = T.title; $('mText').textContent = T.text; $('mRules').textContent = T.rules; const best = +get(BEST) || 0; $('mBest').textContent = best ? T.bestWin(T.levels[Math.min(best, 3)]) : T.none;
+  for (const x of document.querySelectorAll('[data-level]')) x.textContent = T.levels[+x.dataset.level];
+  $('home').textContent = $('home2').textContent = T.library; $('toMenu').textContent = $('toMenu2').textContent = T.menu; $('fresh').textContent = T.fresh; $('again').textContent = T.again; $('look').textContent = T.look; $('shuffle').textContent = T.shuffle; $('ready').textContent = T.ready;
+  $('end').hidden = true; $('menu').hidden = false;
+}
+for (const x of document.querySelectorAll('[data-level]')) x.onclick = () => { level = +x.dataset.level; $('menu').hidden = true; start() };
+$('fresh').onclick = $('again').onclick = start; $('toMenu').onclick = $('toMenu2').onclick = () => { over = over || { title: '' }; menu() }; $('look').onclick = () => { $('end').hidden = true }; $('home').onclick = $('home2').onclick = goHome;
+if (location.hash === '#test') window.__ships = { state: () => ({ fleet, foe, moves, placed, over, busy, level }), board };
+menu(); draw(); if (V.on) $('menu').hidden = true;
+}
+</script>
+</body></html>

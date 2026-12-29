@@ -119,3 +119,11 @@ CREATE TABLE IF NOT EXISTS matches (        -- a board game between two players 
 );
 CREATE INDEX IF NOT EXISTS matches_a ON matches(a_id, status);
 CREATE INDEX IF NOT EXISTS matches_b ON matches(b_id, status);
+CREATE TABLE IF NOT EXISTS ghosts (         -- a player's best run of a race, saved so classmates can race against it. data is where the rider was every quarter second
+  player_id INTEGER NOT NULL REFERENCES players(id),
+  game TEXT NOT NULL,
+  score REAL NOT NULL,
+  data TEXT NOT NULL,
+  updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (player_id, game)
+);

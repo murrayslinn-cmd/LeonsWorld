@@ -152,7 +152,7 @@ async function parentApi(db, path, body) {
     if (body.action === 'unlock') await db.prepare('UPDATE players SET key_fails = 0 WHERE id = ?').bind(id).run();
     else if (body.action === 'owner') await db.prepare('UPDATE classes SET owner_player_id = ? WHERE id = ?').bind(id, cls.id).run();   // this player's mailbox gets the letters
     else if (body.action === 'remove') await db.batch([db.prepare('DELETE FROM entry_stars WHERE player_id = ? OR entry_id IN (SELECT id FROM entries WHERE player_id = ?)').bind(id, id)]
-      .concat([db.prepare('UPDATE classes SET owner_player_id = NULL WHERE owner_player_id = ?').bind(id)], [db.prepare('DELETE FROM matches WHERE a_id = ? OR b_id = ?').bind(id, id)], ['scores', 'devices', 'media', 'stories', 'entries', 'letters'].map(t => db.prepare(`DELETE FROM ${t} WHERE player_id = ?`).bind(id)), db.prepare('DELETE FROM players WHERE id = ?').bind(id)));
+      .concat([db.prepare('UPDATE classes SET owner_player_id = NULL WHERE owner_player_id = ?').bind(id)], [db.prepare('DELETE FROM matches WHERE a_id = ? OR b_id = ?').bind(id, id)], ['scores', 'devices', 'media', 'stories', 'entries', 'letters', 'ghosts'].map(t => db.prepare(`DELETE FROM ${t} WHERE player_id = ?`).bind(id)), db.prepare('DELETE FROM players WHERE id = ?').bind(id)));
     else return fail('bad-action');
     return json({ ok: true });
   }
@@ -249,6 +249,16 @@ async function api(request, env, path) {
   }
 
   // ----- playing a classmate on another tablet -----
+  if (path === '/api/ghost' && method === 'POST') {   // my best run of a race. Only a better one replaces it
+    const game = String(body.game || ''), score = Number(body.score), xs = Array.isArray(body.xs) ? body.xs.slice(0, 600).map(n => Math.round(Number(n) || 0)) : [];
+    if (!GAME_NAME.test(game) || !LOWER_IS_BETTER.test(game) || !(score > 0 && score < 1e6) || xs.length < 8) return fail('bad-ghost');
+    await db.prepare("INSERT INTO ghosts (player_id, game, score, data) VALUES (?, ?, ?, ?) ON CONFLICT (player_id, game) DO UPDATE SET score = excluded.score, data = excluded.data, updated_at = datetime('now') WHERE excluded.score < ghosts.score").bind(me.id, game, score, JSON.stringify(xs)).run();
+    return json({ ok: true });
+  }
+  if (path === '/api/ghosts' && method === 'GET') {   // the fastest classmates' runs of one race
+    const rows = await db.prepare('SELECT g.score, g.data, p.nickname FROM ghosts g JOIN players p ON p.id = g.player_id WHERE p.class_id = ? AND p.hidden = 0 AND g.game = ? AND g.player_id != ? ORDER BY g.score LIMIT 8').bind(me.class_id, String(new URL(request.url).searchParams.get('game') || ''), me.id).all();
+    return json({ ghosts: rows.results.map(g => ({ nickname: g.nickname, t: g.score, xs: JSON.parse(g.data) })) });
+  }
   if (path === '/api/classmates') {
     const rows = await db.prepare('SELECT id, nickname FROM players WHERE class_id = ? AND id != ? AND hidden = 0 ORDER BY nick_key').bind(me.class_id, me.id).all();
     return json({ players: rows.results });

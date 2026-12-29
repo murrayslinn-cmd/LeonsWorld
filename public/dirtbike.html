@@ -51,6 +51,7 @@ kbd{font:inherit;background:#fff;border-radius:6px;padding:1px 8px}
   <p class="small" id="mHow"></p>
   <p class="pill small" id="mBest"></p>
   <button class="go" id="start"></button>
+  <button class="alt" id="ghostBtn" hidden></button>
   <button class="alt" id="home"></button>
 </div></div>
 <div class="panel" id="end" hidden><div class="card">
@@ -75,6 +76,7 @@ const RULES = {
   flipBoost: 160,     // extra speed for landing a flip
   padBoost: 220,      // extra speed from a yellow turbo strip
   rivals: [400, 430, 460],   // how fast the three other riders go
+  ghosts: 2,                 // how many classmates' ghosts race with you (their best runs, shown see-through with their names)
   robot: 30           // Robo-Rider's time to beat, in seconds
 };
 // The track, from the top of the mountain to the bottom. at = how far along, size = how big.
@@ -93,13 +95,13 @@ const WORDS = {
   en: { title: 'Dirt Bikes', text: 'Race three riders down the mountain. Fly off the jumps, land on both wheels and do a flip if you dare!',
     howK: 'The bike goes by itself. Press <kbd>Space</kbd> to jump: over logs, over mud, and right at the top of a ramp for a BIG jump. In the air, <kbd>←</kbd> <kbd>→</kbd> lean you round for a flip.',
     howT: 'The bike goes by itself. Tap JUMP to hop over logs and mud, and right at the top of a ramp for a BIG jump. In the air, the arrows lean you round for a flip.', start: 'Start the engine!', home: 'Summer Resort', gas: 'JUMP', big: 'BIG JUMP!', bonk: 'Bonk! Jump over the logs!', over: 'Over the log!', turbo: 'TURBO!', wobble: 'Wobbly landing!', sound: 'Sound', muted: 'Muted', quit: 'Stop',
-    best: n => 'Your best: ' + n + ' s', none: 'No time yet.', robot: n => 'Robo-Rider: ' + n + ' s. Can you beat it?', beat: 'You beat Robo-Rider!', place: n => ['1st', '2nd', '3rd', '4th'][n - 1] + ' of 4', go: 'GO!',
+    best: n => 'Your best: ' + n + ' s', none: 'No time yet.', robot: n => 'Robo-Rider: ' + n + ' s. Can you beat it?', beat: 'You beat Robo-Rider!', place: (n, all) => (['1st', '2nd', '3rd'][n - 1] || n + 'th') + ' of ' + all, go: 'GO!',
     flip: 'BACKFLIP!', front: 'FRONT FLIP!', double: 'DOUBLE FLIP!', perfect: 'Perfect landing!', crash: ['Wipeout!', 'Face full of mud!', 'Ouch! Back on the bike!', 'Whoops!'], mud: 'MUD! Jump over it next time!', air: 'BIG AIR!',
     endT: ['YOU WIN!', '2nd place!', '3rd place!', '4th place!'], secs: 'seconds', record: 'New record!', again: 'Race again', menu: 'Back' },
   fr: { title: 'Motocross', text: 'Fais la course contre trois pilotes en descendant la montagne. Décolle sur les bosses, atterris sur les deux roues et tente un salto si tu oses !',
     howK: 'La moto avance toute seule. Appuie sur <kbd>Espace</kbd> pour sauter : par-dessus les troncs, la boue, et tout en haut d\'un tremplin pour un GROS saut. En l\'air, <kbd>←</kbd> <kbd>→</kbd> te font tourner pour un salto.',
     howT: 'La moto avance toute seule. Touche SAUTE pour passer les troncs et la boue, et tout en haut d\'un tremplin pour un GROS saut. En l\'air, les flèches te font tourner pour un salto.', start: 'Démarre le moteur !', home: 'Station d\'Été', gas: 'SAUTE', big: 'GROS SAUT !', bonk: 'Bonk ! Saute par-dessus les troncs !', over: 'Par-dessus le tronc !', turbo: 'TURBO !', wobble: 'Atterrissage qui tangue !', sound: 'Son', muted: 'Son coupé', quit: 'Arrêter',
-    best: n => 'Ton record : ' + n + ' s', none: 'Pas encore de temps.', robot: n => 'Robo-Pilote : ' + n + ' s. Peux-tu le battre ?', beat: 'Tu as battu Robo-Pilote !', place: n => ['1er', '2e', '3e', '4e'][n - 1] + ' sur 4', go: 'PARTEZ !',
+    best: n => 'Ton record : ' + n + ' s', none: 'Pas encore de temps.', robot: n => 'Robo-Pilote : ' + n + ' s. Peux-tu le battre ?', beat: 'Tu as battu Robo-Pilote !', place: (n, all) => (n === 1 ? '1er' : n + 'e') + ' sur ' + all, go: 'PARTEZ !',
     flip: 'SALTO ARRIÈRE !', front: 'SALTO AVANT !', double: 'DOUBLE SALTO !', perfect: 'Atterrissage parfait !', crash: ['Gamelle !', 'La tête dans la boue !', 'Aïe ! Remonte en selle !', 'Oups !'], mud: 'DE LA BOUE ! Saute par-dessus la prochaine fois !', air: 'GROS SAUT !',
     endT: ['TU GAGNES !', '2e place !', '3e place !', '4e place !'], secs: 'secondes', record: 'Nouveau record !', again: 'Refaire la course', menu: 'Retour' }
 };
@@ -146,6 +148,9 @@ const slope = x => Math.atan((ground(x + 5) - ground(x - 5)) / 10);
 const inMud = x => TRACK.some(f => f.kind === 'mud' && x > f.at && x < f.at + f.size);
 
 let mode = 'menu', s = null, last = 0, words = [];
+// ----- ghosts: the best runs of classmates, fetched once. Only at leonsworld.app, for a player who has joined a class -----
+let GHOSTS = [], ghostOn = true, me = null; try { me = JSON.parse(localStorage.getItem('leons-world-player')) } catch {}
+if (me) fetch('/api/ghosts?game=mx', { headers: { authorization: 'Bearer ' + me.token } }).then(r => r.ok ? r.json() : null).then(d => { if (d && d.ghosts) { GHOSTS = d.ghosts; if (mode === 'menu') menu() } }).catch(() => {});
 const key = { gas: 0, back: 0, fwd: 0, brake: 0 };
 let jumpAsk = 0;   // a JUMP press waits here for a moment, so pressing a tiny bit early still works
 const say = (t, c = '#12275a', big = 0) => { words.push({ t, c, big, age: 0 }); if (words.length > 3) words.shift() };
@@ -153,26 +158,29 @@ const say = (t, c = '#12275a', big = 0) => { words.push({ t, c, big, age: 0 }); 
 function begin() {
   mode = 'play'; words = [];
   s = { t: 0, count: 3.4, x: 60, y: ground(60), v: 0, vx: 0, vy: 0, a: slope(60), w: 0, air: false, spun: 0, airT: 0, crash: 0, done: 0, time: 0, camY: ground(60), dust: [], mudTold: 0, used: {}, stun: 0,
-    riv: RULES.rivals.map((v, i) => ({ v, x: 60 - (i + 1) * 4, c: COLS[i], fin: 0, wob: i * 2.1 })), shown: -1, beeps: 4 };
+    riv: RULES.rivals.map((v, i) => ({ v, x: 60 - (i + 1) * 4, c: COLS[i], fin: 0, wob: i * 2.1 })), shown: -1, beeps: 4, trace: [] };
+  if (ghostOn) for (const gh of GHOSTS.slice(0, RULES.ghosts)) s.riv.push({ ghost: true, name: gh.nickname, xs: gh.xs, t: gh.t, v: 300, x: 60, c: '#ffffff', fin: 0, wob: 0 });   // classmates' best runs race with you
   $('menu').hidden = $('end').hidden = true; $('hud').hidden = false; $('pad').classList.add('on'); hud();
 }
 function place() { return 1 + s.riv.filter(r => r.fin ? (!s.done || r.fin < s.time) : r.x > s.x).length }
-function hud() { $('time').textContent = s.time.toFixed(1); $('place').textContent = T.place(place()) }
+function hud() { $('time').textContent = s.time.toFixed(1); $('place').textContent = T.place(place(), s.riv.length + 1) }
 function fall() { s.crash = 1.15; s.air = false; s.v = 90; s.w = 0; s.spun = 0; say(T.crash[Math.floor(rnd(0, 4))], '#d92f2f', 1); sfx.crash() }
 function finish() {
   s.done = 1; const p = place(), t = +s.time.toFixed(1), best = +get(BEST) || 0, rec = !best || t < best; if (rec) put(BEST, t);
+  { s.trace.push(FINISH + 1); if (me) fetch('/api/ghost', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + me.token }, body: JSON.stringify({ game: 'mx', score: t, xs: s.trace }) }).catch(() => {}) }
   p === 1 ? sfx.yay() : sfx.land();
   setTimeout(() => { if (mode !== 'play') return; mode = 'end'; engine(0, 0); $('hud').hidden = true; $('pad').classList.remove('on'); $('end').hidden = false;
-    $('eTitle').textContent = T.endT[p - 1]; $('endbig').textContent = t.toFixed(1);
+    $('eTitle').textContent = T.endT[p - 1] || T.place(p, s.riv.length + 1); $('endbig').textContent = t.toFixed(1);
     $('eText').textContent = T.secs + '. ' + (rec ? T.record : T.best(best.toFixed(1))) + ' ' + (t < RULES.robot ? T.beat : T.robot(RULES.robot)) }, 1300);
 }
 function step(dt) {
   s.t += dt; for (const w of words) w.age += dt; words = words.filter(w => w.age < 1.8);
   for (const p of s.dust) { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt } s.dust = s.dust.filter(p => p.t < .5);
   if (s.count > 0) { s.count -= dt; const n = Math.ceil(s.count); if (n !== s.beeps && n >= 0) { s.beeps = n; if (n > 0 && n < 4) sfx.beep(440); if (n === 0) { sfx.beep(880); say(T.go, '#0b7a4b', 1) } } if (s.count > 0) return }
-  for (const r of s.riv) { if (r.fin) { r.x += r.v * .5 * dt; continue } const slow = 1; r.x += r.v * slow * (1 + .06 * Math.sin(s.t * .7 + r.wob) + clamp((s.x - r.x) / 2600, -.12, .12)) * dt;   // they wait a little if you fall behind, and chase if you get away
+  for (const r of s.riv) { if (r.ghost && !r.fin) { const k = s.time / .25, i = Math.floor(k); r.x = i >= r.xs.length - 1 ? FINISH + 1 : r.xs[i] + (r.xs[i + 1] - r.xs[i]) * (k - i); if (r.x >= FINISH) r.fin = r.t; continue }
+    if (r.fin) { r.x += r.v * .5 * dt; continue } const slow = 1; r.x += r.v * slow * (1 + .06 * Math.sin(s.t * .7 + r.wob) + clamp((s.x - r.x) / 2600, -.12, .12)) * dt;   // they wait a little if you fall behind, and chase if you get away
     if (r.x >= FINISH) r.fin = s.time + .001 }
-  if (!s.done) s.time += dt;
+  if (!s.done) { s.time += dt; while (s.time >= s.trace.length * .25) s.trace.push(Math.round(s.x)) }   // remember where you were every quarter second: that is your ghost
   const gas = !s.done && !key.brake && s.stun <= 0, lean = key.fwd - key.back; jumpAsk = Math.max(0, jumpAsk - dt); s.stun = Math.max(0, s.stun - dt);
   if (s.crash > 0) { s.crash -= dt; s.x += s.v * dt; s.y = ground(s.x); s.a = slope(s.x); if (s.crash <= 0) s.v = 140 }
   else if (!s.air) {
@@ -253,7 +261,8 @@ function draw() {
   { const sx = X(40), y = Y(ground(40)); if (sx > -200) { line('#12275a', 8, sx - 20, y, sx - 20, y - 150); box(sx - 60, y - 170, 80, 34, 8, '#ff7a1a'); text('START', sx - 20, y - 146, 20, '#fff') } }
   if (mode === 'menu') return;
   for (const p of s.dust) { g.globalAlpha = 1 - p.t / .5; el(X(p.x), Y(p.y), 6 + p.t * 16, 6 + p.t * 16, p.c); g.globalAlpha = 1 }
-  for (const r of s.riv) { const rx = X(r.x); if (rx < -80 || rx > W + 80) continue; let hop = 0; for (const f of TRACK) { if (f.kind === 'jump') { const d = r.x - f.at, L = f.size * 4; if (d > 0 && d < L) hop = Math.sin(d / L * Math.PI) * f.size * .8 } if (f.kind === 'log' || f.kind === 'mud') { const L = f.kind === 'log' ? 130 : f.size + 60, d = r.x - f.at + (f.kind === 'log' ? 65 : 30); if (d > 0 && d < L) hop = Math.max(hop, Math.sin(d / L * Math.PI) * 46) } } bike(rx, Y(ground(r.x)) - hop, hop ? 0 : slope(r.x), r.c, 0, 0) }
+  for (const r of s.riv) { const rx = X(r.x); if (rx < -80 || rx > W + 80) continue; let hop = 0; for (const f of TRACK) { if (f.kind === 'jump') { const d = r.x - f.at, L = f.size * 4; if (d > 0 && d < L) hop = Math.sin(d / L * Math.PI) * f.size * .8 } if (f.kind === 'log' || f.kind === 'mud') { const L = f.kind === 'log' ? 130 : f.size + 60, d = r.x - f.at + (f.kind === 'log' ? 65 : 30); if (d > 0 && d < L) hop = Math.max(hop, Math.sin(d / L * Math.PI) * 46) } } if (r.ghost) g.globalAlpha = .55; bike(rx, Y(ground(r.x)) - hop, hop ? 0 : slope(r.x), r.c, 0, 0); g.globalAlpha = 1;
+    if (r.ghost) { g.font = '900 15px Nunito,sans-serif'; g.textAlign = 'center'; g.fillStyle = '#12275a'; g.fillText(r.name, rx, Y(ground(r.x)) - hop - 62); g.textAlign = 'left' } }
   bike(X(s.x), Y(s.y), s.a, '#ff7a1a', 1, s.crash > 0 ? (1.15 - s.crash) * 11 : 0);
   // who is where
   const bx = W / 2 - 120, by = H < 500 ? 70 : 92; box(bx - 8, by - 9, 256, 18, 9, '#12275acc'); for (const r of s.riv) el(bx + clamp(r.x / FINISH, 0, 1) * 240, by, 6, 6, r.c); el(bx + clamp(s.x / FINISH, 0, 1) * 240, by, 8, 8, '#ff7a1a');
@@ -275,9 +284,11 @@ function menu() {
   mode = 'menu'; engine(0, 0); $('menu').hidden = false; $('end').hidden = true; $('hud').hidden = true; $('pad').classList.remove('on');
   const best = +get(BEST) || 0;
   $('mTitle').textContent = T.title; $('mText').textContent = T.text; $('mHow').innerHTML = document.body.classList.contains('touch') ? T.howT : T.howK;
+  $('ghostBtn').hidden = !GHOSTS.length; $('ghostBtn').textContent = (lang === 'fr' ? (ghostOn ? 'Fantômes : oui (' : 'Fantômes : non (') : (ghostOn ? 'Ghosts: on (' : 'Ghosts: off (')) + GHOSTS.slice(0, RULES.ghosts).map(x => x.nickname + ' ' + x.t.toFixed(1)).join(', ') + ')';
   $('mBest').textContent = (best ? T.best(best.toFixed(1)) : T.none) + ' ' + (best && best < RULES.robot ? T.beat : T.robot(RULES.robot));
 }
 $('start').textContent = T.start; $('again').textContent = T.again; $('toMenu').textContent = T.menu; $('home').textContent = T.home; $('quit').textContent = T.quit; $('snd').textContent = T.sound; $('gas').textContent = T.gas;
+$('ghostBtn').onclick = () => { ghostOn = !ghostOn; menu() };
 $('start').onclick = () => { wake(); begin() }; $('again').onclick = () => begin(); $('toMenu').onclick = menu; $('quit').onclick = menu;
 $('snd').onclick = () => { mute = !mute; $('snd').textContent = mute ? T.muted : T.sound; $('snd').blur() };
 $('home').onclick = () => { engine(0, 0); location.href = 'leons-resort.html#summer' };

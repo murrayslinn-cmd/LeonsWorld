@@ -60,16 +60,18 @@ CREATE TABLE IF NOT EXISTS media (          -- pictures and voice recordings chi
 );
 CREATE INDEX IF NOT EXISTS media_story ON media(story_id);
 CREATE INDEX IF NOT EXISTS media_player ON media(player_id, story_id);
-CREATE TABLE IF NOT EXISTS challenges (     -- a challenge the class parent starts, like "best slow-mo crash". One is open at a time
+CREATE TABLE IF NOT EXISTS challenges (     -- a box on Léon's Workbench that someone has sent something to, or one the class parent made. All can be open at once
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   class_id INTEGER NOT NULL REFERENCES classes(id),
   title_en TEXT NOT NULL,
   title_fr TEXT NOT NULL,
   status TEXT NOT NULL DEFAULT 'open',      -- 'open' takes clips and stars; 'closed' shows the winners
-  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  box TEXT                                  -- the id of a box in public/bench.js. Empty for a box the class parent made
 );
 CREATE INDEX IF NOT EXISTS challenges_class ON challenges(class_id, id);
-CREATE TABLE IF NOT EXISTS entries (        -- one clip per player per challenge
+CREATE UNIQUE INDEX IF NOT EXISTS challenges_box ON challenges(class_id, box);
+CREATE TABLE IF NOT EXISTS entries (        -- one clip or photo per player per box
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   challenge_id INTEGER NOT NULL REFERENCES challenges(id),
   class_id INTEGER NOT NULL REFERENCES classes(id),

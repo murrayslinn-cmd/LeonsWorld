@@ -121,8 +121,8 @@ a:focus-visible,button:focus-visible{outline:4px solid var(--sun);outline-offset
     <g class="dot" id="arcdot" hidden transform="translate(427 449)"><circle r="15" fill="#e0162b" stroke="#fff" stroke-width="3"/><text y="6.5" font-size="18" fill="#fff"></text></g></a>
   <a class="place sign tile" href="#stars" data-cx="552" data-pad="24" data-max="122" tabindex="-1" aria-hidden="true"><rect class="tag" y="516" height="36" rx="18" fill="#12275a"/><text id="starsign" y="541" font-size="20" fill="#fff">Trophies</text>
     <g transform="translate(552 476)"><g class="thing"><circle r="34" fill="#ffd21f" stroke="#fff" stroke-width="4"/><path d="M-12 -17h24v8q0 15 -12 18q-12 -3 -12 -18z" fill="#12275a"/><path d="M-12 -13q-9 0 -8 8t9 7M12 -13q9 0 8 8t-9 7" fill="none" stroke="#12275a" stroke-width="3.5" stroke-linecap="round"/><path d="M-3 8h6v7h-6z" fill="#12275a"/><path d="M-11 15h22v5h-22z" fill="#12275a"/></g></g></a>
-  <a class="place sign tile" href="#challenge" data-cx="316" data-pad="24" data-ta="chAria" aria-label="Open the Challenge"><rect class="tag" y="640" height="36" rx="18" fill="#12275a"/><text id="chsign" y="665" font-size="20" fill="#fff" data-t="challenge">Challenge</text>
-    <g transform="translate(316 600)"><g class="thing"><circle r="34" fill="#ff7a1a" stroke="#fff" stroke-width="4"/><path d="M-12 -19v38" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M-10 -17h26l-8 9l8 9h-26z" fill="#fff"/></g></g></a>
+  <a class="place sign tile" href="#workbench" data-cx="316" data-pad="24" data-max="136" data-ta="chAria" aria-label="Open the Workbench"><rect class="tag" y="640" height="36" rx="18" fill="#12275a"/><text id="chsign" y="665" font-size="20" fill="#fff" data-t="challenge">Workbench</text>
+    <g transform="translate(316 600)"><g class="thing"><circle r="34" fill="#ff7a1a" stroke="#fff" stroke-width="4"/><g transform="rotate(-38)"><path d="M-4 -8h8v28q0 3 -4 3t-4 -3z" fill="#fff"/><path d="M-16 -20h24q8 0 10 9h-10v4h-24z" fill="#12275a"/></g></g></g></a>
   <a class="place sign tile" href="#letters" data-cx="484" data-pad="24" data-ta="ltAria" aria-label="Open the Letterbox"><rect class="tag" y="640" height="36" rx="18" fill="#12275a"/><text id="lettersign" y="665" font-size="20" fill="#fff">Letterbox</text>
     <g transform="translate(484 600)"><g class="thing"><circle r="34" fill="#c8102e" stroke="#fff" stroke-width="4"/><path d="M-20 -14h40v28h-40z" fill="#fff" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><path d="M-19 -12l19 14l19 -14" fill="none" stroke="#c8102e" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></g></g>
     <g class="dot" id="ltdot" hidden transform="translate(511 573)"><circle r="15" fill="#e0162b" stroke="#fff" stroke-width="3"/><text y="6.5" font-size="18" fill="#fff"></text></g></a>
@@ -364,13 +364,30 @@ a:focus-visible,button:focus-visible{outline:4px solid var(--sun);outline-offset
 .env .paper{position:relative;display:none;margin-top:10px;background:#fff;border-radius:6px;padding:12px 14px;white-space:pre-wrap;overflow-wrap:anywhere;font:700 17px/1.5 var(--talk);background-image:repeating-linear-gradient(#fff 0 27px,#d7e3f7 27px 28px)}
 .env.open .paper{display:block}.env.open .new{display:none}
 .apitem textarea{font:700 16px var(--talk);border-radius:12px;border:3px solid #9db4e6;padding:8px 10px;width:100%;min-height:70px;color:var(--ink);background:#fff}
-#challenge .card{background:#fff;box-shadow:0 8px 0 #b94a00;text-align:left;width:min(620px,100%)}
-#challenge .card{color:var(--ink)}
-#challenge h1{text-align:center;color:#b94a00;font-size:clamp(34px,9vw,46px)}
-#chNow{background:var(--orange);color:#2a1000;border-radius:18px;padding:12px 14px;text-align:center;font:400 26px/1.1 var(--show)}
-#chNow small{display:block;font:900 15px var(--talk);margin-top:4px}
-#chStudio,#chJoin{text-decoration:none;text-align:center;display:grid;place-items:center}
-#chLeft{text-align:center;font-weight:900;margin:0;min-height:1.4em}
+#workbench{background:#7a4a22;color:#fff}
+#workbench .card{background:#fff7e8;box-shadow:0 8px 0 #4a2a10;text-align:left;width:min(680px,100%);color:var(--ink)}
+#workbench h1{text-align:center;color:#a34400;font-size:clamp(32px,8.6vw,46px)}#workbench h2{font-size:23px;margin:0}
+#bench{display:grid;gap:14px}
+.bshelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));row-gap:14px}
+.bshelf>*{border-bottom:12px solid #8a5426;box-shadow:0 4px 0 #0002;padding:0 6px;display:grid;align-items:end}
+.box{position:relative;display:grid;gap:2px;width:100%;text-align:center;background:#d9a566;border:4px solid #8a5426;border-bottom-width:2px;border-radius:8px 8px 2px 2px;padding:12px 6px 8px;color:var(--ink);cursor:pointer;font:900 15px var(--talk)}
+.box::before{content:"";position:absolute;left:50%;top:0;width:26px;height:12px;margin-left:-13px;background:#f3dcb0}
+.box svg{width:100%;height:78px;background:#fff7e8;border-radius:8px}.box b{font:400 20px/1.1 var(--show);min-height:44px;display:grid;place-items:center;overflow-wrap:anywhere}
+.box .n{position:absolute;left:-4px;top:-4px;min-width:32px;height:32px;border-radius:8px 0 12px 0;background:#8a5426;color:#fff;display:grid;place-items:center;font:400 18px var(--show);z-index:1}
+.box .tick{position:absolute;right:4px;top:4px;width:32px;height:32px;border-radius:50%;background:#0d7d3e;color:#fff;border:3px solid #fff;display:grid;place-items:center;z-index:1}
+.box:disabled{background:#c9b89c;cursor:default}.box:disabled svg{opacity:.5}
+.kit{display:inline-block;justify-self:center;border-radius:10px;padding:2px 10px;font:900 14px var(--talk);background:#0d7d3e;color:#fff}.kit.buy{background:#6a2fc0}
+.bmission{background:var(--orange);color:#2a1000;border-radius:18px;padding:12px 14px;font:900 19px/1.35 var(--talk)}
+.bpart{background:#fff;border-radius:18px;padding:12px 14px;display:grid;gap:8px;border:3px solid #ecd3a8}.bpart ul{margin:0;padding-left:22px;line-height:1.5}
+.bsafe{background:#ffe1e1;border-radius:14px;padding:10px 14px;font-weight:900;color:#8a0f1f}
+.bsteps{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;list-style:none;margin:0;padding:0}
+.bsteps li{background:var(--snow);border-radius:14px;padding:10px;display:grid;gap:6px;align-content:start}.bsteps svg{width:100%;height:130px;background:#fff;border-radius:10px}
+.bpart details summary{font:400 21px var(--show);cursor:pointer;min-height:44px;display:flex;align-items:center;color:#6a2fc0}.bpart details p{line-height:1.5}
+#bSend{display:grid;gap:8px}#bSend img{max-width:100%;max-height:260px;border-radius:12px;justify-self:center}#bErr{min-height:1.4em;font-weight:900;color:#c2182b;margin:0}
+.bfile{position:relative;display:grid;place-items:center;overflow:hidden}.bfile input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:60px}.bfile:focus-within{outline:4px solid #1769e0}
+.clip img,.apitem img.build{width:100%;max-height:60vh;object-fit:contain;border-radius:12px;background:#fff;display:block}
+#workbench .alt{min-height:52px;padding:6px 18px;border-radius:16px;background:var(--sun);color:var(--ink);font:900 18px var(--talk);box-shadow:0 4px 0 #b38c00;cursor:pointer}
+a.go,a.alt{text-decoration:none;text-align:center;display:grid;place-items:center}
 #chList{display:grid;gap:10px}
 .clip{background:var(--snow);border-radius:16px;padding:10px 12px;display:grid;gap:8px}
 .clip b{overflow-wrap:anywhere}.clip i{font-style:normal;font-size:15px;color:#5b78c7}
@@ -491,17 +508,9 @@ a:focus-visible,button:focus-visible{outline:4px solid var(--sun);outline-offset
     <div class="ltpart" id="ltSentPart"><h2 data-t="ltMine"></h2><div id="ltSent"></div></div>
   </div>
 </section>
-<section id="challenge" class="room" hidden>
-  <a class="back" href="#world" data-t="back">Back to Léon's World</a>
-  <div class="card">
-    <h1 data-t="chTitle">Challenge</h1>
-    <div id="chNow"></div>
-    <p class="small" id="chSay"></p>
-    <a class="go" id="chStudio" href="#slowmo" data-t="chStudio"></a>
-    <a class="alt" id="chJoin" href="#me" data-t="writeJoinGo" hidden></a>
-    <p id="chLeft"></p>
-    <div id="chList"></div>
-  </div>
+<section id="workbench" class="room" hidden>
+  <a class="back" id="bBack" href="#world"></a>
+  <div class="card"><div id="bench"></div></div>
 </section>
 <section id="approve" class="room" hidden>
   <a class="back" href="#parents" data-t="parents">For parents</a>
@@ -529,6 +538,7 @@ a:focus-visible,button:focus-visible{outline:4px solid var(--sun);outline-offset
 <div id="knock" hidden role="status" aria-live="polite"><span id="knockText"></span><div id="knockBtns"></div></div>
 <section id="line" hidden><iframe id="game" title="Winter Resort" allow="fullscreen" ></iframe></section>
 
+<script src="bench.js"></script>
 <script>
 /* ===== LÉON'S WORLD RULES: change these to change your world ===== */
 const WORLD = {
@@ -536,14 +546,13 @@ const WORLD = {
   secretCode: 'magicears1',   // type this in the Magic Show to see how the trick works
   robotHeard: 10              // Robo-Yeti has heard this many jokes. Hear more to beat him!
 };
-// Ideas for challenges. The crew parent taps one to start it, or types a new one. English first, then French.
+// Ideas for extra boxes on the Workbench. The crew parent taps one to add it, or types a new one. English first, then French. The boxes with full instructions are in bench.js.
 const CHALLENGE_IDEAS = [
   ['Best slow-mo crash', 'Le plus beau crash au ralenti'],
   ['Longest slow-mo jump', 'Le plus long saut au ralenti'],
   ['Closest photo finish', 'L\'arrivée la plus serrée'],
   ['Best domino run', 'La plus belle chute de dominos'],
-  ['Biggest splash', 'Le plus gros plouf'],
-  ['Fastest car: show your speed trap', 'La voiture la plus rapide : montre ton radar']
+  ['Biggest splash', 'Le plus gros plouf']
 ];
 // The jokes. English jokes for English, French jokes for French: they are different jokes, not translations.
 // Add your own like this:  ['The question?', 'The funny answer!'],
@@ -848,18 +857,19 @@ const WORDS = {
 
     apLetters: 'Letters', apNoLetters: 'No letters.', apNoOwner: 'Nobody has a mailbox yet. In Players below, choose whose mailbox gets the letters you pass on.', apOwnerIs: n => 'Letters you pass on go to the mailbox of ' + n + '. Only you see a letter until you pass it on.',
     apPass: n => 'Put it in the mailbox of ' + n, apPassed: 'In the mailbox, not opened yet.', apPassedOpen: 'In the mailbox, opened.', apReply: 'Send this answer', apReplyAgain: 'Change the answer', apReplyHint: 'Write an answer. It goes back to the child in an envelope.', apMakeOwner: 'Give this player the mailbox', apIsOwner: 'This player has the mailbox.',
-    chTitle: 'Challenge', chStudio: 'Slow-Mo Studio', chNone: 'No challenge yet', chOpen: 'Open now: send your clip!', chClosed: 'Finished. Here are the results.',
-    chRules: 'Make a slow-mo clip in the Studio, up to 10 seconds. Toys and cars only: no people and no faces. A grown-up watches every clip first. You have 3 stars to give to the clips you like best.',
-    chLive: 'The Studio works anywhere. The challenge only works at leonsworld.app.', chJoin: 'The Studio is open to everyone. Join the crew to enter the challenge and give stars.',
-    chLeft: n => n ? 'You have ' + n + ' star' + (n > 1 ? 's' : '') + ' left to give.' : 'You have given all your stars. Tap a yellow star to take it back.', chEmpty: 'No clips yet. Be the first!',
-    chWatch: 'Watch', chMine: 'Your clip', chWaiting: 'Your clip: waiting for a grown-up', chStar: n => 'Give a star. It has ' + n, chPlace: ['1st place', '2nd place', '3rd place'],
-    apChallenge: 'Challenge', apChNew: 'Start a new challenge', apChSay: 'Tap an idea or type your own. The challenge before it closes. It stays open until you close it.', apChEn: 'The challenge in English', apChFr: 'The challenge in French',
-    apChStart: 'Start it', apShow: 'Show it to the crew', apIsOpen: 'open', apIsClosed: 'finished', apChClose: 'Close it and show the results', apChOpen: 'Open it again', apChNoClips: 'No clips yet.',
-    apTitle: 'Crew parent', apSay: 'For the parent who runs this crew. Read new stories before they go on the shelf, start challenges and watch the clips, and remove players.',
+    chTitle: 'Léon\'s Workbench', chStudio: 'Slow-Mo Studio', chSay: 'Pick a box, build what is inside, show the crew. No rush: the boxes stay here.', chShelf: 'Back to the shelf', chHome: 'Stuff from home', chKit: 'Needs a kit', chSoon: 'Coming soon', chBuilt: 'Built', chBuilds: n => n === 1 ? '1 build' : n + ' builds',
+    chNeed: 'What you need', chHow: 'How to build it', chOwn: 'Now make it your own', chScience: 'The secret science', chScienceTap: 'Tap to open the secret science', chDid: 'I built it!', chUndo: 'Built! Tap again if you have not finished', chOther: 'Can you do it? Show the crew!',
+    chShow: 'Show the crew', chRules: 'Send one photo or one clip of what you built. No people and no faces: only the build. A grown-up looks at it first.', chLive: 'Showing the crew only works at leonsworld.app.', chJoin: 'Join the crew to show what you built and see what your friends made.',
+    chPhoto: 'Choose a photo', chPhotoNew: 'Choose another photo', chClip: 'Make a clip in the Studio', chName: 'Give it a name', chSend: 'Send my photo', chSending: 'Sending...', chSent: 'Sent! A grown-up will look at it first.', chAgain: 'You have already sent one here. A new one replaces it.', chWall: 'What the crew built',
+    chLeft: n => n ? 'You have ' + n + ' star' + (n > 1 ? 's' : '') + ' left to give in this box.' : 'You have given all your stars in this box. Tap a yellow star to take it back.', chEmpty: 'Nothing here yet. Be the first!',
+    chWatch: 'Watch', chMine: 'Yours', chWaiting: 'Yours: waiting for a grown-up', chStar: n => 'Give a star. It has ' + n,
+    apChallenge: 'Workbench', apChNew: 'Add a box of your own', apChSay: 'Tap an idea or type your own. It goes on the shelf with the others and stays there until you take it off.', apChEn: 'The box in English', apChFr: 'The box in French',
+    apChStart: 'Add it', apShow: 'Show it to the crew', apIsOpen: 'on the shelf', apIsClosed: 'put away', apChClose: 'Take it off the shelf', apChOpen: 'Put it back', apChNoClips: 'Nothing sent yet.', apLook: 'Look',
+    apTitle: 'Crew parent', apSay: 'For the parent who runs this crew. Read new stories before they go on the shelf, look at what the crew built, and remove players.',
     apFirst: 'This crew has no parent password yet. Choose one now, at least 8 letters or numbers, and press the button again. Whoever sets it first runs the crew, so do it today.',
     lblPass: 'Parent password', apOpen: 'Open', apSet: 'Set this password', apHoles: 'Mini golf holes', apNoHoles: 'No holes yet.', apHole: (name, who, par) => name + ' (' + who + ', par ' + par + ')', apWaiting: 'Stories waiting', apNone: 'Nothing is waiting.', apShelf: 'Stories on the shelf', apNoShelf: 'None yet.', apPlayers: 'Players',
     approve: 'Put on the shelf', del: 'Delete', sure: 'Sure? Tap again', remove: 'Remove player', unlock: 'Unlock', nScores: n => n + (n === 1 ? ' score' : ' scores'), apLocked: 'Too many wrong tries. Try again in 15 minutes.', parentsLink: 'I run the crew: stories and players',
-    challenge: 'Challenge', chAria: 'Open the Challenge', soon: 'SOON', tap: 'Tap a place to go there', back: "Back to Léon's World",
+    challenge: 'Workbench', chAria: 'Open the Workbench', soon: 'SOON', tap: 'Tap a place to go there', back: "Back to Léon's World",
     parents: 'For parents', friends: 'Play with friends', lblClass: 'Secret code', lblNick: 'Your nickname', lblKey: 'Your player key',
     joinSay: 'Ask a grown-up for the secret code. Then choose a nickname. Do not use your real name!', backSay: 'Type your secret code, your nickname and your player key.',
     join: 'Join!', comeIn: 'Come in!', haveKey: 'I already have a player key', amNew: 'I am new here',
@@ -875,23 +885,23 @@ const WORDS = {
       'nick-rude': 'Not that one! Choose a friendly nickname.', 'nick-taken': 'Somebody already has that nickname. Try another one.', 'class-full': 'This crew is full. Tell a grown-up.',
       'no-player': 'I cannot find that player in that crew.', 'wrong-key': 'That is not the right player key.', locked: 'Too many wrong tries. Ask a grown-up to unlock it.', server: 'Something went wrong. Try again in a minute.',
       'story-title': 'Your story needs a title (2 to 60 letters).', 'story-short': 'That is very short! Write a bit more.', 'story-long': 'That is too long. Make it shorter.', 'story-wait': 'You already have 3 stories waiting. Wait for a grown-up to read them.', 'story-full': 'The shelf is full. Tell a grown-up.', 'media-big': 'That picture or recording is too big.', 'media-type': 'That kind of file does not work here.', 'media-many': 'Too many pictures and recordings are waiting. Send a story first.', 'media-gone': 'A picture or recording went missing. Add it again.',
-      'wrong-password': 'That is not the right password.', 'short-password': 'Choose at least 8 letters or numbers.', 'already-set': 'This crew already has a parent password.' },
+      'wrong-password': 'That is not the right password.', 'short-password': 'Choose at least 8 letters or numbers.', 'already-set': 'This crew already has a parent password.', 'entry-title': 'Give it a name first (2 to 40 letters).', 'no-challenge': 'That box is not on the shelf any more.' },
     areas: { stars: 'Stars', snowball: 'Snowball Cannon', boxing: 'Boxing', chess: 'Chess', four: 'Four in a Row', draughts: 'Draughts', times: 'Times-Table Four', target: 'Number Target', sudoku: 'Sudoku', cards: 'Yeti Cards', ships: 'Battleships', pool: 'Pool', darts: 'Darts', hockey: 'Air Hockey', foot: 'Table Football', maze: 'Cookie Maze', golf: 'Mini Golf', mx: 'Dirt Bikes', skydive: 'Skydiving', archery: 'Archery', avalanche: 'Avalanche', park: 'Snow Park', forest: 'Tree Run', bob: 'Bobsleigh', heli: 'Helicopter', loon: 'Balloons', truck: 'Monster Truck', wake: 'Wakeboard', swim: 'Swimming race', splash: 'Big splash', dive: 'Diving board',
       ducks: 'Ducks', sled: 'Snowmobile race', rescue: 'Rescue', target: 'Target landing', rings: '12 rings', conga: 'Conga line', bowl: 'Penguin bowling', funi: 'Funicular', glide: 'Glider' },
     subs: { puzzles: 'puzzles', zoo: 'zoo', hard: 'hard nine', tricks: 'trick shots', rush: 'balloon rush', beginner: 'Beginner', easy: 'Easy', intermediate: 'Intermediate', extreme: 'Extreme', night: 'night', race: 'race', kids: 'kids', gifts: 'gifts', blue: 'blue', red: 'red', green: 'green', black: 'black', croc: 'crocodile', yeti: 'yeti', pizza: 'pizza', rainbow: 'rainbow' },
     parentsHtml: '<h1>For parents</h1>' +
       '<h2>What this is</h2><p>Léon\'s World is a small family project: games made by a child and his dad, for friends and family. There are no adverts, no purchases and no chat. Children cannot send each other messages.</p>' +
       '<h2>Stories</h2><p>A child who has joined the crew can make a book for the Library: words, photos or drawings, and a recording of their own voice reading it. Nobody else can see or hear it until the parent who runs the crew has checked every page and put it on the shelf. Then only that crew can open it, signed with the nickname. We ask children not to photograph faces, and photos are stripped of the place and time the camera adds. The crew parent can delete any story, with its pictures and recordings, at any time.</p>' +
-      '<h2>Slow-Mo Studio and the Challenge</h2><p>In the Slow-Mo Studio a child opens a video from the tablet to study it frame by frame, measure a toy car\'s speed or make a short movie. That video never leaves the tablet. If the crew has a challenge open, a child who has joined the crew can enter the finished movie: 10 seconds at most, with the original sound left out. The rule is toys and cars only, no people and no faces. Nobody else sees a clip until the parent who runs the crew has watched it. Then only that crew can watch it and give it stars. There are no comments. The crew parent can delete any clip at any time. Please tell your child the rule before they film.</p>' +
+      '<h2>The Workbench and the Slow-Mo Studio</h2><p>The Workbench is a shelf of things to build, each with instructions. There is no deadline. Most need only things from home; a box that needs a kit says so. Some need scissors or a grown-up\'s help. A child who has joined the crew can send one photo or one short clip of each thing they build. The rule is no people and no faces. Photos are stripped of the place and time the camera adds. Clips are made in the Slow-Mo Studio: 10 seconds at most, with the original sound left out, and the video your child opens there never leaves the tablet. Nobody else sees a photo or clip until the parent who runs the crew has looked at it. Then only that crew can see it and give it stars. There are no comments. The crew parent can delete it at any time. Please tell your child the rule first.</p>' +
       '<h2>Playing a friend</h2><p>Two children in the same crew can play the board games against each other, each on their own device. One invites, the other says yes or no. They cannot type to each other: there are six fixed stickers such as "Nice move!" and "Good game!", and nothing else.</p>' +
       '<h2>The Letterbox</h2><p>A child who has joined the crew can post a short letter: an idea, a question, a problem or a hello. It is not chat. Only the parent who runs the crew sees a letter. That parent can answer it, and can pass it to one chosen player\'s mailbox (Léon\'s). Children cannot write to each other. This is also how to reach us: post a letter from your child\'s tablet.</p>' +
-      '<h2>What is kept</h2><p>Nothing, unless your child joins a crew scoreboard. Then we keep a made-up nickname, the secret code, their best scores, any stories they send (with their pictures and voice recordings), any challenge clip and letters they send and a scrambled copy of their player key. The tablet or phone itself remembers the language, the jokes heard and the best scores.</p>' +
+      '<h2>What is kept</h2><p>Nothing, unless your child joins a crew scoreboard. Then we keep a made-up nickname, the secret code, their best scores, any stories they send (with their pictures and voice recordings), any photo or clip of something they built, any letters they send and a scrambled copy of their player key. The tablet or phone itself remembers the language, the jokes heard and the best scores.</p>' +
       '<h2>Notifications</h2><p>A child can switch on notifications on a device, to hear that a friend has invited them or has played a move while the site is closed. A notification says only the friend\'s nickname and the name of the game. To send them, the site keeps an address that the browser provides for that device. It is deleted when notifications are switched off or when the player leaves that device.</p>' +
-      '<h2>What is never asked for</h2><p>No real names, email addresses, photos, birthdays or locations. Please help your child choose a nickname that is not their real name.</p>' +
+      '<h2>What is never asked for</h2><p>No real names, email addresses, photos of people, birthdays or locations. Please help your child choose a nickname that is not their real name.</p>' +
       '<h2>Who can see it</h2><p>Only people who have the same secret code can see that crew\'s nicknames and scores.</p>' +
       '<h2>Removing a player</h2><p>Ask the parent who gave you the secret code. The player and all their scores will be deleted.</p>' +
       '<h2>Where it lives</h2><p>The site and its database are hosted by Cloudflare. The database was set up in Western Europe.</p>' +
-      '<p><a href="#approve">I run the crew: stories, challenges and players</a></p>',
+      '<p><a href="#approve">I run the crew: stories, builds and players</a></p>',
     jokeDay: 'Joke of the day', jokeN: (n, all) => 'Joke ' + n + ' of ' + all, tell: 'Tell me!', next: 'Next joke', ha: 'HA HA!', groan: 'GROAN...',
     giggle: 'The machine giggles so much a bolt falls off.', sorry: 'The machine goes bright red and hides.',
     heard: (n, all) => 'You have heard ' + n + ' of ' + all + ' jokes.', beat: 'You beat Robo-Yeti!',
@@ -935,18 +945,19 @@ const WORDS = {
 
     apLetters: 'Lettres', apNoLetters: 'Aucune lettre.', apNoOwner: 'Personne n\'a encore de boîte aux lettres. Dans Joueurs, plus bas, choisissez qui reçoit les lettres que vous transmettez.', apOwnerIs: n => 'Les lettres transmises vont dans la boîte de ' + n + '. Vous seul voyez une lettre tant que vous ne la transmettez pas.',
     apPass: n => 'Mettre dans la boîte de ' + n, apPassed: 'Dans la boîte, pas encore ouverte.', apPassedOpen: 'Dans la boîte, ouverte.', apReply: 'Envoyer cette réponse', apReplyAgain: 'Modifier la réponse', apReplyHint: 'Écrivez une réponse. Elle revient à l\'enfant dans une enveloppe.', apMakeOwner: 'Donner la boîte aux lettres à ce joueur', apIsOwner: 'Ce joueur a la boîte aux lettres.',
-    chTitle: 'Défi', chStudio: 'Studio Ralenti', chNone: 'Pas encore de défi', chOpen: 'Ouvert : envoie ton clip !', chClosed: 'Terminé. Voici les résultats.',
-    chRules: 'Fabrique un clip au ralenti dans le Studio, 10 secondes maximum. Seulement des jouets et des voitures : pas de personnes, pas de visages. Un adulte regarde chaque clip avant. Tu as 3 étoiles à donner aux clips que tu préfères.',
-    chLive: 'Le Studio marche partout. Le défi marche seulement sur leonsworld.app.', chJoin: 'Le Studio est ouvert à tous. Rejoins la bande pour participer au défi et donner des étoiles.',
-    chLeft: n => n ? 'Il te reste ' + n + ' étoile' + (n > 1 ? 's' : '') + ' à donner.' : 'Tu as donné toutes tes étoiles. Touche une étoile jaune pour la reprendre.', chEmpty: 'Pas encore de clip. Sois le premier !',
-    chWatch: 'Regarder', chMine: 'Ton clip', chWaiting: 'Ton clip : en attente d\'un adulte', chStar: n => 'Donner une étoile. Il en a ' + n, chPlace: ['1re place', '2e place', '3e place'],
-    apChallenge: 'Défi', apChNew: 'Lancer un nouveau défi', apChSay: 'Touchez une idée ou écrivez la vôtre. Le défi précédent se ferme. Celui-ci reste ouvert jusqu\'à ce que vous le fermiez.', apChEn: 'Le défi en anglais', apChFr: 'Le défi en français',
-    apChStart: 'Lancer', apShow: 'Montrer à la bande', apIsOpen: 'ouvert', apIsClosed: 'terminé', apChClose: 'Fermer et afficher les résultats', apChOpen: 'Rouvrir', apChNoClips: 'Pas encore de clip.',
-    apTitle: 'Parent de la bande', apSay: 'Pour le parent qui gère cette bande : lire les nouvelles histoires avant de les mettre sur l\'étagère, lancer des défis et regarder les clips, et retirer des joueurs.',
+    chTitle: 'L\'établi de Léon', chStudio: 'Studio Ralenti', chSay: 'Choisis une boîte, construis ce qu\'il y a dedans, montre-le à la bande. Pas de stress : les boîtes restent là.', chShelf: 'Retour à l\'étagère', chHome: 'Fait maison', chKit: 'Il faut un kit', chSoon: 'Bientôt', chBuilt: 'Construit', chBuilds: n => n + (n > 1 ? ' créations' : ' création'),
+    chNeed: 'Ce qu\'il te faut', chHow: 'Comment faire', chOwn: 'À toi d\'inventer', chScience: 'La science secrète', chScienceTap: 'Touche pour ouvrir la science secrète', chDid: 'Je l\'ai construit !', chUndo: 'Construit ! Touche encore si tu n\'as pas fini', chOther: 'Tu relèves le défi ? Montre-le à la bande !',
+    chShow: 'Montre-le à la bande', chRules: 'Envoie une photo ou un clip de ta création. Pas de personnes, pas de visages : seulement la création. Un adulte regarde avant.', chLive: 'On peut montrer ses créations seulement sur leonsworld.app.', chJoin: 'Rejoins la bande pour montrer ta création et voir celles des copains.',
+    chPhoto: 'Choisir une photo', chPhotoNew: 'Choisir une autre photo', chClip: 'Faire un clip dans le Studio', chName: 'Donne-lui un nom', chSend: 'Envoyer ma photo', chSending: 'Envoi en cours...', chSent: 'Envoyé ! Un adulte va d\'abord regarder.', chAgain: 'Tu as déjà envoyé quelque chose ici. Un nouvel envoi le remplace.', chWall: 'Les créations de la bande',
+    chLeft: n => n ? 'Il te reste ' + n + ' étoile' + (n > 1 ? 's' : '') + ' à donner dans cette boîte.' : 'Tu as donné toutes tes étoiles dans cette boîte. Touche une étoile jaune pour la reprendre.', chEmpty: 'Rien pour l\'instant. Lance-toi !',
+    chWatch: 'Regarder', chMine: 'À toi', chWaiting: 'À toi : en attente d\'un adulte', chStar: n => 'Donner une étoile. Il y en a ' + n,
+    apChallenge: 'Établi', apChNew: 'Ajouter votre propre boîte', apChSay: 'Touchez une idée ou écrivez la vôtre. La boîte rejoint les autres sur l\'étagère et y reste jusqu\'à ce que vous la retiriez.', apChEn: 'La boîte en anglais', apChFr: 'La boîte en français',
+    apChStart: 'Ajouter', apShow: 'Montrer à la bande', apIsOpen: 'sur l\'étagère', apIsClosed: 'rangée', apChClose: 'Retirer de l\'étagère', apChOpen: 'Remettre', apChNoClips: 'Rien d\'envoyé pour l\'instant.', apLook: 'Voir',
+    apTitle: 'Parent de la bande', apSay: 'Pour le parent qui gère cette bande : lire les nouvelles histoires avant de les mettre sur l\'étagère, regarder les créations de la bande, et retirer des joueurs.',
     apFirst: 'Cette bande n\'a pas encore de mot de passe parent. Choisissez-en un maintenant, d\'au moins 8 lettres ou chiffres, puis appuyez de nouveau sur le bouton. La première personne qui le choisit gère la bande : faites-le dès aujourd\'hui.',
     lblPass: 'Mot de passe parent', apOpen: 'Ouvrir', apSet: 'Choisir ce mot de passe', apHoles: 'Trous de mini-golf', apNoHoles: 'Aucun trou pour l\'instant.', apHole: (name, who, par) => name + ' (' + who + ', par ' + par + ')', apWaiting: 'Histoires en attente', apNone: 'Rien en attente.', apShelf: 'Histoires sur l\'étagère', apNoShelf: 'Aucune pour l\'instant.', apPlayers: 'Joueurs',
     approve: 'Mettre sur l\'étagère', del: 'Supprimer', sure: 'Sûr ? Touchez encore', remove: 'Retirer le joueur', unlock: 'Débloquer', nScores: n => n + (n > 1 ? ' scores' : ' score'), apLocked: 'Trop d\'essais ratés. Réessayez dans 15 minutes.', parentsLink: 'Je gère la bande : histoires et joueurs',
-    challenge: 'Défi', chAria: 'Ouvrir le Défi', soon: 'BIENTÔT', tap: 'Touche un endroit pour y aller', back: 'Retour au Monde de Léon',
+    challenge: 'Établi', chAria: 'Ouvrir l\'établi', soon: 'BIENTÔT', tap: 'Touche un endroit pour y aller', back: 'Retour au Monde de Léon',
     parents: 'Pour les parents', friends: 'Jouer avec les copains', lblClass: 'Code secret', lblNick: 'Ton surnom', lblKey: 'Ta clé de joueur',
     joinSay: 'Demande le code secret à un adulte. Puis choisis un surnom. Pas ton vrai nom !', backSay: 'Tape le code secret, ton surnom et ta clé de joueur.',
     join: 'C\'est parti !', comeIn: 'Entrer !', haveKey: 'J\'ai déjà une clé de joueur', amNew: 'Je suis nouveau',
@@ -962,23 +973,23 @@ const WORDS = {
       'nick-rude': 'Pas celui-là ! Choisis un surnom sympa.', 'nick-taken': 'Quelqu\'un a déjà ce surnom. Essaie un autre.', 'class-full': 'La bande est complète. Préviens un adulte.',
       'no-player': 'Je ne trouve pas ce joueur dans cette bande.', 'wrong-key': 'Ce n\'est pas la bonne clé de joueur.', locked: 'Trop d\'essais ratés. Demande à un adulte de débloquer.', server: 'Il y a eu un souci. Réessaie dans une minute.',
       'story-title': 'Il faut un titre (2 à 60 lettres).', 'story-short': 'C\'est très court ! Écris-en un peu plus.', 'story-long': 'C\'est trop long. Raccourcis un peu.', 'story-wait': 'Tu as déjà 3 histoires en attente. Attends qu\'un adulte les lise.', 'story-full': 'L\'étagère est pleine. Préviens un adulte.', 'media-big': 'Cette image ou cet enregistrement est trop gros.', 'media-type': 'Ce genre de fichier ne marche pas ici.', 'media-many': 'Trop d\'images et d\'enregistrements en attente. Envoie d\'abord une histoire.', 'media-gone': 'Une image ou un enregistrement a disparu. Ajoute-le de nouveau.',
-      'wrong-password': 'Ce n\'est pas le bon mot de passe.', 'short-password': 'Choisissez au moins 8 lettres ou chiffres.', 'already-set': 'Cette bande a déjà un mot de passe parent.' },
+      'wrong-password': 'Ce n\'est pas le bon mot de passe.', 'short-password': 'Choisissez au moins 8 lettres ou chiffres.', 'already-set': 'Cette bande a déjà un mot de passe parent.', 'entry-title': 'Donne-lui d\'abord un nom (2 à 40 lettres).', 'no-challenge': 'Cette boîte n\'est plus sur l\'étagère.' },
     areas: { stars: 'Étoiles', snowball: 'Canon à boules de neige', boxing: 'Boxe', chess: 'Échecs', four: 'Puissance Quatre', draughts: 'Dames', times: 'Puissance Tables', target: 'Le Compte est Bon', sudoku: 'Sudoku', cards: 'Cartes Yéti', ships: 'Bataille Navale', pool: 'Billard', darts: 'Fléchettes', hockey: 'Air Hockey', foot: 'Baby-foot', maze: 'Labyrinthe aux Cookies', golf: 'Mini-golf', mx: 'Motocross', skydive: 'Parachutisme', archery: 'Tir à l\'arc', avalanche: 'Avalanche', park: 'Snow Park', forest: 'Forêt', bob: 'Bobsleigh', heli: 'Hélicoptère', loon: 'Montgolfières', truck: 'Monster Truck', wake: 'Wakeboard', swim: 'Course de natation', splash: 'Grand plouf', dive: 'Plongeoir',
       ducks: 'Canards', sled: 'Course de motoneige', rescue: 'Sauvetage', target: 'Atterrissage sur la cible', rings: '12 anneaux', conga: 'Chenille', bowl: 'Bowling des pingouins', funi: 'Funiculaire', glide: 'Planeur' },
     subs: { puzzles: 'problèmes', zoo: 'zoo', hard: 'les neuf difficiles', tricks: 'tirs spéciaux', rush: 'chasse aux ballons', beginner: 'Débutant', easy: 'Facile', intermediate: 'Moyen', extreme: 'Extrême', night: 'nuit', race: 'course', kids: 'enfants', gifts: 'cadeaux', blue: 'bleu', red: 'rouge', green: 'vert', black: 'noir', croc: 'crocodile', yeti: 'yéti', pizza: 'pizza', rainbow: 'arc-en-ciel' },
     parentsHtml: '<h1>Pour les parents</h1>' +
       '<h2>C\'est quoi ?</h2><p>Le Monde de Léon est un petit projet de famille : des jeux créés par un enfant et son papa, pour les amis et la famille. Il n\'y a ni publicité, ni achat, ni messagerie. Les enfants ne peuvent pas s\'envoyer de messages.</p>' +
       '<h2>Les histoires</h2><p>Un enfant qui a rejoint la bande peut fabriquer un livre pour la Bibliothèque : du texte, des photos ou des dessins, et un enregistrement de sa propre voix qui le lit. Personne d\'autre ne peut le voir ni l\'écouter tant que le parent qui gère la bande n\'a pas vérifié chaque page et mis le livre sur l\'étagère. Ensuite, seule cette bande peut l\'ouvrir, signé du surnom. Nous demandons aux enfants de ne pas photographier de visages, et les photos sont débarrassées du lieu et de l\'heure ajoutés par l\'appareil. Le parent de la bande peut supprimer une histoire, avec ses images et ses enregistrements, à tout moment.</p>' +
-      '<h2>Le Studio Ralenti et le Défi</h2><p>Dans le Studio Ralenti, un enfant ouvre une vidéo de la tablette pour l\'étudier image par image, mesurer la vitesse d\'une petite voiture ou fabriquer un petit film. Cette vidéo ne quitte jamais la tablette. Si la bande a un défi ouvert, un enfant qui a rejoint la bande peut envoyer le film terminé : 10 secondes maximum, sans le son d\'origine. La règle : seulement des jouets et des voitures, pas de personnes, pas de visages. Personne d\'autre ne voit un clip tant que le parent qui gère la bande ne l\'a pas regardé. Ensuite, seule cette bande peut le regarder et lui donner des étoiles. Il n\'y a pas de commentaires. Le parent de la bande peut supprimer un clip à tout moment. Merci d\'expliquer la règle à votre enfant avant qu\'il filme.</p>' +
+      '<h2>L\'établi et le Studio Ralenti</h2><p>L\'établi est une étagère de choses à construire, avec le mode d\'emploi. Il n\'y a pas de date limite. La plupart se font avec ce qu\'on a à la maison ; une boîte qui demande un kit le dit. Certaines demandent des ciseaux ou l\'aide d\'un adulte. Un enfant qui a rejoint la bande peut envoyer une photo ou un petit clip de chaque création. La règle : pas de personnes, pas de visages. Le lieu et l\'heure ajoutés par l\'appareil sont retirés des photos. Les clips se font dans le Studio Ralenti : 10 secondes maximum, sans le son d\'origine, et la vidéo ouverte dans le Studio ne quitte jamais la tablette. Personne d\'autre ne voit une photo ou un clip tant que le parent qui gère la bande ne l\'a pas regardé. Ensuite, seule cette bande peut le voir et lui donner des étoiles. Il n\'y a pas de commentaires. Le parent de la bande peut tout supprimer à tout moment. Merci d\'expliquer la règle à votre enfant avant.</p>' +
       '<h2>Jouer contre un copain</h2><p>Deux enfants de la même bande peuvent jouer aux jeux de société l\'un contre l\'autre, chacun sur son appareil. L\'un invite, l\'autre dit oui ou non. Ils ne peuvent rien s\'écrire : il y a six autocollants tout prêts, comme « Joli coup ! » et « Bien joué ! », et rien d\'autre.</p>' +
       '<h2>La Boîte aux lettres</h2><p>Un enfant qui a rejoint la bande peut poster une courte lettre : une idée, une question, un problème ou un bonjour. Ce n\'est pas une messagerie. Seul le parent qui gère la bande voit la lettre. Il peut y répondre, et la transmettre à la boîte d\'un seul joueur choisi (celle de Léon). Les enfants ne peuvent pas s\'écrire entre eux. C\'est aussi le moyen de nous joindre : postez une lettre depuis la tablette de votre enfant.</p>' +
-      '<h2>Ce qui est conservé</h2><p>Rien, sauf si votre enfant rejoint le classement d\'la bande. Dans ce cas, nous gardons un surnom inventé, le code secret, ses meilleurs scores, les histoires envoyées (avec leurs images et leurs enregistrements), le clip envoyé pour un défi, les lettres postées et une copie brouillée de sa clé de joueur. La tablette ou le téléphone retient la langue, les blagues écoutées et les meilleurs scores.</p>' +
+      '<h2>Ce qui est conservé</h2><p>Rien, sauf si votre enfant rejoint le classement d\'la bande. Dans ce cas, nous gardons un surnom inventé, le code secret, ses meilleurs scores, les histoires envoyées (avec leurs images et leurs enregistrements), les photos ou clips de leurs créations, les lettres postées et une copie brouillée de sa clé de joueur. La tablette ou le téléphone retient la langue, les blagues écoutées et les meilleurs scores.</p>' +
       '<h2>Notifications</h2><p>Un enfant peut activer les notifications sur un appareil, pour savoir qu\'un copain l\'a invité ou a joué son coup quand le site est fermé. Une notification ne contient que le surnom du copain et le nom du jeu. Pour les envoyer, le site garde une adresse fournie par le navigateur pour cet appareil. Elle est supprimée quand les notifications sont désactivées ou quand le joueur quitte cet appareil.</p>' +
-      '<h2>Ce qui n\'est jamais demandé</h2><p>Ni vrai nom, ni adresse e-mail, ni photo, ni date de naissance, ni position. Aidez votre enfant à choisir un surnom qui n\'est pas son vrai nom.</p>' +
+      '<h2>Ce qui n\'est jamais demandé</h2><p>Ni vrai nom, ni adresse e-mail, ni photo de personnes, ni date de naissance, ni position. Aidez votre enfant à choisir un surnom qui n\'est pas son vrai nom.</p>' +
       '<h2>Qui peut voir</h2><p>Seules les personnes qui ont le même code secret voient les surnoms et les scores de cette bande.</p>' +
       '<h2>Supprimer un joueur</h2><p>Demandez au parent qui vous a donné le code secret. Le joueur et tous ses scores seront supprimés.</p>' +
       '<h2>Hébergement</h2><p>Le site et sa base de données sont hébergés par Cloudflare. La base de données a été créée en Europe de l\'Ouest.</p>' +
-      '<p><a href="#approve">Je gère la bande : histoires, défis et joueurs</a></p>',
+      '<p><a href="#approve">Je gère la bande : histoires, créations et joueurs</a></p>',
     jokeDay: 'Blague du jour', jokeN: (n, all) => 'Blague ' + n + ' sur ' + all, tell: 'Raconte !', next: 'Blague suivante', ha: 'HA HA !', groan: 'BOUH...',
     giggle: 'La machine rigole tellement qu\'elle perd un boulon.', sorry: 'La machine devient toute rouge et se cache.',
     heard: (n, all) => 'Tu as écouté ' + n + ' blague' + (n > 1 ? 's' : '') + ' sur ' + all + '.', beat: 'Tu as battu Robo-Yéti !',
@@ -1053,14 +1064,14 @@ if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitSigns);
 
 // ----- going from place to place -----
 const rooms = { jokes: $('jokes'), magic: $('magic'), resort: $('line'), summer: $('line'), chess: $('line'), four: $('line'), draughts: $('line'), times: $('line'), target: $('line'), sudoku: $('line'), cards: $('line'), ships: $('line'), me: $('me'), parents: $('parents'),
-  library: $('library'), read: $('read'), write: $('write'), stars: $('stars'), approve: $('approve'), challenge: $('challenge'), slowmo: $('line'), letters: $('letters'), arcade: $('arcade'), pool: $('line'), darts: $('line'), golf: $('line'), hockey: $('line'), foot: $('line'), maze: $('line') };
+  library: $('library'), read: $('read'), write: $('write'), stars: $('stars'), approve: $('approve'), workbench: $('workbench'), challenge: $('workbench'), slowmo: $('line'), letters: $('letters'), arcade: $('arcade'), pool: $('line'), darts: $('line'), golf: $('line'), hockey: $('line'), foot: $('line'), maze: $('line') };
 const GAMES = { resort: ['leons-resort.html', 'line'], summer: ['leons-resort.html#summer', 'summer'], chess: ['chess.html', 'chess'], four: ['four.html', 'four'], draughts: ['draughts.html', 'draughts'], times: ['times.html', 'times'], target: ['target.html', 'target'], sudoku: ['sudoku.html', 'sudoku'], cards: ['cards.html', 'cards'], ships: ['ships.html', 'ships'], pool: ['pool.html', 'pool'], golf: ['minigolf.html', 'golf'], darts: ['darts.html', 'darts'], hockey: ['hockey.html', 'hockey'], foot: ['foot.html', 'foot'], maze: ['maze.html', 'maze'], slowmo: ['slowmo.html', 'chStudio'] };   // one game file holds both resorts; #summer on the end opens the summer one
 function show() {
   const [name, what] = location.hash.slice(1).split('='), room = rooms[name];
   $('world').hidden = !!room;
   for (const k in rooms) rooms[k].hidden = rooms[k] !== room;
   if (GAMES[name]) {
-    const g = $('game'), want = GAMES[name][0] + (/^m\d+$/.test(what || '') ? '?m=' + what.slice(1) : '');   // #chess=m12 opens game 12 against a friend
+    const g = $('game'), want = GAMES[name][0] + (/^m\d+$/.test(what || '') ? '?m=' + what.slice(1) : name === 'slowmo' && /^[a-z0-9]+$/.test(what || '') ? '?box=' + what : '');   // #chess=m12 opens game 12 against a friend
     if (g.getAttribute('src') !== want) g.src = want;
     g.title = T[GAMES[name][1]]; g.focus();
   }
@@ -1071,7 +1082,7 @@ function show() {
   if (name === 'read') readOpen(what);
   if (name === 'write') { writeDraw(); if (!draftReady && player) draftLoad() }
   if (name === 'stars') starsLoad();
-  if (name === 'challenge') chLoad();
+  if (rooms[name] === $('workbench')) { if (name === 'challenge') return location.replace('#workbench'); chOpen = what || ''; chLoad() }
   if (name === 'letters' || !room) ltLoad();
   if (name !== 'approve') { ap = apData = null; apClaim = false } else approveOpen();
   if (name === 'me') meOpen(); else sync();
@@ -1079,7 +1090,7 @@ function show() {
   if (room && !GAMES[name]) room.scrollTo(0, 0);
 }
 addEventListener('hashchange', show);
-addEventListener('message', e => { if (e.data === 'leons-world-home') location.hash = 'world'; if (e.data === 'leons-world-library') location.hash = 'library'; if (e.data === 'leons-world-challenge') location.hash = 'challenge'; if (e.data === 'leons-world-arcade') location.hash = 'arcade' });
+addEventListener('message', e => { if (e.data === 'leons-world-home') location.hash = 'world'; if (e.data === 'leons-world-library') location.hash = 'library'; if (/^leons-world-bench(=[a-z0-9]+)?$/.test(e.data)) location.hash = 'workbench' + e.data.slice(17); if (e.data === 'leons-world-arcade') location.hash = 'arcade' });
 $('game').addEventListener('load', () => $('game').focus());
 
 // ----- Joke Machine -----
@@ -1465,30 +1476,72 @@ $('wForm').onsubmit = async e => {
   } catch (err) { wBusy = false; $('wSendB').disabled = false; wNote(T.err[err.message] || T.err.server); sound.oops() }
 };
 
-// ----- the Challenge: the crew parent sets a theme, everyone sends one short clip, and the crew gives stars -----
-let chData = null, chBusy = false;
-async function chLoad() { chDraw(); if (!online || !player) return; try { chData = (await call('/api/challenge')).challenge || 0 } catch { chData = null } chDraw() }
+// ----- Léon's Workbench: a shelf of boxes, each a thing to build. Built-in boxes come from bench.js; the crew parent can add simple ones -----
+let chData = null, chBusy = false, chOpen = '', chPic = null, chPicUrl = '', chPicFor = '', chNote = '', chName = '', built = [];
+try { built = JSON.parse(get('built')) || [] } catch {}
+const lx = pair => pair[lang === 'fr' ? 1 : 0];
+const chRow = key => (chData || []).find(b => b.box ? b.box === key : 'c' + b.id === key);
+const chAll = () => BOXES.map(b => ({ ...b, name: lx(b.title) })).concat((chData || []).filter(b => !b.box).map(b => ({ id: 'c' + b.id, own_: true, pic: 'pad', name: b.title[lang] || b.title.en })));
+const chDrop = () => { if (chPicUrl) URL.revokeObjectURL(chPicUrl); chPic = null; chPicUrl = ''; chName = '' };
+async function chLoad() { if (chPicFor !== chOpen) { chDrop(); chNote = ''; chPicFor = chOpen } chDraw(); if (!online || !player) { chData = null; return } try { chData = (await call('/api/bench')).boxes } catch {} chDraw() }
 function chDraw() {
-  if (!$('chNow')) return;
-  const c = chData, ok = online && !!player, el = $('chList'); el.textContent = '';
-  $('chNow').textContent = ''; $('chNow').append(c ? c.title[lang] || c.title.en : T.chNone); if (c) $('chNow').append(mk('small', '', c.open ? T.chOpen : T.chClosed));
-  $('chSay').textContent = !online ? T.chLive : !ok ? T.chJoin : T.chRules; $('chJoin').hidden = !online || ok;
-  $('chLeft').textContent = ok && c && c.open ? T.chLeft(c.starsLeft) : '';
-  if (!ok || !c) return;
-  const list = c.open ? c.entries : [...c.entries].sort((a, b) => b.stars - a.stars);
-  if (!list.length) el.append(mk('p', 'small', T.chEmpty));
-  list.forEach((e, i) => {
-    const it = mk('div', 'clip'), row = mk('div'), watch = mk('button', 'mini', T.chWatch); watch.type = 'button';
-    if (!c.open && !e.waiting && i < 3 && e.stars) it.append(mk('span', 'place', T.chPlace[i]));
-    it.append(mk('b', '', e.title), mk('i', '', e.mine ? (e.waiting ? T.chWaiting : T.chMine) : T.byWho(e.nickname)));
-    watch.onclick = async () => { watch.disabled = true; try { const v = mk('video'); v.controls = true; v.loop = true; v.playsInline = true; v.src = await media(e.clip); watch.replaceWith(v); v.play().catch(() => {}) } catch { watch.disabled = false } };
-    it.append(watch);
-    if (!e.waiting) { const st = mk('button', 'star', '★ ' + e.stars); st.type = 'button'; st.setAttribute('aria-pressed', e.starred); st.setAttribute('aria-label', T.chStar(e.stars));
-      st.disabled = chBusy || !c.open || e.mine || (!e.starred && !c.starsLeft);
-      st.onclick = async () => { if (chBusy) return; chBusy = true; try { await call('/api/challenge/star', { entry: e.id, on: !e.starred }); sound.pop() } catch {} chBusy = false; chLoad() };
-      row.append(st); it.append(row) }
-    el.append(it);
+  const el = $('bench'), b = chOpen && chAll().find(x => x.id === chOpen && !x.soon); el.textContent = '';
+  $('bBack').textContent = b ? T.chShelf : T.back; $('bBack').href = b ? '#workbench' : '#world';
+  b ? boxDraw(el, b) : shelfDraw(el);
+}
+function shelfDraw(el) {
+  el.append(mk('h1', '', T.chTitle), mk('p', '', T.chSay)); const sh = mk('div', 'bshelf'); el.append(sh);
+  const list = chAll(), order = [...list.filter(b => !b.soon), ...list.filter(b => b.soon)];
+  order.forEach((b, i) => {
+    const cell = mk('div'), k = mk('button', 'box'), row = chRow(b.id), n = row ? row.entries.filter(e => !e.waiting).length : 0; k.type = 'button'; k.disabled = !!b.soon; k.dataset.box = b.id;
+    k.innerHTML = DRAW[b.pic]; k.append(mk('span', 'n', b.soon ? '?' : i + 1), mk('b', '', b.name));
+    if (b.soon) k.append(mk('span', '', T.chSoon)); if (!b.own_) k.append(mk('span', 'kit' + (b.kit ? ' buy' : ''), b.kit ? T.chKit : T.chHome));
+    if (n) k.append(mk('span', '', T.chBuilds(n)));
+    if (built.includes(b.id) || (row && row.entries.some(e => e.mine))) { const t = mk('span', 'tick', '✓'); t.setAttribute('role', 'img'); t.setAttribute('aria-label', T.chBuilt); k.append(t) }
+    k.onclick = () => { sound.pop(); location.hash = 'workbench=' + b.id }; cell.append(k); sh.append(cell);
   });
+  const st = mk('a', 'alt', T.chStudio); st.href = '#slowmo'; el.append(st);
+}
+function boxDraw(el, b) {
+  const part = (h, ...kids) => { const p = mk('div', 'bpart'); if (h) p.append(mk('h2', '', h)); p.append(...kids); el.append(p); return p };
+  el.append(mk('h1', '', b.name)); if (!b.own_) el.append(mk('span', 'kit' + (b.kit ? ' buy' : ''), b.kit ? T.chKit : T.chHome));
+  el.append(mk('div', 'bmission', b.mission ? lx(b.mission) : T.chOther));
+  if (b.need) { const ul = mk('ul'); for (const n of b.need) ul.append(mk('li', '', lx(n))); part(T.chNeed, ul) }
+  if (b.safe) el.append(mk('div', 'bsafe', '⚠ ' + lx(b.safe)));
+  if (b.steps) { const ol = mk('ol', 'bsteps'); b.steps.forEach((s, i) => { const li = mk('li'); li.innerHTML = DRAW[s[0]]; li.append(mk('span', '', (i + 1) + '. ' + s[lang === 'fr' ? 2 : 1])); ol.append(li) }); part(T.chHow, ol) }
+  if (b.studio) { const a = mk('a', 'go', T.chStudio); a.href = '#slowmo=' + b.id; el.append(a) }
+  if (b.own) part(T.chOwn, mk('p', '', lx(b.own)));
+  if (b.science) { const d = mk('details'), s = mk('summary', '', T.chScienceTap); d.append(s, mk('p', '', lx(b.science))); d.ontoggle = () => { s.textContent = d.open ? T.chScience : T.chScienceTap }; part('', d) }
+  const did = mk('button', 'go', built.includes(b.id) ? '✓ ' + T.chUndo : T.chDid); did.type = 'button'; did.id = 'bDid'; did.style.fontSize = built.includes(b.id) ? '19px' : '';
+  did.onclick = () => { if (built.includes(b.id)) { built = built.filter(x => x !== b.id); sound.pop() } else { built.push(b.id); sound.magic() } put('built', JSON.stringify(built)); chDraw() }; el.append(did);
+  // ----- show the crew -----
+  const ok = online && !!player, row = chRow(b.id), sh = part(T.chShow, mk('p', 'small', !online ? T.chLive : !ok ? T.chJoin : T.chRules));
+  if (online && !ok) { const j = mk('a', 'alt', T.writeJoinGo); j.href = '#me'; sh.append(j) }
+  if (!ok) return;
+  const f = mk('form'); f.id = 'bSend'; if (row && row.entries.some(e => e.mine)) f.append(mk('p', 'small', T.chAgain));
+  const lab = mk('label', 'alt bfile', chPic ? T.chPhotoNew : T.chPhoto), inp = mk('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.id = 'bFile'; lab.append(inp); f.append(lab);
+  inp.onchange = async () => { const file = inp.files[0]; if (!file) return; let p = null; try { p = await shrink(file) } catch {} chDrop(); chNote = p ? '' : T.picBad; if (p) { chPic = p; chPicUrl = URL.createObjectURL(p) } chDraw() };
+  if (chPic) { const im = mk('img'), t = mk('input', 'field'), go = mk('button', 'go', chBusy ? T.chSending : T.chSend); im.src = chPicUrl; im.alt = ''; t.id = 'bName'; t.maxLength = 40; t.placeholder = T.chName; t.setAttribute('aria-label', T.chName); t.autocomplete = 'off'; t.value = chName; t.oninput = () => { chName = t.value }; go.disabled = chBusy; go.id = 'bGo'; f.append(im, t, go) }
+  else { const a = mk('a', 'alt', T.chClip); a.href = '#slowmo=' + b.id; f.append(a) }
+  const er = mk('p', '', chNote); er.id = 'bErr'; er.setAttribute('aria-live', 'polite'); if (chNote === T.chSent) er.style.color = '#0d7d3e'; f.append(er); sh.append(f);
+  f.onsubmit = async e => { e.preventDefault(); if (chBusy || !chPic) return; if (chName.trim().length < 2) { chNote = T.err['entry-title']; sound.oops(); return chDraw() } chBusy = true; chNote = ''; chDraw();
+    try { const id = await upload('pic', chPic); await call('/api/challenge/enter', { ...(b.own_ ? { challenge: +b.id.slice(1) } : { box: b.id }), title: chName, clip: id }); chDrop(); chNote = T.chSent; if (!built.includes(b.id)) { built.push(b.id); put('built', JSON.stringify(built)) } sound.magic() }
+    catch (err) { chNote = T.err[err.message] || T.err.server; sound.oops() } chBusy = false; chLoad() };
+  // ----- what the crew built -----
+  const wall = part(T.chWall), list = mk('div'); list.id = 'chList';
+  if (!row || !row.entries.length) return wall.append(mk('p', 'small', T.chEmpty));
+  wall.append(mk('p', 'small', T.chLeft(row.starsLeft)), list);
+  for (const e of row.entries) {
+    const it = mk('div', 'clip'), r = mk('div'); it.append(mk('b', '', e.title), mk('i', '', e.mine ? (e.waiting ? T.chWaiting : T.chMine) : T.byWho(e.nickname)), buildView(e, media));
+    if (!e.waiting) { const st = mk('button', 'star', '★ ' + e.stars); st.type = 'button'; st.setAttribute('aria-pressed', e.starred); st.setAttribute('aria-label', T.chStar(e.stars)); st.disabled = chBusy || e.mine || (!e.starred && !row.starsLeft);
+      st.onclick = async () => { if (chBusy) return; chBusy = true; try { await call('/api/challenge/star', { entry: e.id, on: !e.starred }); sound.pop() } catch {} chBusy = false; chLoad() }; r.append(st); it.append(r) }
+    list.append(it);
+  }
+}
+function buildView(e, from) {   // a photo shows at once; a clip waits for a tap
+  if (e.pic) { const im = mk('img', 'build'); im.alt = e.title; from(e.clip).then(u => { im.src = u }).catch(() => {}); return im }
+  const w = mk('button', 'mini', T.chWatch); w.type = 'button';
+  w.onclick = async () => { w.disabled = true; try { const v = mk('video'); v.controls = true; v.loop = true; v.playsInline = true; v.src = await from(e.clip); w.replaceWith(v); v.play().catch(() => {}) } catch { w.disabled = false } }; return w;
 }
 
 // ----- playing a friend on another tablet: invitations and games in progress, on the board games shelf -----
@@ -1695,13 +1748,13 @@ function approveDraw() {
     for (const [a, b] of CHALLENGE_IDEAS) { const k = mk('button', 'mini', lang === 'fr' ? b : a); k.type = 'button'; k.onclick = () => { en.value = a; fr.value = b }; ideas.append(k) }
     const go = act(T.apChStart, 'yes', '', () => pcall('challenge', { action: 'new', en: en.value, fr: fr.value })); go.id = 'apChGo'; row.append(go);
     it.append(mk('b', '', T.apChNew), mk('i', '', T.apChSay), ideas, en, fr, row); el.append(it) }
-  for (const c of apData.challenges || []) { const it = mk('div', 'apitem'), row = mk('div'); it.append(mk('b', '', (c.title[lang] || c.title.en) + ' (' + (c.open ? T.apIsOpen : T.apIsClosed) + ')'));
-    for (const e of c.entries) { const box = mk('div', 'apitem'), r2 = mk('div'), w = mk('button', 'mini', T.chWatch); w.type = 'button'; box.style.background = '#fff';
+  for (const c of (apData.challenges || []).filter(c => !c.box || c.entries.length)) { const it = mk('div', 'apitem'), row = mk('div'); it.append(mk('b', '', (c.title[lang] || c.title.en) + (c.box ? '' : ' (' + (c.open ? T.apIsOpen : T.apIsClosed) + ')')));
+    for (const e of c.entries) { const box = mk('div', 'apitem'), r2 = mk('div'); box.style.background = '#fff';
       box.append(mk('b', '', e.title + ' (' + e.nickname + ', ★ ' + e.stars + (e.waiting ? ', ' + T.waitingTag : '') + ')'));
-      w.onclick = async () => { w.disabled = true; try { const v = mk('video'); v.controls = true; v.loop = true; v.playsInline = true; v.src = await pmedia(e.clip); w.replaceWith(v); v.play().catch(() => {}) } catch { w.disabled = false } };
-      box.append(w); if (e.waiting) r2.append(act(T.apShow, 'yes', '', () => pcall('entry', { id: e.id, action: 'approve' })));
+      box.append(buildView(e, pmedia)); if (e.waiting) r2.append(act(T.apShow, 'yes', '', () => pcall('entry', { id: e.id, action: 'approve' })));
       r2.append(act(T.del, 'no', 'e' + e.id, () => pcall('entry', { id: e.id, action: 'delete' }))); box.append(r2); it.append(box) }
     if (!c.entries.length) it.append(mk('i', '', T.apChNoClips));
+    if (c.box) { el.append(it); continue }
     row.append(c.open ? act(T.apChClose, '', '', () => pcall('challenge', { id: c.id, action: 'close' })) : act(T.apChOpen, '', '', () => pcall('challenge', { id: c.id, action: 'open' })));
     row.append(act(T.del, 'no', 'c' + c.id, () => pcall('challenge', { id: c.id, action: 'delete' }))); it.append(row); el.append(it) }
   el.append(mk('h2', '', T.apHoles)); if (!(apData.holes || []).length) el.append(mk('p', '', T.apNoHoles));
@@ -1723,7 +1776,7 @@ $('apForm').onsubmit = async e => {
   approveDraw();
 };
 
-fetch('/api/ping').then(r => r.ok ? r.json() : 0).then(d => { if (d && d.ok) { online = true; bellCheck(); meDraw(); writeDraw(); approveDraw(); storiesLoad(); if (location.hash === '#challenge') chLoad(); ltLoad(); vsLoad(); if (location.hash === '#stars') starsLoad(); location.hash === '#me' ? meOpen() : sync() } }).catch(() => {});
+fetch('/api/ping').then(r => r.ok ? r.json() : 0).then(d => { if (d && d.ok) { online = true; bellCheck(); meDraw(); writeDraw(); approveDraw(); storiesLoad(); if (location.hash.startsWith('#workbench')) chLoad(); ltLoad(); vsLoad(); if (location.hash === '#stars') starsLoad(); location.hash === '#me' ? meOpen() : sync() } }).catch(() => {});
 
 speak(); show();
 // ----- the welcome card: once per device, only for someone who has not joined yet, and only on the globe -----

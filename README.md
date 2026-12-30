@@ -25,3 +25,6 @@ Each file has a rules block near the top of its script that Léon can change.
 
 Children join with a class code and a made-up nickname. There are no emails or passwords.
 To try it on your own computer: `npm install`, `npx wrangler d1 execute leons-world --local --file db/schema.sql`, then `npm run dev`.
+
+## Boxing
+`public/ring.html` is the 3D boxing game (touch, micro:bit gloves or a punch bag). `public/three-lite.js` is a cut-down copy of three.js 0.180 (MIT). `public/boxing.html` is the first, flat boxing game, kept as a button in the new one and for devices without 3D.

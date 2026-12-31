@@ -92,15 +92,15 @@ const CHECK = [[0, 0, 8], [0, 4.4, -31], [0, 4.4, -79], [6, 6.8, -106], [0, 8, -
 
 /* ===== THE WORDS, in English and in French ===== */
 const WORDS = {
-  en: { title: 'Léon to the Rescue', text: 'The yetis have frozen Léon\'s friends in blocks of ice! Climb the snow mountain and set all three free.', how: 'Walk with ◀ ▲ ▶ and JUMP to climb. Léon\'s special move is skimming stones: a stone that skips on ice or water breaks the ice blocks, rings bells and bonks yetis.', keys: 'Keys: arrows walk and turn, Space jumps, Shift throws.',
+  en: { title: 'Léon to the Rescue', text: 'The yetis have frozen Léon\'s friends in blocks of ice! Climb the snow mountain with Nox the dog and set all three free.', how: 'Walk with ◀ ▲ ▶ and JUMP to climb. Léon\'s special move is skimming stones: a stone that skips on ice or water breaks the ice blocks, rings bells and bonks yetis.', keys: 'Keys: arrows walk and turn, Space jumps, Shift throws.',
     none: 'Beat Robo-Léon: ' + RULES.robot + ' s', best: n => 'Your best: ' + n + ' s   Robo-Léon: ' + RULES.robot + ' s', start: 'Go!', home: 'Arcade', quit: 'Stop', jump: 'JUMP', stone: 'STONE', hT: 'Time', hK: 'Friends', hF: 'Snowflakes',
     tipStep: 'Press JUMP to climb the steps', tipLake: 'A friend is frozen on the ice floe! Skim a stone across the lake', tipClose: 'Too close! The stone has to skip on ice or water first', tipBell: 'Ring the bell on the far side to make a bridge', tipYeti: 'Yetis! Bonk them with a stone, or jump on their heads', tipFloe: 'Jump from floe to floe', tipFlag: 'Take everyone to the flag!',
-    bridge: 'An ice bridge!', saved: n => n + ' is free!', skip: n => n + ' skips!', bonk: 'Bonk!', stomp: 'Boing!', dazed: 'Yeti bonked!', splash: 'SPLASH! Brrr!', fall: 'Whoops!', ding: 'DING!', need: n => n === 1 ? 'One friend is still frozen!' : n + ' friends are still frozen!',
+    bridge: 'An ice bridge!', saved: n => n + ' is free!', skip: n => n + ' skips!', bonk: 'Bonk!', stomp: 'Boing!', dazed: 'Yeti bonked!', splash: 'SPLASH! Brrr!', fall: 'Whoops!', ding: 'DING!', woof: 'Woof!', need: n => n === 1 ? 'One friend is still frozen!' : n + ' friends are still frozen!',
     done: 'Everyone is safe!', eText: (f, y, b) => f + ' snowflakes took ' + f * RULES.flakeBonus + ' seconds off. Yetis bonked: ' + y + '. ' + b, beat: 'You beat Robo-Léon!', record: 'A new best time!', notyet: 'Robo-Léon did it in ' + RULES.robot + ' s.', again: 'Play again', menu: 'Menu', noGl: 'This device cannot show the 3D game.', old: 'Back to the Arcade' },
-  fr: { title: 'Léon à la rescousse', text: 'Les yétis ont enfermé les amis de Léon dans des blocs de glace ! Grimpe la montagne enneigée et libère-les tous les trois.', how: 'Marche avec ◀ ▲ ▶ et SAUTE pour grimper. Le coup spécial de Léon, ce sont les ricochets : une pierre qui rebondit sur la glace ou sur l\'eau casse les blocs de glace, fait sonner les cloches et assomme les yétis.', keys: 'Clavier : flèches pour marcher et tourner, Espace pour sauter, Maj pour lancer.',
+  fr: { title: 'Léon à la rescousse', text: 'Les yétis ont enfermé les amis de Léon dans des blocs de glace ! Grimpe la montagne enneigée avec Nox le chien et libère-les tous les trois.', how: 'Marche avec ◀ ▲ ▶ et SAUTE pour grimper. Le coup spécial de Léon, ce sont les ricochets : une pierre qui rebondit sur la glace ou sur l\'eau casse les blocs de glace, fait sonner les cloches et assomme les yétis.', keys: 'Clavier : flèches pour marcher et tourner, Espace pour sauter, Maj pour lancer.',
     none: 'Bats Robo-Léon : ' + RULES.robot + ' s', best: n => 'Ton record : ' + n + ' s   Robo-Léon : ' + RULES.robot + ' s', start: 'C\'est parti !', home: 'Salle de jeux', quit: 'Stop', jump: 'SAUT', stone: 'PIERRE', hT: 'Temps', hK: 'Amis', hF: 'Flocons',
     tipStep: 'Appuie sur SAUT pour monter les marches', tipLake: 'Un ami est gelé sur le glaçon ! Fais des ricochets sur le lac', tipClose: 'Trop près ! La pierre doit d\'abord rebondir sur la glace ou sur l\'eau', tipBell: 'Fais sonner la cloche de l\'autre côté pour créer un pont', tipYeti: 'Des yétis ! Assomme-les avec une pierre, ou saute-leur sur la tête', tipFloe: 'Saute de glaçon en glaçon', tipFlag: 'Emmène tout le monde au drapeau !',
-    bridge: 'Un pont de glace !', saved: n => n + ' est libre !', skip: n => n + ' ricochets !', bonk: 'Boum !', stomp: 'Boing !', dazed: 'Yéti assommé !', splash: 'PLOUF ! Brrr !', fall: 'Oups !', ding: 'DING !', need: n => n === 1 ? 'Un ami est encore gelé !' : n + ' amis sont encore gelés !',
+    bridge: 'Un pont de glace !', saved: n => n + ' est libre !', skip: n => n + ' ricochets !', bonk: 'Boum !', stomp: 'Boing !', dazed: 'Yéti assommé !', splash: 'PLOUF ! Brrr !', fall: 'Oups !', ding: 'DING !', woof: 'Ouaf !', need: n => n === 1 ? 'Un ami est encore gelé !' : n + ' amis sont encore gelés !',
     done: 'Tout le monde est sauvé !', eText: (f, y, b) => f + ' flocons ont enlevé ' + f * RULES.flakeBonus + ' secondes. Yétis assommés : ' + y + '. ' + b, beat: 'Tu as battu Robo-Léon !', record: 'Nouveau record !', notyet: 'Robo-Léon l\'a fait en ' + RULES.robot + ' s.', again: 'Rejouer', menu: 'Menu', noGl: 'Cet appareil ne peut pas afficher le jeu en 3D.', old: 'Retour à la Salle de jeux' }
 };
 /* =============================================== */
@@ -117,14 +117,15 @@ function newGame() {
   for (const b of BLOCKS) { b.cx = b.x; b.px = b.x; b.gone = !!b.bridge; b.rise = 0 }
   S = { t: 0, time: 0, phase: 'play', p: { x: START[0], y: START[1], z: START[2], vx: 0, vy: 0, vz: 0, yaw: 0, on: BLOCKS[0], air: 0, dizzy: 0, step: 0 }, cp: 0, cool: 0, bell: false, bonks: 0, tips: {}, hint: '', hintT: 0, needT: 0,
     kids: CAGES.map((c, i) => ({ x: c[0], y: c[1], z: c[2], free: false, name: names[i], i })), train: [], flakes: FLAKES.map(f => ({ x: f[0], y: f[1], z: f[2], got: false })), got: 0,
-    yetis: YETIS.map((y, i) => ({ x: y[0], y: y[1], z: y[2], hx: y[0], hz: y[2], yaw: 0, dazed: 0, tx: y[0], tz: y[2], think: 0, i })), stones: [] };
+    yetis: YETIS.map((y, i) => ({ x: y[0], y: y[1], z: y[2], hx: y[0], hz: y[2], yaw: 0, dazed: 0, tx: y[0], tz: y[2], think: 0, i })), stones: [],
+    nox: { x: START[0] + 1.6, y: START[1], z: START[2] + .8, yaw: 0, v: 0, bark: 2, hop: 0 } };   // Nox, the family's dog, comes too
 }
 const dirOf = yaw => [-Math.sin(yaw), -Math.cos(yaw)];
 function groundAt(x, z, feet, r = R * .35) {   // the highest thing under a spot that is not above your knees
   let best = null; for (const b of BLOCKS) { if (b.gone || Math.abs(x - b.cx) > b.w / 2 + r || Math.abs(z - b.z) > b.d / 2 + r || b.top > feet + STEP) continue; if (!best || b.top > best.top) best = b } return best;
 }
 function respawn(word) { const p = S.p, c = CHECK[S.cp]; p.x = c[0]; p.y = c[1] + .1; p.z = c[2]; p.vx = p.vy = p.vz = 0; p.dizzy = .5; p.on = null; say(word, '#bfe9ff', 46); if (!quietFx) { noise(.4, .2, 600); tone('triangle', 500, 120, .4, .15) } }
-function freeKid(k) { k.free = true; S.train.push(k); say(T.saved(k.name), '#ffd21f', 44); if (!quietFx) { noise(.25, .2, 2600); jingle([523, 659, 784, 1047]) } if (S.train.length === 3) hint('tipFlag') }
+function freeKid(k) { k.free = true; S.nox.hop = .5; S.train.push(k); say(T.saved(k.name), '#ffd21f', 44); if (!quietFx) { noise(.25, .2, 2600); jingle([523, 659, 784, 1047]) } if (S.train.length === 3) hint('tipFlag') }
 function step(dt) {
   if (!S || S.phase !== 'play') return; S.t += dt; S.time += dt; const p = S.p; S.cool -= dt; S.hintT -= dt; S.needT -= dt; jumpAsk -= dt;
   for (const b of BLOCKS) { b.px = b.cx; if (b.move) b.cx = b.x + Math.sin((S.t / b.move[1] + b.move[2] / 6.283) * 6.283) * b.move[0]; if (b.bridge && !b.gone) b.rise = Math.min(1, b.rise + dt * 1.5) }
@@ -177,12 +178,18 @@ function step(dt) {
       else { const k = d || 1; p.vx = (p.x - y.x) / k * 8; p.vz = (p.z - y.z) / k * 8; p.vy = 5; p.air = 1; p.on = null; p.dizzy = RULES.bonk; say(T.bonk, '#ff5a4a', 50); if (!quietFx) { tone('sawtooth', 200, 70, .3, .18); noise(.12, .2, 500) } } } }
   // --- the friends you have freed follow in a line ---
   let lead = p; for (const k of S.train) { const dx = lead.x - k.x, dz = lead.z - k.z, m = Math.hypot(dx, dz); if (m > 1.3) { const s = Math.min(1, dt * 9) * (m - 1.3) / m; k.x += dx * s; k.z += dz * s } k.y += (lead.y - k.y) * Math.min(1, dt * 8); k.yaw = Math.atan2(-dx, -dz); lead = k }
+  // --- Nox trots along beside Léon, and barks when a yeti is near ---
+  { const n = S.nox, [dx0, dz0] = dirOf(p.yaw), tx = p.x - dx0 * 1.1 + dz0 * 1.3, tz = p.z - dz0 * 1.1 - dx0 * 1.3, dx = tx - n.x, dz = tz - n.z, m = Math.hypot(dx, dz);
+    if (m > 13 || Math.abs(p.y - n.y) > 6) { n.x = tx; n.z = tz; n.y = p.y } else if (m > .5) { n.v = Math.min(RULES.run * 1.25, m * 4); n.x += dx / m * n.v * dt; n.z += dz / m * n.v * dt; n.yaw = Math.atan2(-dx, -dz) } else { n.v = 0; let d = p.yaw - n.yaw; d = ((d + 9.4248) % 6.2832) - 3.1416; n.yaw += d * Math.min(1, dt * 4) }
+    n.y += (p.y - n.y) * Math.min(1, dt * 7); n.bark -= dt; n.hop = Math.max(0, n.hop - dt);
+    const danger = S.yetis.find(y => y.dazed <= 0 && Math.abs(y.y - p.y) < 2.6 && Math.hypot(y.x - p.x, y.z - p.z) < RULES.yetiSees);
+    if (danger && n.bark <= 0) { n.bark = 3.5; n.hop = .3; n.yaw = Math.atan2(-(danger.x - n.x), -(danger.z - n.z)); say(T.woof, '#ff7a1a', 30); if (!quietFx) { tone('square', 330, 190, .09, .14); tone('square', 350, 200, .09, .14, .16) } } }
   // --- the flag ---
   if (Math.hypot(FLAG[0] - p.x, FLAG[2] - p.z) < 2.2 && Math.abs(p.y - FLAG[1]) < 1) { const left = 3 - S.train.length; if (!left) { S.phase = 'over'; S.final = Math.max(1, S.time - S.got * RULES.flakeBonus); finish() } else if (S.needT <= 0) { S.needT = 3; say(T.need(left), '#ff5a4a', 34) } }
 }
 
 // ================= THE PICTURE =================
-let ST, hero, kidsM = [], cagesM = [], yetisM = [], flakesM = [], stoneM = [], bellM, sparks = null, flurry = null, clouds = [], floes = [], last = 0;
+let ST, hero, noxM, kidsM = [], cagesM = [], yetisM = [], flakesM = [], stoneM = [], bellM, sparks = null, flurry = null, clouds = [], floes = [], last = 0;
 const COLS = { snow: '#8e9fbd', rock: '#7f8fab', ice: '#bfe6fb', water: '#2a86cf' }, KIDCOL = ['#e6304b', '#8a3fd1', '#12a150'];
 const sh = m => { m.castShadow = true; return m };
 function paint(size, draw) { const cv = document.createElement('canvas'); cv.width = cv.height = size; draw(cv.getContext('2d'), size); const t = new X.CanvasTexture(cv); t.colorSpace = X.SRGBColorSpace; return t }
@@ -206,6 +213,18 @@ function person(o = {}) {
     for (const x of [-1, 1]) { H(G.tube(.075, .075, .035, 14), '#ead9bd', [x * .255, .12, .15], [0, 0, 1.5708]); H(G.tube(.03, .03, .04, 8), '#8c7a60', [x * .262, .12, .15], [0, 0, 1.5708]);   // the coil
       H(G.cap(.035, .1), '#ead9bd', [x * .285, -.02, .09], [.25, 0, 0]); H(G.tube(.012, .012, .14, 6), '#cbb894', [x * .275, .06, .13], [.5, 0, 0]) }   // the processor behind the ear, and its lead
   } else { H(G.ball(.3, 16), hat, [0, .1, .02], null, [1, .8, 1]); H(G.tube(.3, .3, .1, 16), '#ffffff', [0, .02, .01]); H(G.ball(.09, 8), '#ffffff', [0, .38, .02]) }
+  return g;
+}
+/* Nox, the black Staffie with the orange collar */
+function dogMesh() {
+  const g = new X.Group(), b = new X.Group(); g.add(b); g.body = b; const K = '#24242c', P = (geo, col, pos, rot, sc) => sh(add(b, geo, col, pos, rot, sc));
+  P(G.cap(.2, .42), K, [0, .46, .05], [1.5708, 0, 0]); P(G.ball(.21, 12), K, [0, .5, -.22], null, [1.05, 1, 1]); P(G.ball(.1, 8), '#3a3a42', [0, .38, -.3], null, [1, .7, .6]);   // body, chest, a little grey on the chest
+  const h = new X.Group(); h.position.set(0, .68, -.42); b.add(h); g.head = h; const H = (geo, col, pos, rot, sc) => sh(add(h, geo, col, pos, rot, sc));
+  H(G.ball(.19, 14), K, null, null, [1.15, .95, 1]); H(G.ball(.12, 10), K, [0, -.05, -.17], null, [1.1, .8, 1]); H(G.ball(.07, 8), '#55555f', [0, -.08, -.24], null, [1.2, .6, .6]); H(G.ball(.035, 8), '#000000', [0, -.03, -.29]);
+  H(G.ball(.03, 8), '#6b4a2a', [-.09, .05, -.15]); H(G.ball(.03, 8), '#6b4a2a', [.09, .05, -.15]); H(G.cone(.07, .12, 6), K, [-.15, .14, .02], [0, 0, .7]); H(G.cone(.07, .12, 6), K, [.15, .14, .02], [0, 0, -.7]); H(G.box(.06, .02, .05), '#e0607a', [0, -.13, -.2]);
+  P(G.tube(.2, .21, .09, 16), '#ff7a1a', [0, .63, -.34], [1.15, 0, 0]); P(G.tube(.205, .215, .03, 16), '#e6eaf2', [0, .63, -.34], [1.15, 0, 0]);   // the collar, with its shiny band
+  g.legs = []; for (const [x, z] of [[-.13, -.24], [.13, -.24], [-.13, .3], [.13, .3]]) { const L = new X.Group(); L.position.set(x, .36, z); b.add(L); sh(add(L, G.cap(.065, .2), K, [0, -.16, 0])); sh(add(L, G.ball(.075, 8), K, [0, -.31, -.03])); g.legs.push(L) }
+  g.tail = new X.Group(); g.tail.position.set(0, .56, .46); b.add(g.tail); sh(add(g.tail, G.cone(.045, .3, 6), K, [0, .1, .08], [.9, 0, 0]));
   return g;
 }
 function yetiMesh() {
@@ -253,7 +272,7 @@ function world() {
   const gem = new X.MeshLambertMaterial({ color: '#ffffff', emissive: '#7fc4ff', emissiveIntensity: .6 });
   for (const f of FLAKES) { const g = new X.Group(); g.position.set(...f); for (let i = 0; i < 3; i++) { add(g, G.box(.78, .1, .1), gem, null, [0, 0, i * 1.047]); for (const sx of [-1, 1]) add(g, G.box(.22, .07, .07), gem, [Math.cos(i * 1.047) * .26 * sx, Math.sin(i * 1.047) * .26 * sx, 0], [0, 0, i * 1.047 + .8]) } sc.add(g); flakesM.push(g) }
   for (let i = 0; i < 6; i++) stoneM.push(sh(add(sc, G.ball(.17, 10), '#5f6b80', [0, -99, 0], null, [1, .45, 1])));
-  hero = person({ leon: true, top: '#3aa0e8' }); sc.add(hero); sparks = sprinkle(sc, 260, '#ffffff', .2); flurry = sprinkle(sc, 420, '#ffffff', .13);
+  hero = person({ leon: true, top: '#3aa0e8' }); sc.add(hero); noxM = dogMesh(); sc.add(noxM); sparks = sprinkle(sc, 260, '#ffffff', .2); flurry = sprinkle(sc, 420, '#ffffff', .13);
 }
 const camP = new X.Vector3(), look = new X.Vector3(); let camReady = false, camYaw = 0;
 function swing(m, speed, t, air, throwing) { const k = Math.min(1, speed / 5), a = air ? .7 : Math.sin(t * 13) * k * .85; m.legL.rotation.x = a; m.legR.rotation.x = -a; m.armL.rotation.x = air ? -2.7 : -a; m.armR.rotation.x = throwing > 0 ? -2.2 + (1 - throwing) * 3 : air ? -2.7 : a; m.body.position.y = air ? 0 : Math.abs(Math.sin(t * 13)) * k * .06; if (m.head) m.head.rotation.x = air ? -.2 : 0 }
@@ -266,17 +285,19 @@ function draw(dt) {
   for (let i = 0; i < 3; i++) flurry.burst(ST.cam.position.x + (Math.random() - .5) * 44, ST.cam.position.y + 2 + Math.random() * 7, ST.cam.position.z - 4 - Math.random() * 34, 1, 1.2, '#ffffff', -1.5); flurry.step(dt, 1.5);
   flakesM.forEach((m, i) => { m.visible = !S || !S.flakes[i].got; m.rotation.y = t * 2; m.position.y = FLAKES[i][1] + Math.sin(t * 2 + i) * .15 });
   bellM.bell.rotation.z = S && S.bell ? Math.sin(t * 9) * .3 : Math.sin(t * 1.5) * .04; sparks.step(dt, 5);
-  if (!S) { hero.visible = false; for (const m of kidsM) m.visible = false; cagesM.forEach(c => { c.visible = true }); for (const m of stoneM) m.position.y = -99; yetisM.forEach((m, i) => { m.position.set(...YETIS[i]); m.body.rotation.z = 0; m.stars.visible = false; m.rotation.y = Math.sin(t + i) * .6; m.armL.rotation.z = -.15; m.armR.rotation.z = .15 });
+  if (!S) { hero.visible = false; noxM.visible = false; for (const m of kidsM) m.visible = false; cagesM.forEach(c => { c.visible = true }); for (const m of stoneM) m.position.y = -99; yetisM.forEach((m, i) => { m.position.set(...YETIS[i]); m.body.rotation.z = 0; m.stars.visible = false; m.rotation.y = Math.sin(t + i) * .6; m.armL.rotation.z = -.15; m.armR.rotation.z = .15 });
     const a = t * .12, z = -75 + Math.sin(a) * 60; ST.cam.position.set(Math.cos(a) * 34, 20 + Math.sin(a * 1.7) * 3, z + 34); ST.cam.lookAt(0, 5, z - 6); camReady = false; return }   // the menu: a slow flight over the mountain
   const p = S.p; hero.visible = true; hero.position.set(p.x, p.y, p.z); hero.rotation.y = p.yaw; hero.body.rotation.z = p.dizzy > 0 ? Math.sin(t * 20) * .3 : (key.l - key.r) * -.12; swing(hero, Math.hypot(p.vx, p.vz), S.t, p.air > .1, S.cool / RULES.stoneWait);
   if (p.air === 0 && Math.hypot(p.vx, p.vz) > 4 && p.on && p.on.k !== 'ice' && Math.random() < dt * 14) sparks.burst(p.x, p.y + .1, p.z, 2, 1.6, '#ffffff');   // snow kicked up by his boots
+  { const n = S.nox, run = Math.min(1, n.v / 5), a = Math.sin(S.t * 18) * run * .9; noxM.visible = true; noxM.position.set(n.x, n.y + Math.sin(Math.min(1, n.hop / .3) * 3.1416) * .35, n.z); noxM.rotation.y = n.yaw; noxM.legs[0].rotation.x = a; noxM.legs[3].rotation.x = a; noxM.legs[1].rotation.x = -a; noxM.legs[2].rotation.x = -a;
+    noxM.tail.rotation.z = Math.sin(t * (run ? 14 : 9)) * .7; noxM.body.rotation.x = run ? 0 : .22; noxM.body.position.y = run ? Math.abs(Math.sin(S.t * 18)) * .04 : -.06; noxM.head.rotation.z = run ? 0 : Math.sin(t * 1.3) * .18; noxM.head.rotation.x = n.bark > 3.1 ? -.5 : 0 }
   S.kids.forEach((k, i) => { cagesM[i].visible = !k.free; const m = kidsM[i]; m.visible = k.free; if (k.free) { m.position.set(k.x, k.y, k.z); m.rotation.y = k.yaw || 0; swing(m, Math.hypot(p.vx, p.vz), S.t + i, false, 0) } });
   S.yetis.forEach((y, i) => { const m = yetisM[i]; m.position.set(y.x, y.y + (y.dazed > 0 ? 0 : Math.abs(Math.sin(t * 5 + i)) * .12), y.z); m.rotation.y = y.yaw; m.body.rotation.z = y.dazed > 0 ? Math.sin(t * 6) * .25 : 0; m.stars.visible = y.dazed > 0; m.stars.rotation.y = t * 5; const up = y.chase && y.dazed <= 0 ? -2.5 + Math.sin(t * 9) * .3 : Math.sin(t * 2.5 + i) * .25; m.armL.rotation.z = -up * .9 - .15; m.armR.rotation.z = up * .9 + .15 });
   stoneM.forEach((m, i) => { const s = S.stones[i]; if (s) { m.position.set(s.x, s.y, s.z); m.rotation.y = t * 20 } else m.position.y = -99 });
   // the camera stays behind Léon
   const tall = innerWidth / innerHeight < .8; let dy = p.yaw - camYaw; dy = ((dy + 9.4248) % 6.2832) - 3.1416; camYaw += dy * Math.min(1, dt * 5); const [cx, cz] = dirOf(camYaw), back = tall ? 10.5 : 8.5;
   camP.set(p.x - cx * back, p.y + (tall ? 5.6 : 4.4), p.z - cz * back); if (!camReady) { ST.cam.position.copy(camP); camYaw = p.yaw; camReady = true } else ST.cam.position.lerp(camP, clamp(dt * 6, 0, 1)); look.set(p.x + cx * 4, p.y + 1.2, p.z + cz * 4); ST.cam.lookAt(look);
-  if (window.__close) { ST.cam.position.set(p.x + __close[0], p.y + __close[1], p.z + __close[2]); ST.cam.lookAt(p.x, p.y + 1.1, p.z) }   // for testing: a close look at Léon
+  if (window.__close) { ST.cam.position.set(p.x + __close[0], p.y + __close[1], p.z + __close[2]); ST.cam.lookAt(p.x + (__close[3] || 0), p.y + (__close[4] ?? 1.1), p.z + (__close[5] || 0)) }   // for testing: a close look at Léon
 }
 let hudWas = '';
 function hud() { if (!S) return; const s = S.time.toFixed(1) + '|' + S.train.length + '|' + S.got + '|' + (S.hintT > 0 ? S.hint : ''); if (s === hudWas) return; hudWas = s;

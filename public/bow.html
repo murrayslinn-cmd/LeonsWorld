@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Archery</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;900&display=swap">
+<style>
+#sight{position:absolute;left:50%;top:50%;width:0;height:0}
+#sight i{position:absolute;left:-1.5px;top:-6px;width:3px;height:70px;background:#12275a99;border-radius:2px}
+#sight b{position:absolute;left:-8px;width:16px;height:16px;margin-top:-8px;border-radius:50%;border:2.5px solid var(--c);box-shadow:0 0 0 1.5px #fff}
+#sight b::after{content:attr(data-m);position:absolute;left:24px;top:-5px;font:900 12px/1 Nunito,system-ui,sans-serif;color:#fff;text-shadow:0 1px 3px #000,0 0 2px #000;white-space:nowrap}
+#sight b.use{box-shadow:0 0 0 2px #fff,0 0 0 6px var(--c)}
+#wind{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:#12275ad9;color:#fff;border-radius:14px;padding:6px 14px;font:400 20px var(--show);white-space:nowrap}
+#pull{position:fixed;right:12px;bottom:max(14px,2vh);width:clamp(120px,32vw,180px);height:100px;border-radius:24px;background:var(--red);color:#fff;font:400 30px var(--show);box-shadow:0 6px 0 #0006;touch-action:none}
+#pull.on{transform:translateY(5px);box-shadow:0 1px 0 #0006;background:#7a0a1c}
+#draw{position:fixed;right:12px;bottom:calc(max(14px,2vh) + 110px);width:clamp(120px,32vw,180px);height:16px;border-radius:8px;background:#12275a;overflow:hidden}#draw i{display:block;height:100%;width:0;background:var(--sun)}
+.modes{display:grid;gap:8px}.modes button{display:grid;text-align:left;padding:8px 14px}.modes button b{font:400 22px var(--show)}
+</style>
+</head><body>
+<canvas id="c"></canvas>
+<div id="hud" hidden>
+  <div class="chip"><small id="hS"></small><span id="score">0</span></div>
+  <div class="chip two"><small id="hN"></small><span id="far"></span></div>
+  <div id="wind"></div>
+  <div id="sight"><i></i></div>
+  <div id="words"></div><div id="say"></div>
+</div>
+<button id="quit" hidden></button>
+<div id="draw" hidden><i></i></div><button id="pull" hidden></button>
+<div class="panel" id="menu"><div id="top"></div><div class="card">
+  <p id="mText"></p>
+  <div class="modes" id="modes"></div>
+  <p class="small" id="mHow"></p>
+  <div class="two"><button class="alt" id="oldie"></button><button class="alt" id="home"></button></div>
+</div></div>
+<div class="panel mid" id="end" hidden><div class="card">
+  <h1 id="eTitle"></h1><div id="eBig"></div><p id="eText"></p>
+  <button class="go" id="again"></button><button class="alt" id="toMenu"></button>
+</div></div>
+<div class="panel mid" id="no3d" hidden><div class="card"><h1 id="nT"></h1><button class="go" id="nGo"></button></div></div>
+<script type="module">
+import { X, $, clamp, mix, get, put, lang, stage, add, G, many, sprinkle, tree, forest, peaks, popWord, dress, no3d, tone, noise, jingle, wake, hush } from './g3.js';
+dress();
+
+/* ===== LÉON'S ARCHERY RULES: change a number, save, and the shooting changes ===== */
+const RULES = {
+  arrows: 6,          // arrows in a competition
+  rushSeconds: 45,    // how long the balloon rush lasts
+  drawSeconds: 0.7,   // how long it takes to pull the bow all the way back
+  arrowSpeed: 60,     // metres a second at full pull
+  sway: 0.1,          // how much your aim wobbles, in degrees. Bigger = harder
+  tiredAfter: 4,      // seconds you can hold the bow before your arms start to shake
+  windPush: 0.85,     // how hard the wind pushes the arrow
+  finger: 0.06,       // how far the aim moves when you drag your finger. Smaller = finer aiming
+  pins: [20, 35, 50], // the distances marked on your sight, in metres
+  robot: { comp: 36, tricks: 60, rush: 12 }   // Robo-Archer's scores to beat
+};
+// The competition: how far away the target is (in metres) for each arrow
+const COMP = [20, 20, 35, 35, 50, 50];
+// The trick shots. far = metres, wind = -5 (hard left) to 5 (hard right), move = 'slide' or 'swing', size = 1 is normal, apple = an apple on the scarecrow's head
+const TRICKS = [
+  { far: 20, wind: 0 }, { far: 30, wind: 0, move: 'slide', speed: 1 }, { far: 35, wind: 4 }, { far: 25, wind: 0, move: 'swing' }, { far: 50, wind: -2 },
+  { far: 35, wind: 1, size: .65 }, { far: 35, wind: -3, move: 'slide', speed: 1.7 }, { far: 35, wind: 0, apple: true }, { far: 50, wind: 5 }, { far: 50, wind: 2, move: 'slide', speed: 1.2 }
+];
+/* ================================================================================ */
+
+/* ===== THE WORDS, in English and in French ===== */
+const WORDS = {
+  en: { title: 'Archery', text: 'Stand in the field and hit the gold. Your sight has a ring for each distance: put the right ring on the gold.', howT: 'Drag to aim. Hold PULL to pull the bow back, let go to shoot. The wind pushes the arrow, so aim a little into it.', howK: 'Mouse or arrow keys aim. Hold Space or the mouse button to pull, let go to shoot.',
+    comp: 'Competition', compS: '6 arrows at 20, 35 and 50 metres. Out of 60.', tricks: 'Trick shots', tricksS: 'Ten tricky targets, one arrow each.', rush: 'Balloon rush', rushS: 'Pop as many as you can in 45 seconds.', best: n => 'Best: ' + n, none: 'No score yet',
+    oldie: 'The first Archery', home: 'Summer Resort', pull: 'PULL', quit: 'Stop', hS: 'Score', arrow: (n, all) => 'Arrow ' + n + ' of ' + all, shot: (n, all) => 'Trick ' + n + ' of ' + all, secs: n => n + ' s', bal: 'Balloons', wind: 'WIND', noWind: 'NO WIND', m: n => n + ' m',
+    gold: 'GOLD! 10!', pts: n => n + (n === 1 ? ' point' : ' points'), robin: 'ROBIN HOOD! +10', miss: ['Into the hay!', 'Lost in the long grass!', 'Over the top!', 'A sheep is looking at you.'], apple: 'APPLE! +15', hat: 'That was his hat.', pop: ['POP!', 'BANG!', 'Got it!'],
+    soft: 'Too soft! Pull all the way back.', tired: 'Shaky arms! Shoot sooner.', tipPin: m => 'Put the ' + m + ' m ring on the gold', tipWind: 'Windy! Aim a little into the wind', tipBetween: 'Between two rings this time',
+    endT: 'Well shot!', outOf: n => 'out of ' + n, record: 'New record!', bestSoFar: n => 'Your best: ' + n + '.', robot: n => 'Robo-Archer scored ' + n + '. Can you beat it?', beat: 'You beat Robo-Archer!', again: 'Go again', menu: 'Choose another',
+    noGl: 'This device cannot show the 3D field.', old: 'Play the first Archery' },
+  fr: { title: 'Tir à l\'arc', text: 'Installe-toi dans le pré et vise le jaune. Ton viseur a un anneau pour chaque distance : pose le bon anneau sur le jaune.', howT: 'Glisse pour viser. Garde TIRE appuyé pour bander l\'arc, lâche pour tirer. Le vent pousse la flèche : vise un peu contre lui.', howK: 'Souris ou flèches pour viser. Garde Espace ou le bouton de la souris appuyé pour bander, lâche pour tirer.',
+    comp: 'Compétition', compS: '6 flèches à 20, 35 et 50 mètres. Sur 60.', tricks: 'Tirs d\'adresse', tricksS: 'Dix cibles difficiles, une flèche chacune.', rush: 'Chasse aux ballons', rushS: 'Éclates-en le plus possible en 45 secondes.', best: n => 'Record : ' + n, none: 'Pas encore de score',
+    oldie: 'Le premier Tir à l\'arc', home: 'Station d\'Été', pull: 'TIRE', quit: 'Stop', hS: 'Score', arrow: (n, all) => 'Flèche ' + n + ' sur ' + all, shot: (n, all) => 'Tir ' + n + ' sur ' + all, secs: n => n + ' s', bal: 'Ballons', wind: 'VENT', noWind: 'PAS DE VENT', m: n => n + ' m',
+    gold: 'DANS LE MILLE ! 10 !', pts: n => n + (n === 1 ? ' point' : ' points'), robin: 'ROBIN DES BOIS ! +10', miss: ['Dans le foin !', 'Perdue dans l\'herbe !', 'Par-dessus !', 'Un mouton te regarde.'], apple: 'LA POMME ! +15', hat: 'Ça, c\'était son chapeau.', pop: ['POP !', 'BANG !', 'Touché !'],
+    soft: 'Trop mou ! Bande l\'arc à fond.', tired: 'Tes bras tremblent ! Tire plus tôt.', tipPin: m => 'Pose l\'anneau ' + m + ' m sur le jaune', tipWind: 'Du vent ! Vise un peu contre lui', tipBetween: 'Entre deux anneaux, cette fois',
+    endT: 'Bien tiré !', outOf: n => 'sur ' + n, record: 'Nouveau record !', bestSoFar: n => 'Ton record : ' + n + '.', robot: n => 'Robo-Archer a fait ' + n + '. Tu peux le battre ?', beat: 'Tu as battu Robo-Archer !', again: 'Rejouer', menu: 'Choisir un autre jeu',
+    noGl: 'Cet appareil ne peut pas afficher le pré en 3D.', old: 'Jouer au premier Tir à l\'arc' }
+};
+/* =============================================== */
+const T = WORDS[lang] || WORDS.en; document.documentElement.lang = lang; document.title = T.title;
+const BEST = { comp: 'leons-line-best-archery3d', tricks: 'leons-line-best-archery3d-tricks', rush: 'leons-line-best-archery3d-rush' };   // the crew podium reads these
+const EYE = 1.6, NOCK = .12, GRAV = 9.8, RAD = Math.PI / 180, TH = 1.45;   // TH: how high the middle of the target is
+const sizeAt = far => .6 + far * .017;   // the targets are bigger far away, so the gold is never just a dot (this is the radius, in metres)
+const pinAngle = d => Math.atan((.5 * GRAV * (d / RULES.arrowSpeed) ** 2 + NOCK) / d);   // how far below the middle of the sight an arrow lands at this distance
+
+// ----- the shooting (no drawing here, so a robot can shoot thousands of arrows) -----
+let S = null, rnd = Math.random, quietFx = false; const aim = { yaw: 0, pitch: .03 }; const key = {};
+function newGame(mode) {
+  S = { mode, t: 0, n: 0, score: 0, shots: mode === 'comp' ? COMP.map(far => ({ far, wind: 0 })) : mode === 'tricks' ? TRICKS : null, left: RULES.rushSeconds, draw: 0, pulling: false, held: 0, arrow: null, stuck: [], pause: 0, over: false, balloons: [], popped: 0, cam: null, last: null };
+  aim.yaw = 0; aim.pitch = .03; if (mode === 'rush') { for (let i = 0; i < 8; i++) S.balloons.push(newBalloon(true)); S.wind = 0 } else setTarget();
+}
+const newBalloon = first => ({ x: (rnd() - .5) * 26, y: first ? 1 + rnd() * 6 : .2, z: -(16 + rnd() * 24), vy: .8 + rnd() * .9, c: Math.floor(rnd() * 5), r: .75, ph: rnd() * 6 });
+function setTarget() { const k = S.shots[S.n]; S.k = k; S.far = k.far; S.wind = k.wind || 0; S.size = sizeAt(k.far) * (k.size || 1); S.stuck = []; S.tx = 0; S.ty = TH; S.t0 = S.t; aim.yaw *= .3 }
+function targetAt(t) { const k = S.k; let x = 0, y = TH; if (k.move === 'slide') x = Math.sin((t - S.t0) * (k.speed || 1) * .9) * 3.2; if (k.move === 'swing') { const a = Math.sin((t - S.t0) * 1.7) * .55; x = Math.sin(a) * 3; y = TH + 3 - Math.cos(a) * 3 } return [x, y] }
+const sway = () => { const tired = Math.max(0, S.held - RULES.tiredAfter), a = (RULES.sway + tired * .35) * RAD; return [Math.sin(S.t * 1.3) * a + Math.sin(S.t * 2.9) * a * .4, Math.sin(S.t * 1.7 + 1) * a + Math.sin(S.t * 3.7) * a * .3] };
+function loose() {
+  if (!S || S.arrow || S.pause > 0 || S.over || S.draw < .15) { if (S) { S.pulling = false; S.draw = 0 } return }
+  const sw = sway(), yaw = aim.yaw + sw[0], pitch = aim.pitch + sw[1], v = RULES.arrowSpeed * (.45 + .55 * S.draw), c = Math.cos(pitch);
+  if (S.draw < .8 && !quietFx) say(T.soft, '#ff7a1a', 34); else if (S.held > RULES.tiredAfter + 1 && !quietFx) say(T.tired, '#ff7a1a', 34);
+  S.arrow = { x: 0, y: EYE - NOCK, z: 0, vx: Math.sin(yaw) * c * v, vy: Math.sin(pitch) * v, vz: -Math.cos(yaw) * c * v, t: 0 }; S.pulling = false; S.draw = 0; S.held = 0; fx('loose');
+}
+function land(what, pts, word, col) { const a = S.arrow; S.arrow = null; S.last = { what, pts, x: a.x, y: a.y, z: a.z, t: S.t }; S.score += pts; if (word) say(word, col || '#fff', pts >= 9 ? 62 : 46); fx(what);
+  if (S.mode !== 'rush') { S.pause = what === 'miss' ? 1.3 : 2.1 } }
+function step(dt) {
+  if (!S || S.over) return; S.t += dt;
+  if (S.mode === 'rush') { S.left -= dt; for (const b of S.balloons) { b.y += b.vy * dt; b.x += Math.sin(S.t + b.ph) * dt * .5; if (b.y > 13) Object.assign(b, newBalloon()) } if (S.left <= 0 && !S.arrow) return finish() }
+  else { const p = targetAt(S.t); S.tx = p[0]; S.ty = p[1] }
+  if (S.pause > 0) { S.pause -= dt; if (S.pause <= 0) { S.n++; if (S.n >= S.shots.length) return finish(); setTarget() } }
+  if (S.pulling && !S.arrow && S.pause <= 0) { S.draw = Math.min(1, S.draw + dt / RULES.drawSeconds); S.held += dt }
+  const A = S.arrow; if (!A) return;
+  const n = Math.max(1, Math.ceil(dt / .004)), h = dt / n;   // small steps, so a fast arrow cannot skip through a target
+  for (let i = 0; i < n && S.arrow; i++) { const pz = A.z; A.vy -= GRAV * h; A.vx += S.wind * RULES.windPush * h; A.x += A.vx * h; A.y += A.vy * h; A.z += A.vz * h; A.t += h;
+    if (S.mode === 'rush') { for (const b of S.balloons) if (Math.hypot(A.x - b.x, A.y - b.y, A.z - b.z) < b.r) { S.popped++; S.score = S.popped; say(T.pop[Math.floor(rnd() * 3)], '#ffd21f', 50); fx('pop', b); Object.assign(b, newBalloon()) } if (A.y <= 0 || A.z < -70) S.arrow = null; continue }
+    const tz = -S.far;
+    if (S.k.apple && pz > tz + 6 && A.z <= tz + 6) { const dx = A.x - S.tx - 3.4, dy = A.y; if (Math.hypot(dx, dy - 2.62) < .2) { land('apple', 15, T.apple, '#e0162b'); break } if (Math.hypot(dx, dy - 2.95) < .28) { land('hat', 0, T.hat, '#fff'); break } }
+    if (pz > tz && A.z <= tz) { const r = Math.hypot(A.x - S.tx, A.y - S.ty);
+      if (r < S.size) { const ring = Math.min(10, 10 - Math.floor(r / (S.size / 10))), lx = A.x - S.tx, ly = A.y - S.ty, robin = S.stuck.some(q => Math.hypot(q[0] - lx, q[1] - ly) < .05); S.stuck.push([lx, ly]); land('hit', ring + (robin ? 10 : 0), robin ? T.robin : ring === 10 ? T.gold : T.pts(ring), ring >= 9 ? '#ffd21f' : ring >= 7 ? '#ff5a4a' : '#fff'); break } }
+    if (A.y <= 0 || A.z < tz - 3) { land('miss', 0, T.miss[Math.floor(rnd() * T.miss.length)]); break } }
+}
+function finish() { S.over = true; if (quietFx) return; const best = +get(BEST[S.mode]) || 0, rec = S.score > best; if (rec) put(BEST[S.mode], S.score); const rob = RULES.robot[S.mode];
+  $('eTitle').textContent = T.endT; $('eBig').textContent = S.score + (S.mode === 'comp' ? ' ' + T.outOf(60) : ''); $('eText').textContent = (rec && best ? T.record + ' ' : best && !rec ? T.bestSoFar(best) + ' ' : '') + (S.score > rob ? T.beat : T.robot(rob)); showOnly('end'); jingle([523, 659, 784, 1047], .11) }
+function say(t, c, big) { if (!quietFx) popWord(t, c, big, 50, 30) }
+let bits = null;
+function fx(what, b) { if (quietFx) return; const L = S.last;
+  ({ loose: () => { tone('triangle', 220, 90, .18, .18); noise(.12, .1, 2500) }, hit: () => { noise(.1, .22, 900); tone('triangle', 180, 120, .12, .2); if (L.pts >= 9) jingle([784, 1047, 1319], .08); bits && bits.burst(L.x, L.y, L.z + .1, 16, 3, L.pts >= 9 ? '#ffd21f' : '#e8d9b0') },
+    miss: () => { noise(.2, .12, 500); bits && bits.burst(L.x, Math.max(.1, L.y), L.z, 12, 3, '#d9c46a') }, apple: () => { jingle([659, 880, 1175, 1568], .07); bits && bits.burst(L.x, L.y, L.z, 30, 5, '#e0162b') }, hat: () => tone('triangle', 500, 300, .2, .14),
+    pop: () => { noise(.09, .3, 4000); tone('square', 900, 200, .08, .12); bits && bits.burst(b.x, b.y, b.z, 22, 6, BCOL[b.c]) } })[what]?.() }
+
+// ================= THE PICTURE =================
+let ST, bow, target, tStuck = [], flyArrow, scare, apple, flag, balls = [], bale, frameG;
+const BCOL = ['#e0162b', '#1769e0', '#ffd21f', '#12a150', '#8b4be8'];
+function makeArrow(parent) { const g = new X.Group(); add(g, G.tube(.012, .012, .8, 6), '#d9a566', [0, 0, .4], [Math.PI / 2, 0, 0]); add(g, G.cone(.025, .08, 6), '#5c6b8f', [0, 0, -.02], [-Math.PI / 2, 0, 0]); for (const r of [0, 2.1, 4.2]) add(g, G.box(.005, .07, .16), '#e0162b', [Math.sin(r) * .03, Math.cos(r) * .03, .72], [0, 0, -r]); parent.add(g); return g }
+function world() {
+  ST = stage({ sky: '#9fd8ff', fogNear: 90, fogFar: 420, fov: 50, far: 800, ground: '#5fc46a' }); ST.tallFov = 50; const sc = ST.scene;
+  add(sc, G.flat(900, 900), '#5fc46a', [0, 0, -200], [-Math.PI / 2, 0, 0]); for (let i = 0; i < 9; i++) add(sc, G.flat(60, 5), '#58bb63', [0, .01, -8 - i * 10], [-Math.PI / 2, 0, 0]);   // mown stripes, ten metres apart
+  for (const m of [20, 35, 50]) { add(sc, G.box(.9, .5, .06), '#ffffff', [-7, .5, -m], [0, .3, 0]); add(sc, G.tube(.04, .04, .5, 6), '#8a5426', [-7, .25, -m]) }
+  const trees = []; for (let i = 0; i < 90; i++) { const a = -Math.PI * (.02 + .96 * Math.random()), d = 75 + Math.random() * 70; tree(trees, Math.cos(a) * d * 1.2, 0, Math.sin(a) * d - 10, 1.6 + Math.random() * 1.6) } for (const sx of [-1, 1]) for (let i = 0; i < 14; i++) tree(trees, sx * (24 + Math.random() * 14), 0, 8 - i * 8, 1.3 + Math.random()); forest(sc, trees);
+  peaks(sc, [[-260, -330, 170, 200], [-60, -380, 210, 260], [170, -350, 180, 210], [360, -260, 150, 170], [-400, -200, 150, 160]]);
+  many(sc, G.cap(.42, .7), '#ffffff', [[-16, .65, -30, 1, .3], [-19, .65, -33, 1, 1.2], [18, .65, -44, 1, 2], [22, .65, -24, 1, .7], [-24, .65, -52, 1, 2.6]].map(p => p)); many(sc, G.ball(.24, 8), '#3a3a3a', [[-16.5, 1.0, -29.6], [-19.3, 1.0, -32.5], [17.6, 1.0, -43.6], [21.5, 1.0, -23.7], [-24.4, 1.0, -51.6]]);
+  // the target on its stand, with a wall of hay behind
+  target = new X.Group(); sc.add(target); const face = new X.Group(); target.add(face); target.face = face;
+  [['#ffffff', 1], ['#1a1a1a', .8], ['#1e8fe0', .6], ['#e0162b', .4], ['#ffd21f', .2]].forEach(([c, r], i) => add(face, G.disc(r, 40), new X.MeshBasicMaterial({ color: c }), [0, 0, .012 + i * .004])); add(face, G.tube(1.04, 1.04, .12, 40), '#e8d9b0', [0, 0, -.06], [Math.PI / 2, 0, 0]);
+  for (const sx of [-.5, .5]) add(target, G.box(.09, 1, .09), '#8a5426', [sx, -.5, -.2]).name = 'leg';
+  bale = new X.Group(); sc.add(bale); for (let r = 0; r < 3; r++) for (let c = 0; c < 5; c++) add(bale, G.box(2.3, 1.15, 1.1), (r + c) % 2 ? '#e3c65a' : '#d9b94a', [(c - 2) * 2.35, .6 + r * 1.18, 0]);
+  frameG = new X.Group(); sc.add(frameG); for (const sx of [-3.6, 3.6]) add(frameG, G.box(.14, 5.2, .14), '#8a5426', [sx, 2.6, 0]); add(frameG, G.box(7.4, .14, .14), '#8a5426', [0, 5.2, 0]); frameG.rope = add(frameG, G.tube(.02, .02, 1, 5), '#5c4a32', [0, 4, 0]);
+  scare = new X.Group(); sc.add(scare); add(scare, G.box(.1, 2.4, .1), '#8a5426', [0, 1.2, 0]); add(scare, G.box(1.5, .1, .1), '#8a5426', [0, 1.9, 0]); add(scare, G.box(.7, .8, .3), '#1769e0', [0, 1.8, 0]); add(scare, G.ball(.26), '#f1d9a0', [0, 2.38, 0]); add(scare, G.cone(.3, .34, 12), '#5c4a32', [0, 2.98, 0]); add(scare, G.tube(.42, .42, .04, 14), '#5c4a32', [0, 2.82, 0]); apple = add(scare, G.ball(.13), '#e0162b', [0, 2.62, .28]);
+  // the wind flag
+  flag = new X.Group(); flag.position.set(5, 0, -12); sc.add(flag); add(flag, G.tube(.05, .05, 4.4, 8), '#ffffff', [0, 2.2, 0]); flag.cloth = add(flag, G.box(1.5, .7, .04), '#e0162b', [.75, 3.95, 0]); flag.arm = new X.Group(); flag.arm.position.set(0, 3.95, 0); flag.add(flag.arm); flag.arm.add(flag.cloth); flag.cloth.position.set(.78, 0, 0);
+  for (let i = 0; i < 8; i++) { const g = new X.Group(); add(g, G.ball(.75, 14), BCOL[i % 5], [0, 0, 0], null, [1, 1.15, 1]); add(g, G.tube(.01, .01, 1.6, 4), '#ffffff', [0, -1.6, 0]); sc.add(g); balls.push(g) }
+  flyArrow = makeArrow(sc); flyArrow.visible = false;
+  // your bow, in front of your eyes
+  bow = new X.Group(); ST.cam.add(bow); bow.position.set(-.3, -.15, -.62); bow.rotation.z = .16;
+  add(bow, new X.TorusGeometry(.5, .017, 6, 20, Math.PI * .9), '#8a3b12', [0, 0, .078], [0, Math.PI / 2, -Math.PI * .45]); add(bow, G.box(.045, .17, .05), '#1a1a1a', [0, 0, -.42]);
+  bow.s1 = add(bow, G.tube(.004, .004, 1, 4), '#ffffff'); bow.s2 = add(bow, G.tube(.004, .004, 1, 4), '#ffffff'); bow.arrow = makeArrow(bow);
+  bits = sprinkle(sc, 160, '#ffffff', .18);
+}
+const camP = new X.Vector3(), tmp = new X.Vector3();
+function between(m, ax, ay, az, bx, by, bz) { m.position.set((ax + bx) / 2, (ay + by) / 2, (az + bz) / 2); tmp.set(bx - ax, by - ay, bz - az); const L = tmp.length(); m.scale.set(1, L, 1); m.quaternion.setFromUnitVectors(new X.Vector3(0, 1, 0), tmp.normalize()) }
+function draw(dt) {
+  const cam = ST.cam; bits.step(dt, 8);
+  if (!S) { const a = performance.now() / 1000 * .15; cam.position.set(Math.sin(a) * 6, 3.2, 6 + Math.cos(a) * 2); cam.rotation.set(0, 0, 0); cam.lookAt(0, 1.6, -30); bow.visible = false; setScene(35, 1, 0, TH, {}); for (const b of balls) b.visible = false; flyArrow.visible = false; flag.arm.rotation.y = Math.sin(a * 9) * .3; return }
+  const rush = S.mode === 'rush'; target.visible = bale.visible = !rush; if (!rush) setScene(S.far, S.size, S.tx, S.ty, S.k);
+  else { scare.visible = frameG.visible = false; balls.forEach((g, i) => { const b = S.balloons[i]; g.visible = !!b; if (b) { g.position.set(b.x, b.y, b.z); g.children[0].material = (g.mats || (g.mats = BCOL.map(c => new X.MeshLambertMaterial({ color: c }))))[b.c] } }) } if (!rush) for (const b of balls) b.visible = false;
+  // arrows stuck in the target
+  while (tStuck.length < S.stuck.length) tStuck.push(makeArrow(target)); tStuck.forEach((m, i) => { const q = S.stuck[i]; m.visible = !!q; if (q) { m.position.set(q[0], q[1], .05); m.rotation.set(.04 * (i % 3 - 1), .05 * (i % 2 ? 1 : -1), 0) } });
+  flag.arm.rotation.y = (S.wind >= 0 ? 0 : Math.PI) + Math.sin(S.t * 6) * .12; flag.arm.rotation.z = -clamp(1.2 - Math.abs(S.wind) * .28, 0, 1.2); flag.position.z = -Math.min(14, (S.far || 30) * .5);
+  // the camera: your eyes, or riding behind the arrow, or looking at where it landed
+  const A = S.arrow, sw = sway(), wantFov = mix(50, 30, S.draw) ; let fov = wantFov; bow.visible = !A && S.pause <= 0;
+  if (A && !rush) { flyArrow.visible = true; flyArrow.position.set(A.x, A.y, A.z); tmp.set(A.x + A.vx, A.y + A.vy, A.z + A.vz); flyArrow.lookAt(tmp); const v = Math.hypot(A.vx, A.vy, A.vz); camP.set(A.x - A.vx / v * 2.6 + .25, A.y - A.vy / v * 2.6 + .35, A.z - A.vz / v * 2.6); cam.position.lerp(camP, clamp(dt * 14, 0, 1)); cam.lookAt(A.x + A.vx * .3, A.y + A.vy * .3, A.z + A.vz * .3); fov = 55 }
+  else if (S.pause > 0 && S.last && !rush) { const L = S.last; flyArrow.visible = L.what === 'miss'; if (L.what === 'miss') { flyArrow.position.set(L.x, Math.max(.05, L.y), L.z); flyArrow.rotation.set(-.5, 0, 0) } camP.set(L.x + 1.6, Math.max(1.2, L.y + .3), L.z + (L.what === 'miss' ? 5 : 4.2)); cam.position.lerp(camP, clamp(dt * 5, 0, 1)); cam.lookAt(L.what === 'hit' ? S.tx : L.x, L.what === 'hit' ? S.ty : L.y, L.z); fov = 42 }
+  else { if (A && rush) { flyArrow.visible = true; flyArrow.position.set(A.x, A.y, A.z); tmp.set(A.x + A.vx, A.y + A.vy, A.z + A.vz); flyArrow.lookAt(tmp) } else flyArrow.visible = false; cam.position.set(0, EYE, 0); cam.rotation.order = 'YXZ'; cam.rotation.set(aim.pitch + sw[1], -(aim.yaw + sw[0]), 0) }
+  if (Math.abs(cam.fov - fov) > .05) { cam.fov = mix(cam.fov, fov, dt * 9); cam.updateProjectionMatrix() }
+  // the string and the arrow on the bow
+  const pull = S.draw * .34; bow.arrow.position.set(.03, 0, pull - .8); between(bow.s1, 0, .494, 0, 0, 0, pull); between(bow.s2, 0, -.494, 0, 0, 0, pull); bow.arrow.visible = !A;
+}
+function setScene(far, size, tx, ty, k) {
+  target.position.set(tx, ty, -far); target.face.scale.set(size, size, 1); for (const c of target.children) if (c.name === 'leg') { c.visible = k.move !== 'swing'; c.scale.y = ty; c.position.y = -ty / 2 } bale.position.set(0, 0, -far - 1.6);
+  frameG.visible = k.move === 'swing'; if (frameG.visible) { frameG.position.set(0, 0, -far - .1); between(frameG.rope, 0, 5.2, 0, tx, ty + size, 0) }
+  scare.visible = !!k.apple; if (k.apple) scare.position.set(tx + 3.4, 0, -far + 6); apple.visible = !(S && S.last && S.last.what === 'apple' && S.pause > 0);
+}
+let hudWas = '';
+function hud() { if (!S) return; const cam = ST.cam, H = innerHeight, aiming = !S.arrow && S.pause <= 0 && !S.over;
+  $('sight').hidden = !aiming; if (aiming) { const per = (H / 2) / Math.tan(cam.fov * RAD / 2); if (!hud.pins) { hud.pins = RULES.pins.map((m, i) => { const b = document.createElement('b'); b.dataset.m = T.m(m); b.style.setProperty('--c', ['#ffd21f', '#ff7a1a', '#e0162b'][i % 3]); $('sight').append(b); return b }) }
+    hud.pins.forEach((b, i) => { b.style.top = Math.tan(pinAngle(RULES.pins[i])) * per + 'px'; b.classList.toggle('use', S.mode !== 'rush' && RULES.pins[i] === S.far) }); $('sight').firstElementChild.style.height = Math.tan(pinAngle(RULES.pins.at(-1))) * per + 14 + 'px' }
+  $('draw').firstElementChild.style.width = S.draw * 100 + '%'; $('pull').classList.toggle('on', S.pulling);
+  const w = Math.abs(S.wind) < .1 ? T.noWind : T.wind + ' ' + (S.wind > 0 ? '▶'.repeat(Math.ceil(Math.abs(S.wind) / 2)) : '◀'.repeat(Math.ceil(Math.abs(S.wind) / 2))) + ' ' + Math.abs(S.wind);
+  const far = S.mode === 'rush' ? T.secs(Math.max(0, Math.ceil(S.left))) : T.m(S.far), n = S.mode === 'rush' ? T.bal : (S.mode === 'comp' ? T.arrow : T.shot)(Math.min(S.n + 1, S.shots.length), S.shots.length);
+  let tip = ''; if (aiming && S.mode !== 'rush' && save.games < 3) tip = Math.abs(S.wind) >= 2 ? T.tipWind : RULES.pins.includes(S.far) ? T.tipPin(S.far) : T.tipBetween;
+  const sig = [w, far, n, S.score, tip].join('|'); if (sig === hudWas) return; hudWas = sig; $('wind').textContent = w; $('wind').hidden = S.mode === 'rush'; $('far').textContent = far; $('hN').textContent = n; $('score').textContent = S.score; $('say').textContent = tip }
+function keysAim(dt) { const sp = .12 * dt * (S && S.draw > .5 ? .5 : 1); if (key.ArrowLeft) aim.yaw -= sp; if (key.ArrowRight) aim.yaw += sp; if (key.ArrowUp) aim.pitch += sp; if (key.ArrowDown) aim.pitch -= sp; aim.yaw = clamp(aim.yaw, -.5, .5); aim.pitch = clamp(aim.pitch, -.08, .45) }
+let last = 0;
+function frame(now) { const ms = now - last, dt = Math.min(.05, ms / 1000 || 0); last = now; ST.pace(ms); keysAim(dt); step(dt); draw(dt); hud(); ST.R.render(ST.scene, ST.cam); requestAnimationFrame(frame) }
+
+// ================= MENUS AND BUTTONS =================
+let save = { games: 0 }; try { save = Object.assign(save, JSON.parse(get('leons-world-bow'))) } catch {}
+function showOnly(id) { for (const p of ['menu', 'end']) $(p).hidden = p !== id; const play = !id; $('hud').hidden = $('quit').hidden = $('pull').hidden = $('draw').hidden = !play }
+function menu() { S = null; const box = $('modes'); box.textContent = ''; for (const m of ['comp', 'tricks', 'rush']) { const b = document.createElement('button'), h = document.createElement('b'), s = document.createElement('span'), best = +get(BEST[m]) || 0; b.className = 'alt'; b.dataset.m = m; h.textContent = T[m]; s.className = 'small'; s.textContent = T[m + 'S'] + ' ' + (best ? T.best(best) : ''); b.append(h, s); b.onclick = () => start(m); box.append(b) } showOnly('menu') }
+let lastMode = 'comp';
+function start(m) { wake(); lastMode = m; $('words').textContent = ''; hudWas = ''; newGame(m); save.games++; put('leons-world-bow', JSON.stringify(save)); showOnly('') }
+for (const [id, k] of [['top', 'title'], ['mText', 'text'], ['oldie', 'oldie'], ['home', 'home'], ['quit', 'quit'], ['pull', 'pull'], ['hS', 'hS'], ['again', 'again'], ['toMenu', 'menu']]) $(id).textContent = T[k];
+$('mHow').textContent = matchMedia('(pointer:coarse)').matches ? T.howT : T.howT + ' ' + T.howK;
+$('again').onclick = () => start(lastMode); $('toMenu').onclick = $('quit').onclick = menu; $('oldie').onclick = () => { location.href = 'archery.html' }; $('home').onclick = () => { location.href = 'leons-resort.html#summer' };
+const pullOn = () => { if (S && !S.arrow && S.pause <= 0) S.pulling = true }, pullOff = () => { if (S && S.pulling) loose() };
+$('pull').addEventListener('pointerdown', e => { e.preventDefault(); pullOn(); try { $('pull').setPointerCapture(e.pointerId) } catch {} }); for (const ev of ['pointerup', 'pointercancel']) $('pull').addEventListener(ev, pullOff);
+let drag = null; const cv = $('c');
+cv.addEventListener('pointerdown', e => { if (!S) return; if (e.pointerType === 'mouse') { pullOn(); return } drag = { id: e.pointerId, x: e.clientX, y: e.clientY } });
+cv.addEventListener('pointermove', e => { if (!S) return; const fine = ST.cam.fov / 50;
+  if (e.pointerType === 'mouse') { aim.yaw = clamp((e.clientX / innerWidth - .5) * .7, -.5, .5); aim.pitch = clamp((.5 - e.clientY / innerHeight) * .45 + .06, -.08, .45) }
+  else if (drag && drag.id === e.pointerId) { aim.yaw = clamp(aim.yaw + (e.clientX - drag.x) * RULES.finger * RAD * fine, -.5, .5); aim.pitch = clamp(aim.pitch - (e.clientY - drag.y) * RULES.finger * RAD * fine, -.08, .45); drag.x = e.clientX; drag.y = e.clientY } });
+addEventListener('pointerup', e => { if (drag && drag.id === e.pointerId) drag = null; if (e.pointerType === 'mouse') pullOff() });
+addEventListener('keydown', e => { if (e.key.startsWith('Arrow')) { key[e.key] = 1; e.preventDefault() } if (e.key === ' ') { e.preventDefault(); if (!e.repeat) pullOn() } });
+addEventListener('keyup', e => { key[e.key] = 0; if (e.key === ' ') pullOff() });
+
+// ----- for testing: bow.html#test. A robot archer whose aim is off by "err" degrees -----
+if (location.hash === '#test') window.__bow = { get S() { return S }, aim, start, pinAngle, loose, pullOn, info: () => ST.R.info.render,
+  sim(mode, err, seed = 1) { quietFx = true; hush(true); let q = seed; rnd = () => { q = (q * 1664525 + 1013904223) % 4294967296; return q / 4294967296 }; const gauss = () => (rnd() + rnd() + rnd() - 1.5) * 1.15; newGame(mode); let n = 0, wait = 0;
+    while (!S.over && n++ < 60 * 200) { if (!S.arrow && S.pause <= 0) { if (!S.pulling) { wait = .5 + rnd() * .6; S.pulling = true }
+        if (S.draw >= 1 && (wait -= 1 / 60) <= 0) { let x, y, d; if (mode === 'rush') { const b = S.balloons.filter(b => b.y > 1.5 && b.y < 9).sort((a, c) => c.z - a.z)[0] || S.balloons[0]; d = Math.hypot(b.x, b.z); const tf = d / RULES.arrowSpeed; x = b.x; y = b.y + b.vy * tf; aim.yaw = Math.atan2(x, -b.z) } else { d = S.far; const tf = d / RULES.arrowSpeed, p = targetAt(S.t + tf); x = p[0] - .5 * S.wind * RULES.windPush * tf * tf; y = p[1]; aim.yaw = Math.atan2(x, d) }
+          aim.pitch = Math.atan2(y - EYE, d) + pinAngle(d); aim.yaw += gauss() * err * RAD; aim.pitch += gauss() * err * RAD; loose() } }
+      step(1 / 60) }
+    const out = S.score; S = null; quietFx = false; hush(false); rnd = Math.random; return out } };
+
+try { world(); menu(); requestAnimationFrame(frame) }
+catch (e) { console.error(e); no3d(T.noGl, T.old, 'archery.html') }
+</script>
+</body></html>

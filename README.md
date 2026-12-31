@@ -9,7 +9,8 @@ A little planet of games that Léon and his dad make together.
 - `public/dirtbike.html`: the first Dirt Bikes, seen from the side. Kept as a menu button, and for devices without 3D
 - `public/g3.js`: the toolbox the 3D games share (picture, lights, sounds, simple shapes)
 - `public/skydive.html`: Skydiving, in the Summer Resort, also in its own file
-- `public/archery.html`: Archery, in the Summer Resort. It is a game in its own file, opened from the summer map
+- `public/bow.html`: Archery in 3D, through your own eyes, with a sight ring for each distance and a camera that rides behind the arrow
+- `public/archery.html`: the first Archery. Kept as a menu button, and for devices without 3D
 - `public/leons-resort.html`: Léon's Resort, the ski resort game (it was called Léon's Line, and its saves still use `leons-line-` keys)
 - `public/bench.js`: the boxes on Léon's Workbench: what to build, in words and drawings
 - `public/chain.html`, `public/shout.html`, `public/bars.html`: the pages that go with three of the boxes (the Chain Reaction Cannon, the Shout-o-Meter, the Handlebars)

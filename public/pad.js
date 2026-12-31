@@ -75,7 +75,8 @@ const PAD_RULES = {
   function click(el, x, y) { if (!el) return; if (typeof el.click === 'function' && /^(A|BUTTON|INPUT|LABEL|SUMMARY|SELECT)$/.test(el.tagName)) { if (/^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName)) try { el.focus() } catch {} el.click() }
     else { const r = el.getBoundingClientRect(); el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window, clientX: x ?? r.left + r.width / 2, clientY: y ?? r.top + r.height / 2 })) } }
   function back(root) {
-    const scope = root || document; for (const sel of ['[data-pad-back]', '#toMenu', '#menu2', '#home', '#worldback', '.back', '#back', '#quit']) { const e = [...scope.querySelectorAll(sel)].find(seen); if (e) return click(e) }
+    const tv = (() => { try { return localStorage.getItem('leons-world-tv') === '1' } catch { return false } })();   // in TV mode, leaving a game goes straight back to the tiles, not to a map or a room
+    const scope = root || document; for (const sel of ['[data-pad-back]', '#toMenu', '#menu2', '#home', '#worldback', '.back', '#back', '#quit']) { const e = [...scope.querySelectorAll(sel)].find(seen); if (e) { if (tv && !top && e.matches('#home,#worldback')) { try { parent.postMessage('leons-world-home', '*') } catch {} return } return click(e) } }
     if (root && root !== document.body) { const e = [...document.querySelectorAll('#home,#worldback,.back')].find(seen); if (e) return click(e) }
     if (top) { if (location.hash && location.hash !== '#world') location.hash = '#world' } else try { parent.postMessage('leons-world-home', '*') } catch {}
   }

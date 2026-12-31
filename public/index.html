@@ -35,6 +35,21 @@ a:focus-visible,button:focus-visible{outline:4px solid var(--sun);outline-offset
   radial-gradient(2px 2px at 45% 8%,#fff 50%,#0000 51%),radial-gradient(2px 2px at 76% 82%,#fff 50%,#0000 51%),
   radial-gradient(2px 2px at 20% 90%,#fff 50%,#0000 51%),radial-gradient(120% 80% at 50% 110%,#1d3f8f,#0b1840 70%)}
 #world svg{position:absolute;inset:0;width:100%;height:100%}
+/* TV mode. Sizes are in vh (hundredths of the screen's height) so it looks the same on any television */
+#tv{position:fixed;inset:0;overflow-y:auto;padding:3vh 4vw 2vh;display:grid;grid-template-rows:auto 1fr auto;gap:2vh;background:radial-gradient(120% 80% at 50% 110%,#1d3f8f,#0b1840 70%);scroll-padding:12vh 0}
+#tv[hidden]{display:none}
+#tv header{display:flex;align-items:center;gap:3vw}#tv h1{font-size:7vh;color:#fff;-webkit-text-stroke:.9vh var(--orange);paint-order:stroke fill;margin-right:auto}
+#tvHi,#tvClock{font:900 3.2vh var(--talk);color:#cfe1ff}#tvClock{font-family:var(--show);font-weight:400;font-size:4vh;color:#fff}
+#tv header button,#tv footer button{font:900 2.6vh var(--talk);min-height:6vh;padding:0 2vh;border-radius:2vh;background:#fff;color:var(--ink)}
+#tvRows{display:grid;gap:2.4vh;align-content:start}#tvRows h2{font-size:3.6vh;color:var(--sun);margin:0 0 1.2vh}
+.tvrow{display:grid;grid-template-columns:repeat(6,1fr);gap:1.8vh}
+@media (max-aspect-ratio:11/10){.tvrow{grid-template-columns:repeat(3,1fr)}}
+.tvt{display:grid;place-items:center;align-content:center;gap:.6vh;aspect-ratio:16/10;border-radius:2.6vh;background:var(--c);color:#fff;text-decoration:none;box-shadow:0 .9vh 0 #0006;text-align:center;padding:1vh;transition:transform .12s}
+.tvt span{font-size:8vh;line-height:1}.tvt b{font:400 3vh/1.05 var(--show)}
+.tvt:focus,.tvt:hover{outline:.7vh solid var(--sun);outline-offset:.5vh;transform:scale(1.06);z-index:2}
+#tv footer{display:flex;align-items:center;justify-content:space-between;gap:2vw;font:700 2.4vh var(--talk);color:#cfe1ff}
+/* In TV mode every other screen is drawn as if the television were 720 high, then blown up to fit, so words can be read from the sofa. --k is how much bigger */
+html.tv .room,html.tv #line{right:auto;bottom:auto;width:calc(100vw / var(--k));height:calc(100vh / var(--k));transform:scale(var(--k));transform-origin:0 0}
 #world text{font-family:var(--show);text-anchor:middle}
 .place{cursor:pointer;outline:0}
 .place .thing{transition:transform .25s cubic-bezier(.3,1.6,.5,1);transform-box:fill-box;transform-origin:50% 100%}
@@ -144,6 +159,13 @@ a:focus-visible,button:focus-visible{outline:4px solid var(--sun);outline-offset
 </div></div>
 <div id="lang" role="group" aria-label="Language / Langue"><button data-lang="en" aria-pressed="true">EN</button><button data-lang="fr" aria-pressed="false">FR</button></div>
 </main>
+
+<!-- TV MODE: the front screen for a television and a game controller. Big tiles instead of the globe. Switched on at leonsworld.app/#tv -->
+<section id="tv" hidden>
+  <header><h1 data-t="world">Léon's World</h1><span id="tvHi"></span><span id="tvClock"></span><button id="tvLang" type="button"></button></header>
+  <div id="tvRows"></div>
+  <footer><span id="tvHelp"></span><button id="tvOff" type="button"></button></footer>
+</section>
 
 <style>
 .room{position:fixed;inset:0;display:grid;grid-template-rows:auto 1fr;gap:12px;padding:14px 16px max(20px,3vh);overflow-y:auto}
@@ -897,7 +919,7 @@ const WORDS = {
     parentsHtml: '<h1>For parents</h1>' +
       '<h2>What this is</h2><p>Léon\'s World is a small family project: games made by a child and his dad, for friends and family. There are no adverts, no purchases and no chat. Children cannot send each other messages.</p>' +
       '<h2>Stories</h2><p>A child who has joined the crew can make a book for the Library: words, photos or drawings, and a recording of their own voice reading it. Nobody else can see or hear it until the parent who runs the crew has checked every page and put it on the shelf. Then only that crew can open it, signed with the nickname. We ask children not to photograph faces, and photos are stripped of the place and time the camera adds. The crew parent can delete any story, with its pictures and recordings, at any time.</p>' +
-      '<h2>Game controllers</h2><p>A game controller works across the whole site: Xbox, PlayStation, Switch Pro and most plain USB pads. Plug it in or pair it by Bluetooth, then press any button. The left stick moves, A chooses or jumps, B goes back, Start leaves a game, and the right stick moves a pointing hand for board games. It runs through the browser, so nothing is installed. Typing a name or a code still needs a keyboard or the screen.</p>' +
+      '<h2>Game controllers</h2><p>A game controller works across the whole site: Xbox, PlayStation, Switch Pro and most plain USB pads. Plug it in or pair it by Bluetooth, then press any button. The left stick moves, A chooses or jumps, B goes back, Start leaves a game, and the right stick moves a pointing hand for board games. It runs through the browser, so nothing is installed. Typing a name or a code still needs a keyboard or the screen.</p><p>On a television, open <a href="#tv">leonsworld.app/#tv</a> once: the globe is replaced by big tiles made for a controller and a sofa, and everything is drawn larger. "Leave TV mode" at the bottom of that screen switches it back.</p>' +
       '<h2>The Workbench and the Slow-Mo Studio</h2><p>The Workbench is a shelf of things to build, each with instructions. There is no deadline. Most need only things from home; a box that needs a kit says so. Some need scissors or a grown-up\'s help. A child who has joined the crew can send one photo or one short clip of each thing they build. The rule is no people and no faces. Photos are stripped of the place and time the camera adds. Clips are made in the Slow-Mo Studio: 10 seconds at most, with the original sound left out, and the video your child opens there never leaves the tablet. Nobody else sees a photo or clip until the parent who runs the crew has looked at it. Then only that crew can see it and give it stars. There are no comments. The crew parent can delete it at any time. Please tell your child the rule first. Two boxes use the tablet\'s sensors: the Chain Reaction Cannon and the Shout-o-Meter listen through the microphone, and the Handlebars read which way a phone is turned. The sound is only measured for loudness, on the tablet. Nothing is recorded and nothing is sent.</p>' +
       '<h2>Playing a friend</h2><p>Two children in the same crew can play the board games against each other, each on their own device. One invites, the other says yes or no. They cannot type to each other: there are six fixed stickers such as "Nice move!" and "Good game!", and nothing else.</p>' +
       '<h2>The Letterbox</h2><p>A child who has joined the crew can post a short letter: an idea, a question, a problem or a hello. It is not chat. Only the parent who runs the crew sees a letter. That parent can answer it, and can pass it to one chosen player\'s mailbox (Léon\'s). Children cannot write to each other. This is also how to reach us: post a letter from your child\'s tablet.</p>' +
@@ -988,7 +1010,7 @@ const WORDS = {
     parentsHtml: '<h1>Pour les parents</h1>' +
       '<h2>C\'est quoi ?</h2><p>Le Monde de Léon est un petit projet de famille : des jeux créés par un enfant et son papa, pour les amis et la famille. Il n\'y a ni publicité, ni achat, ni messagerie. Les enfants ne peuvent pas s\'envoyer de messages.</p>' +
       '<h2>Les histoires</h2><p>Un enfant qui a rejoint la bande peut fabriquer un livre pour la Bibliothèque : du texte, des photos ou des dessins, et un enregistrement de sa propre voix qui le lit. Personne d\'autre ne peut le voir ni l\'écouter tant que le parent qui gère la bande n\'a pas vérifié chaque page et mis le livre sur l\'étagère. Ensuite, seule cette bande peut l\'ouvrir, signé du surnom. Nous demandons aux enfants de ne pas photographier de visages, et les photos sont débarrassées du lieu et de l\'heure ajoutés par l\'appareil. Le parent de la bande peut supprimer une histoire, avec ses images et ses enregistrements, à tout moment.</p>' +
-      '<h2>Les manettes</h2><p>Une manette de jeu marche sur tout le site : Xbox, PlayStation, Switch Pro et la plupart des manettes USB simples. Branchez-la ou connectez-la en Bluetooth, puis appuyez sur un bouton. Le stick gauche déplace, A choisit ou saute, B revient en arrière, Start quitte un jeu, et le stick droit déplace une main pour les jeux de plateau. Tout passe par le navigateur, rien à installer. Pour taper un nom ou un code, il faut encore un clavier ou l\'écran.</p>' +
+      '<h2>Les manettes</h2><p>Une manette de jeu marche sur tout le site : Xbox, PlayStation, Switch Pro et la plupart des manettes USB simples. Branchez-la ou connectez-la en Bluetooth, puis appuyez sur un bouton. Le stick gauche déplace, A choisit ou saute, B revient en arrière, Start quitte un jeu, et le stick droit déplace une main pour les jeux de plateau. Tout passe par le navigateur, rien à installer. Pour taper un nom ou un code, il faut encore un clavier ou l\'écran.</p><p>Sur une télévision, ouvrez une fois <a href="#tv">leonsworld.app/#tv</a> : le globe est remplacé par de grandes tuiles faites pour une manette et un canapé, et tout est affiché en plus grand. « Quitter le mode télé », en bas de cet écran, revient à l\'affichage normal.</p>' +
       '<h2>L\'établi et le Studio Ralenti</h2><p>L\'établi est une étagère de choses à construire, avec le mode d\'emploi. Il n\'y a pas de date limite. La plupart se font avec ce qu\'on a à la maison ; une boîte qui demande un kit le dit. Certaines demandent des ciseaux ou l\'aide d\'un adulte. Un enfant qui a rejoint la bande peut envoyer une photo ou un petit clip de chaque création. La règle : pas de personnes, pas de visages. Le lieu et l\'heure ajoutés par l\'appareil sont retirés des photos. Les clips se font dans le Studio Ralenti : 10 secondes maximum, sans le son d\'origine, et la vidéo ouverte dans le Studio ne quitte jamais la tablette. Personne d\'autre ne voit une photo ou un clip tant que le parent qui gère la bande ne l\'a pas regardé. Ensuite, seule cette bande peut le voir et lui donner des étoiles. Il n\'y a pas de commentaires. Le parent de la bande peut tout supprimer à tout moment. Merci d\'expliquer la règle à votre enfant avant. Deux boîtes utilisent les capteurs de la tablette : la réaction en chaîne et le cri-o-mètre écoutent par le micro, et le guidon lit dans quel sens un téléphone est tourné. Le son sert seulement à mesurer le volume, sur la tablette. Rien n\'est enregistré et rien n\'est envoyé.</p>' +
       '<h2>Jouer contre un copain</h2><p>Deux enfants de la même bande peuvent jouer aux jeux de société l\'un contre l\'autre, chacun sur son appareil. L\'un invite, l\'autre dit oui ou non. Ils ne peuvent rien s\'écrire : il y a six autocollants tout prêts, comme « Joli coup ! » et « Bien joué ! », et rien d\'autre.</p>' +
       '<h2>La Boîte aux lettres</h2><p>Un enfant qui a rejoint la bande peut poster une courte lettre : une idée, une question, un problème ou un bonjour. Ce n\'est pas une messagerie. Seul le parent qui gère la bande voit la lettre. Il peut y répondre, et la transmettre à la boîte d\'un seul joueur choisi (celle de Léon). Les enfants ne peuvent pas s\'écrire entre eux. C\'est aussi le moyen de nous joindre : postez une lettre depuis la tablette de votre enfant.</p>' +
@@ -1066,19 +1088,53 @@ function speak() {   // put every word on the page into the chosen language
   for (const b of document.querySelectorAll('#lang button')) b.setAttribute('aria-pressed', b.dataset.lang === lang);
   $('title').setAttribute('font-size', T.titleSize); $('game').title = T.line; $('padsay').textContent = T.padsay;
   fitSigns(); jokeStart(); magicDraw(); $('parentstext').innerHTML = T.parentsHtml; meDraw(); boardDraw();
-  starSign(); libDraw(); starsDraw(); writeDraw(); approveDraw(); chDraw(); ltDraw(); vsDraw(); if (!$('read').hidden) show();
+  tvDraw(); starSign(); libDraw(); starsDraw(); writeDraw(); approveDraw(); chDraw(); ltDraw(); vsDraw(); if (!$('read').hidden) show();
   if (!$('secret').hidden) $('secret').innerHTML = T.secret(add, answer, 3);
 }
 for (const b of document.querySelectorAll('#lang button')) b.onclick = () => { lang = b.dataset.lang; put('lang', lang); sound.pop(); speak(); $('game').removeAttribute('src'); bellCheck() };   // the game reads the language when it loads, so it loads again next time
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitSigns);
 
+// ===== TV MODE =====
+// The list of tiles. Each is [where it goes, picture, colour, the word for it]. Change the order here to change the screen.
+const TV_ROWS = [
+  ['tvSport', [['#resort', '⛷️', '#3f7fd8', 'line'], ['#summer', '☀️', '#2fa04a', 'summer'], ['#mx', '🏍️', '#b5651d', 'tvMx'], ['#ring', '🥊', '#c8102e', 'tvRing'], ['#bow', '🏹', '#0c7a43', 'tvBow'], ['#jump', '🪂', '#1769e0', 'tvJump']]],
+  ['tvArcade', [['#pool', '🎱', '#0c7a43', 'pool'], ['#darts', '🎯', '#c8102e', 'darts'], ['#hockey', '🏒', '#1769e0', 'hockey'], ['#foot', '⚽', '#12a150', 'foot'], ['#maze', '🍪', '#c98a00', 'maze'], ['#golf', '⛳', '#2f8f5b', 'tvGolf']]],
+  ['tvBoard', [['#chess', '♟️', '#6b3f1d', 'chess'], ['#draughts', '⚫', '#8a2be2', 'draughts'], ['#four', '🔴', '#1757c2', 'four'], ['#ships', '🚢', '#0f6c8c', 'ships'], ['#cards', '🃏', '#a3195b', 'cards'], ['#sudoku', '🔢', '#455a9c', 'sudoku'], ['#times', '✖️', '#d2691e', 'times'], ['#target', '🧮', '#7a4ad8', 'target']]],
+  ['tvMore', [['#stars', '🏆', '#8b4be8', 'trophies'], ['#workbench', '🔨', '#e0601a', 'tvBench'], ['#library', '📚', '#a23b2a', 'library']]]
+];
+Object.assign(WORDS.en, { tvMx: 'Dirt Bikes', tvRing: 'Boxing', tvBow: 'Archery', tvJump: 'Skydiving', tvGolf: 'Mini Golf', tvBench: 'Workbench', tvSport: 'Resorts and sport', tvArcade: 'Arcade', tvBoard: 'Board games and puzzles', tvMore: 'More',
+  tvOff: 'Leave TV mode', tvHelp: 'Stick: move.  A: play.  Start: stop a game.  B: back.', tvHi: n => 'Hi ' + n + '!', tvOther: 'Français' });
+Object.assign(WORDS.fr, { tvMx: 'Motocross', tvRing: 'Boxe', tvBow: 'Tir à l\'arc', tvJump: 'Parachutisme', tvGolf: 'Mini-golf', tvBench: 'L\'établi', tvSport: 'Stations et sport', tvArcade: 'Salle de jeux', tvBoard: 'Jeux de société et casse-têtes', tvMore: 'Encore',
+  tvOff: 'Quitter le mode télé', tvHelp: 'Stick : bouger.  A : jouer.  Start : arrêter un jeu.  B : retour.', tvHi: n => 'Salut ' + n + ' !', tvOther: 'English' });
+let tvLast = '';
+const tvOn = () => get('tv') === '1';
+function tvSet() {   // called when TV mode is switched on or off, and when the window changes size
+  document.documentElement.classList.toggle('tv', tvOn()); document.documentElement.style.setProperty('--k', tvOn() ? Math.max(1, Math.min(2.5, innerHeight / 720)).toFixed(3) : 1); tvDraw();
+}
+function tvDraw() {
+  const held = document.activeElement && document.activeElement.classList.contains('tvt') ? document.activeElement.getAttribute('href') : '';   // the tiles are drawn again when words change: keep the yellow box on the same one
+  const rows = $('tvRows'); rows.textContent = '';
+  for (const [head, tiles] of TV_ROWS) { const sec = mk('section'), h = mk('h2', '', T[head]), row = mk('div', 'tvrow');
+    for (const [href, pic, col, word] of tiles) { const a = mk('a', 'tvt'), s = mk('span', '', pic), b = mk('b', '', T[word]); a.href = href; a.style.setProperty('--c', col); s.setAttribute('aria-hidden', 'true'); a.append(s, b); row.append(a) }
+    sec.append(h, row); rows.append(sec) }
+  if (held) { const t = document.querySelector('.tvt[href="' + held + '"]'); if (t) t.focus({ preventScroll: true }) }
+  $('tvHelp').textContent = T.tvHelp; $('tvOff').textContent = T.tvOff; $('tvLang').textContent = T.tvOther; $('tvHi').textContent = player && player.name ? T.tvHi(player.name) : ''; tvTick();
+}
+function tvTick() { if (!$('tv').hidden || !$('tvClock').textContent) $('tvClock').textContent = new Date().toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit' }) }
+setInterval(tvTick, 20000); addEventListener('resize', () => { if (tvOn()) tvSet() });
+$('tvOff').onclick = () => { location.hash = 'tv=off' };
+$('tvLang').onclick = () => document.querySelector('#lang button[data-lang="' + (lang === 'fr' ? 'en' : 'fr') + '"]').click();
+
 // ----- going from place to place -----
 const rooms = { jokes: $('jokes'), magic: $('magic'), resort: $('line'), summer: $('line'), chess: $('line'), four: $('line'), draughts: $('line'), times: $('line'), target: $('line'), sudoku: $('line'), cards: $('line'), ships: $('line'), me: $('me'), parents: $('parents'),
-  library: $('library'), read: $('read'), write: $('write'), stars: $('stars'), approve: $('approve'), workbench: $('workbench'), challenge: $('workbench'), slowmo: $('line'), letters: $('letters'), arcade: $('arcade'), pool: $('line'), darts: $('line'), golf: $('line'), hockey: $('line'), foot: $('line'), maze: $('line'), chain: $('line'), bars: $('line'), shout: $('line') };
-const GAMES = { resort: ['leons-resort.html', 'line'], summer: ['leons-resort.html#summer', 'summer'], chess: ['chess.html', 'chess'], four: ['four.html', 'four'], draughts: ['draughts.html', 'draughts'], times: ['times.html', 'times'], target: ['target.html', 'target'], sudoku: ['sudoku.html', 'sudoku'], cards: ['cards.html', 'cards'], ships: ['ships.html', 'ships'], pool: ['pool.html', 'pool'], golf: ['minigolf.html', 'golf'], darts: ['darts.html', 'darts'], hockey: ['hockey.html', 'hockey'], foot: ['foot.html', 'foot'], maze: ['maze.html', 'maze'], slowmo: ['slowmo.html', 'chStudio'], chain: ['chain.html', 'chTool'], bars: ['bars.html', 'chTool'], shout: ['shout.html', 'chTool'] };   // the last three are the pages that go with Workbench boxes   // one game file holds both resorts; #summer on the end opens the summer one
+  library: $('library'), read: $('read'), write: $('write'), stars: $('stars'), approve: $('approve'), workbench: $('workbench'), challenge: $('workbench'), slowmo: $('line'), letters: $('letters'), arcade: $('arcade'), pool: $('line'), darts: $('line'), golf: $('line'), hockey: $('line'), foot: $('line'), maze: $('line'), chain: $('line'), bars: $('line'), shout: $('line'), mx: $('line'), ring: $('line'), bow: $('line'), jump: $('line') };
+const GAMES = { resort: ['leons-resort.html', 'line'], summer: ['leons-resort.html#summer', 'summer'], chess: ['chess.html', 'chess'], four: ['four.html', 'four'], draughts: ['draughts.html', 'draughts'], times: ['times.html', 'times'], target: ['target.html', 'target'], sudoku: ['sudoku.html', 'sudoku'], cards: ['cards.html', 'cards'], ships: ['ships.html', 'ships'], pool: ['pool.html', 'pool'], golf: ['minigolf.html', 'golf'], darts: ['darts.html', 'darts'], hockey: ['hockey.html', 'hockey'], foot: ['foot.html', 'foot'], maze: ['maze.html', 'maze'], slowmo: ['slowmo.html', 'chStudio'], chain: ['chain.html', 'chTool'], bars: ['bars.html', 'chTool'], shout: ['shout.html', 'chTool'], mx: ['mx.html', 'tvMx'], ring: ['ring.html', 'tvRing'], bow: ['bow.html', 'tvBow'], jump: ['jump.html', 'tvJump'] };   // the last three are the pages that go with Workbench boxes   // one game file holds both resorts; #summer on the end opens the summer one
 function show() {
   const [name, what] = location.hash.slice(1).split('='), room = rooms[name];
-  $('world').hidden = !!room;
+  if (name === 'tv') { put('tv', what === 'off' ? '0' : '1'); tvSet(); return location.replace('#world') }   // leonsworld.app/#tv switches TV mode on, #tv=off switches it off
+  $('world').hidden = !!room || tvOn(); $('tv').hidden = !!room || !tvOn();
+  if (room && tvOn() && GAMES[name] || /^(stars|workbench|library)$/.test(name)) tvLast = '#' + name;
+  if (!$('tv').hidden) { const aim = () => { const t = document.querySelector('.tvt[href="' + tvLast + '"]') || document.querySelector('.tvt'); if (t && !$('tv').hidden && !$('tv').contains(document.activeElement)) t.focus() }; aim(); setTimeout(aim, 80) }   // twice: the browser drops the focus just after it changes the address
   for (const k in rooms) rooms[k].hidden = rooms[k] !== room;
   if (GAMES[name]) {
     const g = $('game'), want = GAMES[name][0] + (/^m\d+$/.test(what || '') ? '?m=' + what.slice(1) : name === 'slowmo' && /^[a-z0-9]+$/.test(what || '') ? '?box=' + what : '');   // #chess=m12 opens game 12 against a friend
@@ -1103,7 +1159,7 @@ function show() {
   if (name === 'parents' && what === 'own') $('owncrew')?.scrollIntoView();
 }
 addEventListener('hashchange', show);
-addEventListener('message', e => { if (e.data === 'leons-world-home') location.hash = 'world'; if (e.data === 'leons-world-library') location.hash = 'library'; if (/^leons-world-bench(=[a-z0-9]+)?$/.test(e.data)) location.hash = 'workbench' + e.data.slice(17); if (e.data === 'leons-world-arcade') location.hash = 'arcade' });
+addEventListener('message', e => { if (tvOn() && /^leons-world-(home|library|arcade)$/.test(e.data)) return void (location.hash = 'world'); if (e.data === 'leons-world-home') location.hash = 'world'; if (e.data === 'leons-world-library') location.hash = 'library'; if (/^leons-world-bench(=[a-z0-9]+)?$/.test(e.data)) location.hash = 'workbench' + e.data.slice(17); if (e.data === 'leons-world-arcade') location.hash = 'arcade' });
 $('game').addEventListener('load', () => $('game').focus());
 
 // ----- Joke Machine -----
@@ -1793,7 +1849,7 @@ $('apForm').onsubmit = async e => {
 
 fetch('/api/ping').then(r => r.ok ? r.json() : 0).then(d => { if (d && d.ok) { online = true; bellCheck(); meDraw(); writeDraw(); approveDraw(); storiesLoad(); if (location.hash.startsWith('#workbench')) chLoad(); ltLoad(); vsLoad(); if (location.hash === '#stars') starsLoad(); location.hash === '#me' ? meOpen() : sync() } }).catch(() => {});
 
-speak(); show();
+tvSet(); speak(); show();
 // ----- the welcome card: once per device, only for someone who has not joined yet, and only on the globe -----
 if (player) put('hello', '1');
 $('hello').hidden = !!get('hello') || (location.hash.length > 1 && location.hash !== '#world');

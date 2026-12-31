@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Skydiving</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;900&display=swap">
+<style>
+#lvl{position:absolute;left:14px;top:50%;transform:translateY(-50%);width:26px;height:min(34vh,220px);border-radius:13px;background:#12275ad9;border:3px solid #fff}
+#lvl::before{content:"";position:absolute;left:-5px;right:-5px;top:50%;height:16%;transform:translateY(-50%);background:#9be04a99;border-radius:6px}
+#lvl i{position:absolute;left:50%;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;background:var(--sun);border:3px solid var(--ink)}
+#lvl small{position:absolute;left:34px;top:50%;transform:translateY(-50%);color:#fff;font:900 13px Nunito,system-ui,sans-serif;text-shadow:0 1px 3px #000;white-space:nowrap}
+#flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none}
+</style>
+</head><body>
+<canvas id="c"></canvas>
+<div id="flash"></div>
+<div id="hud" hidden>
+  <div class="chip"><small id="hS"></small><span id="score">0</span></div>
+  <div class="chip two"><small id="hA"></small><span id="alt"></span></div>
+  <div id="lvl"><i></i><small id="lvlT"></small></div>
+  <div id="words"></div><div id="mid"></div><div id="say"></div>
+</div>
+<button id="quit" hidden></button>
+<div id="pad" hidden><div><button id="bL" aria-label="left">◀</button><button id="bR" aria-label="right">▶</button></div><div><button class="act" id="bD"></button></div></div>
+<div class="panel" id="menu"><div id="top"></div><div class="card">
+  <p id="mText"></p>
+  <p class="small" id="mHow"></p>
+  <p class="pill small" id="mBest"></p>
+  <button class="go" id="start"></button>
+  <div class="two"><button class="alt" id="oldie"></button><button class="alt" id="home"></button></div>
+</div></div>
+<div class="panel mid" id="end" hidden><div class="card">
+  <h1 id="eTitle"></h1><div id="eBig"></div><p id="eText"></p>
+  <button class="go" id="again"></button><button class="alt" id="toMenu"></button>
+</div></div>
+<div class="panel mid" id="no3d" hidden><div class="card"><h1 id="nT"></h1><button class="go" id="nGo"></button></div></div>
+<script type="module">
+import { X, $, clamp, mix, get, put, lang, stage, add, G, many, sprinkle, tree, forest, peaks, popWord, dress, no3d, tone, noise, jingle, wake, hush } from './g3.js';
+dress();
+
+/* ===== LÉON'S SKYDIVING RULES: change a number, save, and the jump changes ===== */
+const RULES = {
+  jumpHeight: 4000,     // metres up when you jump
+  openHeight: 1000,     // time to open the parachute
+  autoOpen: 650,        // it opens by itself here, so nobody crashes
+  fallSpeed: 38,        // metres you fall every second
+  diveSpeed: 14,        // extra metres every second while you dive
+  flySpeed: 6.5,        // how fast you fly sideways
+  sink: 3.2,            // how fast DIVE drops you below the team
+  floatUp: 2.3,         // how fast you float back up when you let go
+  holdSeconds: 0.7,     // how long you must stay in your place to link up
+  near: 1,              // how close to your place counts, in metres
+  level: 0.9,           // how close to the team's height counts, in metres
+  space: 3.1,           // metres between skydivers in a formation
+  canopySpeed: 15,      // how fast the parachute flies forward
+  canopySink: 8,        // how fast it comes down
+  canopyTurn: 1,        // how fast it turns
+  robot: 2500           // Robo-Diver's score to beat
+};
+// The formations, in order. Each pair of numbers is where one skydiver goes: across, then back.
+// Add your own! The game picks one of the places for you. After the last one they come round again, slowly spinning.
+const SHAPES = [
+  { name: ['Line', 'Ligne'],            spots: [[-1.5, 0], [-.5, 0], [.5, 0], [1.5, 0]] },
+  { name: ['Diamond', 'Losange'],       spots: [[0, -1.1], [1.1, 0], [0, 1.1], [-1.1, 0]] },
+  { name: ['Circle', 'Cercle'],         spots: [[0, -1.4], [1.2, -.7], [1.2, .7], [0, 1.4], [-1.2, .7], [-1.2, -.7]] },
+  { name: ['Star', 'Étoile'],           spots: [[0, 0], [0, -1.6], [1.5, -.5], [.95, 1.3], [-.95, 1.3], [-1.5, -.5]] },
+  { name: ['L for Léon', 'L comme Léon'], spots: [[-.6, -1.5], [-.6, -.5], [-.6, .5], [-.6, 1.5], [.4, 1.5], [1.4, 1.5]] },
+  { name: ['Smiley face', 'Smiley'],    spots: [[-.8, -1], [.8, -1], [-1.6, .3], [-.85, 1], [0, 1.3], [.85, 1], [1.6, .3]] }
+];
+/* ============================================================================== */
+
+/* ===== THE WORDS, in English and in French ===== */
+const WORDS = {
+  en: { title: 'Skydiving', text: 'Jump out of the plane, fly into your place and build formations with your team. Then open your parachute and land on the target!', howT: 'Drag to fly. Hold DIVE to drop down to your team, let go to float back up. Under the parachute, steer with ◀ ▶.', howK: 'Mouse or arrow keys fly. Hold Space or the mouse button to dive.',
+    none: 'Beat Robo-Diver: ' + RULES.robot, best: n => 'Your best: ' + n + '   Robo-Diver: ' + RULES.robot, start: 'Jump!', oldie: 'The first Skydiving', home: 'Summer Resort', quit: 'Stop', dive: 'DIVE', open: 'OPEN!', hS: 'Score', hA: 'Height', lvl: 'team',
+    go: 'JUMP!', linked: 'LINKED!', fast: 'Fast! +', spin: 'Now they spin!', tipSpot: 'Fly into the glowing ring', tipLow: 'You are too high: hold DIVE', tipHigh: 'You are too low: let go of DIVE', openNow: 'Open your parachute!', clouds: 'Through the clouds…', land: 'Steer to the target!',
+    bull: 'BULLSEYE! ×2', good: n => 'Good landing! ×' + n, far: 'A long walk back! ×1', lake: 'SPLASH! Right in the lake.', done: 'Landed!', eText: (f, m) => f + (f === 1 ? ' formation' : ' formations') + ', landing ×' + m + '.', beat: 'You beat Robo-Diver!', record: 'A new best!', notyet: 'Robo-Diver scored ' + RULES.robot + '.', again: 'Jump again', menu: 'Menu',
+    noGl: 'This device cannot show the 3D jump.', old: 'Play the first Skydiving' },
+  fr: { title: 'Parachutisme', text: 'Saute de l\'avion, vole jusqu\'à ta place et fais des figures avec ton équipe. Puis ouvre ton parachute et pose-toi sur la cible !', howT: 'Glisse pour voler. Garde PIQUÉ appuyé pour descendre vers ton équipe, lâche pour remonter. Sous le parachute, dirige avec ◀ ▶.', howK: 'Souris ou flèches pour voler. Garde Espace ou le bouton de la souris appuyé pour piquer.',
+    none: 'Bats Robo-Para : ' + RULES.robot, best: n => 'Ton record : ' + n + '   Robo-Para : ' + RULES.robot, start: 'Saute !', oldie: 'Le premier Parachutisme', home: 'Station d\'Été', quit: 'Stop', dive: 'PIQUÉ', open: 'OUVRE !', hS: 'Score', hA: 'Altitude', lvl: 'équipe',
+    go: 'SAUTE !', linked: 'ACCROCHÉ !', fast: 'Rapide ! +', spin: 'Maintenant, ça tourne !', tipSpot: 'Vole dans l\'anneau qui brille', tipLow: 'Tu es trop haut : garde PIQUÉ appuyé', tipHigh: 'Tu es trop bas : lâche PIQUÉ', openNow: 'Ouvre ton parachute !', clouds: 'À travers les nuages…', land: 'Dirige-toi vers la cible !',
+    bull: 'DANS LE MILLE ! ×2', good: n => 'Bel atterrissage ! ×' + n, far: 'Une longue marche ! ×1', lake: 'PLOUF ! En plein dans le lac.', done: 'Posé !', eText: (f, m) => f + (f === 1 ? ' figure' : ' figures') + ', atterrissage ×' + m + '.', beat: 'Tu as battu Robo-Para !', record: 'Nouveau record !', notyet: 'Robo-Para a fait ' + RULES.robot + '.', again: 'Resauter', menu: 'Menu',
+    noGl: 'Cet appareil ne peut pas afficher le saut en 3D.', old: 'Jouer au premier Parachutisme' }
+};
+/* =============================================== */
+const T = WORDS[lang] || WORDS.en, lx = p => p[lang === 'fr' ? 1 : 0]; document.documentElement.lang = lang; document.title = T.title;
+const BEST = 'leons-line-best-skydive3d';   // the crew podium reads this
+const LAKE = { x: 520, z: -260, r: 230 }, SUITS = ['#1769e0', '#12a150', '#8b4be8', '#ff7a1a', '#e84b9c', '#0b8494', '#ffd21f'];
+
+// ----- the jump (no drawing here, so a robot can jump thousands of times) -----
+let S = null, rnd = Math.random, quietFx = false; const key = {}; const ctl = { x: 0, z: 0, dive: false, steer: 0, mouse: null };
+function newJump() {
+  S = { phase: 'fall', t: 0, alt: RULES.jumpHeight, score: 0, made: 0, n: -1, me: { x: 5, z: 6, y: 3, vx: 0, vz: 0 }, team: [], spots: [], mine: 0, hold: 0, since: 0, cheer: 0, spin: 0, turn: 0, intro: 1.6, tipT: 0,
+    can: null, mult: 1, over: false, flash: 0 };
+  nextShape();
+}
+function nextShape() { S.n++; const sh = SHAPES[S.n % SHAPES.length], lap = Math.floor(S.n / SHAPES.length); S.shape = sh; S.spin = lap ? .22 + .1 * (lap - 1) : 0; S.turn = 0; S.mine = Math.floor(rnd() * sh.spots.length); S.hold = 0; S.since = 0;
+  const others = sh.spots.map((p, i) => i).filter(i => i !== S.mine); while (S.team.length < others.length) S.team.push({ x: (rnd() - .5) * 20, z: (rnd() - .5) * 20, c: S.team.length }); S.team.length = others.length; S.team.forEach((d, i) => { d.spot = others[i] });
+  if (lap === 1 && S.n % SHAPES.length === 0) say(T.spin, '#ffd21f', 44) }
+const spotAt = i => { const p = S.shape.spots[i], c = Math.cos(S.turn), s = Math.sin(S.turn), x = p[0] * RULES.space, z = p[1] * RULES.space; return [x * c - z * s, x * s + z * c] };
+function step(dt) {
+  if (!S || S.over) return; S.t += dt; S.flash = Math.max(0, S.flash - dt * 1.4);
+  if (S.phase === 'fall') {
+    S.intro = Math.max(0, S.intro - dt); const R = RULES, me = S.me; S.alt -= (R.fallSpeed + (ctl.dive ? R.diveSpeed : 0)) * dt; S.turn += S.spin * dt; const cheering = S.cheer > 0; S.cheer = Math.max(0, S.cheer - dt);
+    // you
+    let ax = (key.ArrowRight ? 1 : 0) - (key.ArrowLeft ? 1 : 0) + ctl.x, az = (key.ArrowDown ? 1 : 0) - (key.ArrowUp ? 1 : 0) + ctl.z; if (ctl.mouse) { ax = clamp((ctl.mouse[0] - me.x) * .8, -1, 1); az = clamp((ctl.mouse[1] - me.z) * .8, -1, 1) } const l = Math.hypot(ax, az); if (l > 1) { ax /= l; az /= l }
+    me.vx = mix(me.vx, ax * R.flySpeed, dt * 7); me.vz = mix(me.vz, az * R.flySpeed, dt * 7); me.x = clamp(me.x + me.vx * dt, -11, 11); me.z = clamp(me.z + me.vz * dt, -9, 9); ctl.x = ctl.z = 0;
+    me.y = clamp(me.y + (ctl.dive ? -R.sink : R.floatUp) * dt, -5, 6);
+    // the team flies to its places
+    for (const d of S.team) { const p = spotAt(d.spot); d.x = mix(d.x, p[0], dt * 3.2); d.z = mix(d.z, p[1], dt * 3.2) }
+    // are you in your place?
+    S.since += dt; const p = spotAt(S.mine), near = Math.hypot(me.x - p[0], me.z - p[1]) < R.near, lvl = Math.abs(me.y) < R.level; S.near = near; S.lvl = lvl;
+    if (cheering && S.cheer <= 0) { if (S.alt > R.openHeight + 60) nextShape(); else S.stop = true }
+    if (S.cheer <= 0 && !cheering && !S.stop && S.alt > R.openHeight) { if (near && lvl) { S.hold += dt; if (S.hold >= R.holdSeconds) { const bonus = Math.max(0, Math.round(100 - S.since * 9)); S.made++; S.score += 100 + bonus; S.cheer = 1.1; say(T.linked, '#9be04a', 60); if (bonus > 40) say(T.fast + bonus, '#ffd21f', 36); fx('link') } } else S.hold = Math.max(0, S.hold - dt * 2) }
+    if (S.cheer > 0) { me.x = mix(me.x, p[0], dt * 8); me.z = mix(me.z, p[1], dt * 8); me.y = mix(me.y, 0, dt * 8) }
+    if (S.alt <= R.openHeight && !S.asked) { S.asked = true; fx('warn') }
+    if (S.alt <= R.autoOpen || (S.alt <= R.openHeight && S.pull)) openChute();
+  } else if (S.phase === 'canopy') {
+    const c = S.can, R = RULES, steer = clamp((key.ArrowRight ? 1 : 0) - (key.ArrowLeft ? 1 : 0) + ctl.steer, -1, 1); c.lean = mix(c.lean, steer, dt * 5); c.h += c.lean * R.canopyTurn * dt;
+    c.x += Math.sin(c.h) * R.canopySpeed * dt; c.z -= Math.cos(c.h) * R.canopySpeed * dt; c.y -= R.canopySink * dt; S.alt = Math.max(0, c.y);
+    if (c.y <= 0) { c.y = 0; const d = Math.hypot(c.x, c.z), wet = Math.hypot(c.x - LAKE.x, c.z - LAKE.z) < LAKE.r; S.mult = wet ? 1 : +(2 - clamp((d - 4) / 70, 0, 1)).toFixed(1); S.dist = d; S.wet = wet; S.score = Math.round(S.score * S.mult); S.phase = 'landed'; S.after = 0;
+      say(wet ? T.lake : S.mult >= 2 ? T.bull : S.mult > 1 ? T.good(S.mult) : T.far, S.mult >= 2 ? '#ffd21f' : '#fff', 50); fx(wet ? 'splash' : 'land') }
+  } else if (S.phase === 'landed') { S.after += dt; if (S.after > 2.6) finish() }
+}
+function openChute() { if (S.phase !== 'fall') return; S.phase = 'canopy'; S.flash = 1; const a = rnd() * 6.283, d = 150 + rnd() * 50; S.can = { x: Math.sin(a) * d, z: Math.cos(a) * d, y: 150, h: 0, lean: 0 }; S.can.h = Math.atan2(-S.can.x, S.can.z) + (rnd() - .5) * 1.6; S.alt = 150; fx('open'); say(T.land, '#fff', 40) }
+function finish() { S.over = true; if (quietFx) return; const old = +get(BEST) || 0, rec = S.score > old; if (rec) put(BEST, S.score);
+  $('eTitle').textContent = T.done; $('eBig').textContent = S.score; $('eText').textContent = T.eText(S.made, S.mult) + ' ' + (S.score > RULES.robot ? T.beat : rec && old ? T.record : T.notyet); showOnly('end'); jingle([523, 659, 784, 1047], .11) }
+function say(t, c, big) { if (!quietFx) popWord(t, c, big, 50, 26) }
+let windN = null;
+function fx(what) { if (quietFx) return; ({ link: () => jingle([659, 880, 1175], .08), warn: () => { tone('square', 880, 880, .15, .12); tone('square', 880, 880, .15, .12, .25); tone('square', 880, 880, .15, .12, .5) }, open: () => { noise(.7, .3, 600); tone('triangle', 200, 500, .5, .14) }, land: () => { noise(.25, .2, 400); jingle([523, 784], .1) }, splash: () => noise(.8, .3, 1800) })[what]?.() }
+
+// ================= THE PICTURE =================
+let ST, me3, team3 = [], rings = [], myRing, post, clouds = [], streaks, chute, plane;
+function makeDiver(col, helmet = '#ffffff') {
+  const g = new X.Group(), b = new X.Group(); g.add(b); g.body = b; add(b, G.cap(.24, .55), col, [0, 0, 0], [Math.PI / 2, 0, 0]); add(b, G.box(.36, .2, .44), '#12275a', [0, .2, .05]); add(b, G.ball(.2), helmet, [0, .06, -.62]); add(b, G.box(.3, .08, .1), '#1a1a1a', [0, .02, -.8]);
+  g.arms = [-1, 1].map(s => add(b, G.cap(.075, .62), col, [s * .52, .03, -.3], [0, 0, Math.PI / 2 - s * .35])); g.legs = [-1, 1].map(s => add(b, G.cap(.095, .7), col, [s * .24, .08, .72], [Math.PI / 2 - .35, 0, s * .12])); return g;
+}
+function world() {
+  ST = stage({ sky: '#7fc4ff', fogNear: 900, fogFar: 9000, fov: 60, far: 12000, ground: '#69c26c' }); ST.tallFov = 72; const sc = ST.scene, flat = [-Math.PI / 2, 0, 0];
+  add(sc, G.flat(26000, 26000), '#69c26c', [0, -1, 0], flat);
+  for (let i = 0; i < 46; i++) { const a = rnd() * 6.283, d = 350 + rnd() * 2600; add(sc, G.disc(120 + rnd() * 330, 9), i % 3 ? '#57b25f' : '#7fcf74', [Math.sin(a) * d, -.5 + i * .005, Math.cos(a) * d], flat) }   // fields and woods, seen from high up
+  add(sc, G.disc(LAKE.r, 30), '#2f8fe0', [LAKE.x, -.1, LAKE.z], flat); add(sc, G.disc(LAKE.r * .6, 20), '#49a5f0', [LAKE.x + 30, -.05, LAKE.z - 20], flat);
+  add(sc, G.flat(34, 700), '#8d949f', [-420, -.2, 260], [-Math.PI / 2, 0, .5]); add(sc, G.flat(3, 640), '#ffffff', [-420, -.1, 260], [-Math.PI / 2, 0, .5]);   // the runway
+  [[40, '#ffffff'], [26, '#e0162b'], [14, '#ffffff'], [5, '#ffd21f']].forEach(([r, c], i) => add(sc, G.disc(r, 40), new X.MeshBasicMaterial({ color: c }), [0, .05 + i * .03, 0], flat)); add(sc, G.ring(120, 5, 60), new X.MeshBasicMaterial({ color: '#ffd21f' }), [0, .2, 0], [Math.PI / 2, 0, 0]);
+  const trees = []; for (let i = 0; i < 150; i++) { const a = rnd() * 6.283, d = 60 + rnd() * 330; const x = Math.sin(a) * d, z = Math.cos(a) * d; if (Math.hypot(x - LAKE.x, z - LAKE.z) > LAKE.r + 8) tree(trees, x, 0, z, 1.5 + rnd() * 2) } forest(sc, trees);
+  const roofs = [], walls = []; for (let i = 0; i < 16; i++) { const x = -150 - (i % 4) * 26 + rnd() * 8, z = -120 - Math.floor(i / 4) * 24 + rnd() * 8; walls.push([x, 3, z, 1, rnd() * .6]); roofs.push([x, 8.2, z, 1, .78 + rnd() * .1]) } many(sc, G.box(12, 6, 10), '#f3e3c2', walls); many(sc, G.cone(10, 5, 4), '#c8102e', roofs);
+  const pk = []; for (let i = 0; i < 26; i++) { const a = i / 26 * 6.283 + rnd() * .1, d = 3600 + rnd() * 2200; pk.push([Math.sin(a) * d, Math.cos(a) * d, 1100 + rnd() * 900, 1500 + rnd() * 1500, 0]) } peaks(sc, pk, '#7f93b8');
+  const cm = new X.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: .9 }); for (let i = 0; i < 46; i++) { const a = rnd() * 6.283, d = 90 + rnd() * 900, y = 1150 + rnd() * 2500, g = new X.Group(), w = 60 + rnd() * 120; for (let k = 0; k < 4; k++) add(g, G.ball(1, 10), cm, [(k - 1.5) * w * .45, (k % 2) * w * .12, (rnd() - .5) * w * .4], null, [w * (.5 + rnd() * .3), w * .22, w * (.4 + rnd() * .2)]); g.position.set(Math.sin(a) * d, y, Math.cos(a) * d); sc.add(g); clouds.push(g) }
+  // the team, their places, and you
+  for (let i = 0; i < 7; i++) { const d = makeDiver(SUITS[i]); sc.add(d); team3.push(d); const r = add(sc, G.ring(.75, .07, 20), new X.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: .5 }), null, [Math.PI / 2, 0, 0]); rings.push(r) }
+  myRing = add(sc, G.ring(1, .13, 28), new X.MeshBasicMaterial({ color: '#ffd21f' }), null, [Math.PI / 2, 0, 0]); post = add(sc, G.tube(.04, .04, 1, 6), new X.MeshBasicMaterial({ color: '#ffd21f' }));
+  me3 = makeDiver('#e0162b', '#ffd21f'); sc.add(me3);
+  chute = new X.Group(); sc.add(chute); for (let i = 0; i < 7; i++) add(chute, G.box(1.25, .28, 3.4), i % 2 ? '#ffd21f' : '#e0162b', [(i - 3) * 1.24, 5.6 - Math.abs(i - 3) ** 2 * .1, 0], [0, 0, -(i - 3) * .09]); for (const sx of [-3.6, -1.3, 1.3, 3.6]) { const l = add(chute, G.tube(.015, .015, 5.6, 4), '#ffffff', [sx * .5, 2.8, 0], [0, 0, sx * .09]) } chute.man = makeDiver('#e0162b', '#ffd21f'); chute.man.body.rotation.x = -1.2; chute.add(chute.man);
+  plane = new X.Group(); sc.add(plane); add(plane, G.cap(1.1, 7), '#ffffff', null, [Math.PI / 2, 0, 0]); add(plane, G.box(15, .25, 2.4), '#e0162b', [0, 1, -.6]); add(plane, G.box(5, .2, 1.4), '#e0162b', [0, .4, 4.4]); add(plane, G.box(.2, 2, 1.4), '#e0162b', [0, 1.2, 4.4]);
+  // streaks of air rushing past
+  const n = 160, p = new Float32Array(n * 3); for (let i = 0; i < n; i++) { p[i * 3] = (rnd() - .5) * 40; p[i * 3 + 1] = (rnd() - .5) * 60; p[i * 3 + 2] = (rnd() - .5) * 36 } const sg = new X.BufferGeometry(); sg.setAttribute('position', new X.BufferAttribute(p, 3)); streaks = new X.Points(sg, new X.PointsMaterial({ color: '#ffffff', size: .14, transparent: true, opacity: .8 })); streaks.frustumCulled = false; sc.add(streaks);
+}
+function pose(d, x, y, z, turn, t, i) { d.position.set(x, y, z); d.rotation.y = turn; d.body.rotation.z = Math.sin(t * 3 + i) * .06; d.body.rotation.x = Math.sin(t * 2.3 + i * 2) * .05; d.arms.forEach((a, k) => { a.rotation.y = Math.sin(t * 9 + i + k) * .12 }); d.legs.forEach((l, k) => { l.rotation.x = Math.PI / 2 - .35 + Math.sin(t * 8 + i + k * 2) * .1 }) }
+const camP = new X.Vector3();
+function draw(dt) {
+  const cam = ST.cam, t = performance.now() / 1000; $('flash').style.opacity = S ? S.flash : 0;
+  if (!S) { for (const d of team3) d.visible = false; for (const r of rings) r.visible = false; myRing.visible = post.visible = me3.visible = streaks.visible = false; chute.visible = true; plane.visible = false; const a = t * .25; chute.position.set(Math.sin(a) * 60, 70, Math.cos(a) * 60); chute.rotation.set(0, -a - Math.PI / 2, .15); cam.position.set(Math.sin(a - .2) * 82, 82, Math.cos(a - .2) * 82); cam.lookAt(Math.sin(a) * 30, 30, Math.cos(a) * 30); return }
+  const fall = S.phase === 'fall'; me3.visible = streaks.visible = fall; chute.visible = !fall; plane.visible = fall && S.t < 4;
+  if (fall) { const Y = S.alt, me = S.me;
+    team3.forEach((d, i) => { const q = S.team[i]; d.visible = !!q; rings[i].visible = !!q; if (q) { pose(d, q.x, Y + Math.sin(t * 1.4 + i) * .12, q.z, Math.atan2(-q.x, -q.z), t, i); const p = spotAt(q.spot); rings[i].position.set(p[0], Y, p[1]) } });
+    pose(me3, me.x, Y + me.y, me.z, Math.atan2(-me.x, -me.z + .001), t, 9); const p = spotAt(S.mine), ok = S.near && S.lvl; myRing.visible = post.visible = S.cheer <= 0; myRing.position.set(p[0], Y, p[1]); myRing.material.color.set(ok ? '#9be04a' : '#ffd21f'); myRing.scale.setScalar(1 + Math.sin(t * 6) * .08);
+    const h = Math.abs(me.y); post.visible = post.visible && h > .15; post.position.set(me.x, Y + me.y / 2, me.z); post.scale.set(1, Math.max(.01, h), 1);
+    plane.position.set(-20 + S.t * 30, Y + 60 + (RULES.jumpHeight - Y) * 1 + S.t * 4, -10); plane.rotation.y = -Math.PI / 2;
+    const tall = innerWidth / innerHeight < .8; camP.set(me.x * .25, Y + (tall ? 19 : 14) + S.intro * 12, (tall ? 15 : 12) + me.z * .25 + S.intro * 8); cam.position.lerp(camP, clamp(dt * 6, 0, 1)); cam.position.y = camP.y; cam.lookAt(me.x * .35, Y - 1, me.z * .3 - 1.2); cam.rotateZ(Math.sin(t * .7) * .012);
+    const a = streaks.geometry.attributes.position; for (let i = 0; i < a.count; i++) { let y = a.getY(i) + (55 + (ctl.dive ? 25 : 0)) * dt; if (y > 30) y -= 60; a.setY(i, y) } a.needsUpdate = true; streaks.position.set(0, Y, 0) }
+  else { const c = S.can; chute.position.set(c.x, c.y, c.z); chute.rotation.set(0, -c.h, -c.lean * .35); chute.man.position.y = S.phase === 'landed' ? .3 : 0; camP.set(c.x - Math.sin(c.h) * 17, c.y + 11, c.z + Math.cos(c.h) * 17); cam.position.lerp(camP, clamp(dt * 4, 0, 1)); cam.lookAt(c.x + Math.sin(c.h) * 14, c.y - 3, c.z - Math.cos(c.h) * 14);
+    for (const d of team3) d.visible = false; for (const r of rings) r.visible = false; myRing.visible = post.visible = false }
+}
+let hudWas = '';
+function hud() { if (!S) return; const fall = S.phase === 'fall'; $('lvl').hidden = !fall; if (fall) $('lvl').firstElementChild.style.top = clamp(50 - S.me.y / 6 * 50, 4, 96) + '%';
+  $('pad').firstElementChild.style.visibility = fall ? 'hidden' : 'visible'; const openNow = fall && S.alt <= RULES.openHeight;
+  let mid = '', words = ''; if (fall && S.t < 1.4) mid = T.go; if (fall && S.cheer <= 0 && S.alt > RULES.openHeight) { words = lx(S.shape.name); if (save.jumps < 3 && S.since > 2.5) words = !S.near ? T.tipSpot : S.me.y > RULES.level ? T.tipLow : S.me.y < -RULES.level ? T.tipHigh : words } if (openNow) words = T.openNow; if (S.phase === 'canopy' && S.can.y < 120) words = Math.round(Math.hypot(S.can.x, S.can.z)) + ' m';
+  const sig = [mid, words, S.score, Math.round(S.alt / (fall ? 10 : 1)), openNow].join('|'); if (sig === hudWas) return; hudWas = sig; $('mid').textContent = mid; $('say').textContent = words; $('score').textContent = S.score; $('alt').textContent = Math.round(S.alt / (fall ? 10 : 1)) * (fall ? 10 : 1) + ' m'; $('bD').textContent = openNow ? T.open : T.dive; $('bD').style.visibility = fall ? 'visible' : 'hidden' }
+let last = 0;
+function frame(now) { const ms = now - last, dt = Math.min(.05, ms / 1000 || 0); last = now; ST.pace(ms); step(dt); draw(dt); hud(); ST.R.render(ST.scene, ST.cam); requestAnimationFrame(frame) }
+
+// ================= MENUS AND BUTTONS =================
+let save = { jumps: 0 }; try { save = Object.assign(save, JSON.parse(get('leons-world-jump'))) } catch {}
+function showOnly(id) { for (const p of ['menu', 'end']) $(p).hidden = p !== id; const play = !id; $('hud').hidden = $('quit').hidden = $('pad').hidden = !play }
+function menu() { S = null; const b = +get(BEST) || 0; $('mBest').textContent = b ? T.best(b) : T.none; showOnly('menu') }
+function start() { wake(); $('words').textContent = ''; hudWas = ''; ctl.dive = false; ctl.mouse = null; newJump(); save.jumps++; put('leons-world-jump', JSON.stringify(save)); showOnly(''); noise(1.2, .2, 900) }
+for (const [id, k] of [['top', 'title'], ['mText', 'text'], ['start', 'start'], ['oldie', 'oldie'], ['home', 'home'], ['quit', 'quit'], ['bD', 'dive'], ['hS', 'hS'], ['hA', 'hA'], ['lvlT', 'lvl'], ['again', 'again'], ['toMenu', 'menu']]) $(id).textContent = T[k];
+$('mHow').textContent = matchMedia('(pointer:coarse)').matches ? T.howT : T.howT + ' ' + T.howK;
+$('start').onclick = $('again').onclick = start; $('toMenu').onclick = $('quit').onclick = menu; $('oldie').onclick = () => { location.href = 'skydive.html' }; $('home').onclick = () => { location.href = 'leons-resort.html#summer' };
+const diveOn = () => { if (!S) return; if (S.phase === 'fall' && S.alt <= RULES.openHeight) S.pull = true; else ctl.dive = true }, diveOff = () => { ctl.dive = false };
+$('bD').addEventListener('pointerdown', e => { e.preventDefault(); diveOn(); $('bD').classList.add('on'); try { $('bD').setPointerCapture(e.pointerId) } catch {} }); for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) $('bD').addEventListener(ev, () => { diveOff(); $('bD').classList.remove('on') });
+const hold = (id, v) => { const b = $(id); b.addEventListener('pointerdown', e => { e.preventDefault(); ctl.steer = v; b.classList.add('on'); try { b.setPointerCapture(e.pointerId) } catch {} }); for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(ev, () => { if (ctl.steer === v) ctl.steer = 0; b.classList.remove('on') }) }; hold('bL', -1); hold('bR', 1);
+let drag = null; const cv = $('c');
+cv.addEventListener('pointerdown', e => { if (!S) return; if (e.pointerType === 'mouse') { diveOn(); return } drag = { id: e.pointerId, x: e.clientX, y: e.clientY }; if (S.phase === 'canopy') ctl.steer = e.clientX < innerWidth / 2 ? -1 : 1 });
+cv.addEventListener('pointermove', e => { if (!S || S.phase !== 'fall') return; if (e.pointerType === 'mouse') ctl.mouse = [(e.clientX / innerWidth - .5) * 24, (e.clientY / innerHeight - .5) * 20]; else if (drag && drag.id === e.pointerId) { const k = 26 / Math.min(innerWidth, innerHeight); S.me.x = clamp(S.me.x + (e.clientX - drag.x) * k, -11, 11); S.me.z = clamp(S.me.z + (e.clientY - drag.y) * k, -9, 9); drag.x = e.clientX; drag.y = e.clientY } });
+addEventListener('pointerup', e => { if (drag && drag.id === e.pointerId) { drag = null; if (S && S.phase === 'canopy') ctl.steer = 0 } if (e.pointerType === 'mouse') diveOff() });
+addEventListener('keydown', e => { if (e.key.startsWith('Arrow')) { key[e.key] = 1; ctl.mouse = null; e.preventDefault() } if (e.key === ' ') { e.preventDefault(); if (!e.repeat) { if (S) diveOn(); else if (!$('menu').hidden) start() } } });
+addEventListener('keyup', e => { key[e.key] = 0; if (e.key === ' ') diveOff() });
+addEventListener('blur', () => { for (const k in key) key[k] = 0; diveOff() });
+
+// ----- for testing: jump.html#test. A robot skydiver: react = seconds before it starts flying to a new place, wobble = how badly it holds its height and steers -----
+if (location.hash === '#test') window.__jump = { get S() { return S }, ctl, key, start, step, info: () => ST.R.info.render,
+  sim(react, wobble, seed = 1) { quietFx = true; hush(true); let q = seed; rnd = () => { q = (q * 1664525 + 1013904223) % 4294967296; return q / 4294967296 }; newJump(); let n = 0;
+    while (!S.over && n++ < 60 * 400) { for (const k in key) key[k] = 0; ctl.mouse = null; ctl.steer = 0;
+      if (S.phase === 'fall') { const p = spotAt(S.mine), me = S.me; if (S.since > react) { const dx = p[0] - me.x, dz = p[1] - me.z; if (dx > .3) key.ArrowRight = 1; if (dx < -.3) key.ArrowLeft = 1; if (dz > .3) key.ArrowDown = 1; if (dz < -.3) key.ArrowUp = 1; ctl.dive = me.y > Math.sin(S.t * 2.1) * wobble } else ctl.dive = false; if (S.alt <= RULES.openHeight) { ctl.dive = false; S.pull = true } }
+      else if (S.phase === 'canopy') { const c = S.can, want = Math.atan2(-c.x, c.z), tGo = c.y / RULES.canopySink, reach = tGo * RULES.canopySpeed, d = Math.hypot(c.x, c.z); let err = Math.atan2(Math.sin(want - c.h), Math.cos(want - c.h)); if (d < reach * .75) err += 1.2 + wobble * .2; ctl.steer = clamp(err * 2, -1, 1) }
+      step(1 / 60) }
+    const out = { score: S.score, made: S.made, mult: S.mult, dist: Math.round(S.dist) }; S = null; quietFx = false; hush(false); rnd = Math.random; for (const k in key) key[k] = 0; ctl.dive = false; ctl.steer = 0; return out } };
+
+try { world(); menu(); requestAnimationFrame(frame) }
+catch (e) { console.error(e); no3d(T.noGl, T.old, 'skydive.html') }
+</script>
+</body></html>

@@ -8,7 +8,8 @@ A little planet of games that Léon and his dad make together.
 - `public/mx.html`: Dirt Bikes in 3D, a race down the mountain seen from behind the rider
 - `public/dirtbike.html`: the first Dirt Bikes, seen from the side. Kept as a menu button, and for devices without 3D
 - `public/g3.js`: the toolbox the 3D games share (picture, lights, sounds, simple shapes)
-- `public/skydive.html`: Skydiving, in the Summer Resort, also in its own file
+- `public/jump.html`: Skydiving in 3D: formations in freefall, then a parachute to steer onto the target
+- `public/skydive.html`: the first Skydiving, seen from above. Kept as a menu button, and for devices without 3D
 - `public/bow.html`: Archery in 3D, through your own eyes, with a sight ring for each distance and a camera that rides behind the arrow
 - `public/archery.html`: the first Archery. Kept as a menu button, and for devices without 3D
 - `public/leons-resort.html`: Léon's Resort, the ski resort game (it was called Léon's Line, and its saves still use `leons-line-` keys)

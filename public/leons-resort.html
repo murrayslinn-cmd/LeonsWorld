@@ -2368,4 +2368,6 @@ tank();requestAnimationFrame(frame);
 /* Léon's World: when the game is playing inside Léon's World, the map gets a button to go back */
 if(parent!==window){const worldBtn=document.createElement('button');worldBtn.id='worldback';worldBtn.textContent=_T("Back to Léon's World");worldBtn.onclick=()=>parent.postMessage('leons-world-home','*');$('foot').prepend(worldBtn)}
 }
-</script></body></html>
+</script><script src="tilt.js"></script>
+<script>BARS.sign()</script>
+</body></html>

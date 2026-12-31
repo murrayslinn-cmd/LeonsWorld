@@ -12,7 +12,8 @@ const MEDIA = { pic: { max: 500000, types: ['image/jpeg', 'image/png', 'image/we
   clip: { max: 1900000, types: ['video/mp4', 'video/webm'] }, spare: 40 };   // pictures and voice recordings for stories, and short clips for a challenge, in bytes. The database takes 2 MB at most in one row
 const CHALLENGE = { titleMax: 60, entryTitleMax: 40, starsEach: 3, keep: 12 };   // each player has 3 stars to give in each box, never to their own build. The class parent can add up to 12 boxes of their own
 const BOXES = {   // the boxes on Léon's Workbench that take photos and clips. The ids are the ones in public/bench.js
-  speed: ['Speed Trap', 'Le radar'], tower: ['Avalanche Tower', 'La tour anti-avalanche'], catapult: ['Snowball Catapult', 'La catapulte à boules de neige'], controller: ['Invent a Controller', 'Invente une manette']
+  speed: ['Speed Trap', 'Le radar'], tower: ['Avalanche Tower', 'La tour anti-avalanche'], catapult: ['Snowball Catapult', 'La catapulte à boules de neige'], controller: ['Invent a Controller', 'Invente une manette'],
+  chain: ['Chain Reaction Cannon', 'La réaction en chaîne'], bars: ['Handlebars', 'Le guidon'], shout: ['Shout-o-Meter', 'Le cri-o-mètre']
 };
 const LETTER = { min: 3, max: 600, perDay: 3, perClass: 300, kinds: ['idea', 'question', 'problem', 'hello'] };   // letters to the people who run the class. Nobody but the class parent sees one unless the parent passes it on
 const MATCH = { games: ['chess', 'four', 'draughts', 'times', 'target', 'sudoku', 'cards', 'ships', 'pool', 'darts', 'golf'], openEach: 8, movesMax: 600, stickers: 16, keepDays: 30 };   // board games against a classmate on another tablet. Stickers are numbers from a fixed list: no typed words

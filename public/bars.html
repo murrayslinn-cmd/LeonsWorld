@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Handlebars</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;900&display=swap">
+<style>
+:root{color-scheme:light;--ink:#12275a;--orange:#ff7a1a;--sun:#ffd21f}
+*{box-sizing:border-box;min-width:0}
+html,body{min-height:100%;margin:0;background:#2f8f4e;color:var(--ink);font:700 17px/1.4 Nunito,system-ui,sans-serif}
+body{display:grid;justify-items:center;padding:14px}
+h1{font:400 clamp(34px,9vw,46px)/1.05 "Lilita One",Impact,sans-serif;margin:0;color:#fff;text-shadow:0 4px 0 #a23f00}
+button{font:inherit;color:inherit;border:0;cursor:pointer}
+button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
+[hidden]{display:none!important}
+.card{background:var(--orange);color:#2a1000;border-radius:28px;padding:20px;width:min(460px,100%);text-align:center;box-shadow:0 8px 0 #b94a00;display:grid;gap:12px;margin:auto 0}
+.card p{margin:0}
+#view{background:#fff7e8;border-radius:18px;padding:8px}
+#view svg{width:100%;height:auto;display:block}
+#lamps{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.lamp{border-radius:14px;padding:10px 4px;background:#2a1000;color:#ffd9b8;font:400 20px "Lilita One",Impact,sans-serif}
+.lamp.lit{background:var(--sun);color:var(--ink);box-shadow:0 0 0 4px #fff}
+.go{font:400 26px "Lilita One",Impact,sans-serif;background:var(--ink);color:#fff;border-radius:18px;padding:12px 20px;box-shadow:0 5px 0 #060f2b;min-height:60px}
+.go:active{transform:translateY(4px);box-shadow:0 1px 0 #060f2b}
+.alt{background:#fff;border-radius:14px;min-height:48px;padding:8px 14px;color:var(--ink);font-weight:900}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.small{font-size:15px}
+#note{font-weight:900;min-height:1.4em}
+</style>
+</head><body>
+<div class="card">
+  <h1 id="title"></h1>
+  <p id="say"></p>
+  <div id="view"><svg viewBox="0 0 300 150" aria-hidden="true" stroke-linecap="round" stroke-linejoin="round">
+    <g id="bar" style="transform-origin:150px 80px">
+      <path d="M26 80H274" stroke="#12275a" stroke-width="22"/><path d="M26 80H274" stroke="#d9a566" stroke-width="14"/>
+      <path d="M26 80H74M226 80H274" stroke="#12275a" stroke-width="26"/><path d="M26 80H74M226 80H274" stroke="#e0162b" stroke-width="18"/>
+      <rect x="106" y="50" width="88" height="60" rx="8" fill="#12275a"/><rect x="114" y="57" width="72" height="46" rx="3" fill="#7cc4f5"/>
+      <path d="M124 92l14 -16l10 9l12 -18l16 25z" fill="#fff"/>
+    </g>
+  </svg></div>
+  <div id="lamps"><div class="lamp" id="lL"></div><div class="lamp" id="lJ"></div><div class="lamp" id="lR"></div></div>
+  <p id="note" aria-live="polite"></p>
+  <button class="go" id="power"></button>
+  <button class="alt" id="flip" hidden></button>
+  <div class="row" id="rides" hidden><button class="alt" id="mx"></button><button class="alt" id="winter"></button></div>
+  <p class="small" id="how"></p>
+  <button class="alt" id="home"></button>
+</div>
+<script src="tilt.js"></script>
+<script>
+/* ===== THE WORDS, in English and in French ===== */
+const WORDS = {
+  en: { title: 'Handlebars', say: 'Fix this phone in the middle of your handlebars, with the screen facing you. Then switch them on.', on: 'Switch on', off: 'Switch off', left: 'LEFT', jump: 'JUMP', right: 'RIGHT',
+    flip: 'Left and right are the wrong way round: swap them', mx: 'Ride the Dirt Bikes', winter: 'Winter Resort', home: 'Back to the box',
+    how: 'Turn the bars like a steering wheel to go left and right. Pull them up sharply to jump. In Dirt Bikes, turning in the air does a flip.',
+    ready: 'Handlebars are on. Turn them and watch the lights.', none: 'This device cannot feel which way it is turned. Open this page on a phone.', no: 'The phone said no. Look for "Motion" in its settings for this site.', wait: 'Looking for the sensor…' },
+  fr: { title: 'Le guidon', say: 'Fixe ce téléphone au milieu de ton guidon, l\'écran vers toi. Puis allume-le.', on: 'Allumer', off: 'Éteindre', left: 'GAUCHE', jump: 'SAUT', right: 'DROITE',
+    flip: 'Gauche et droite sont inversées : échange-les', mx: 'Faire du motocross', winter: 'Station d\'Hiver', home: 'Retour à la boîte',
+    how: 'Tourne le guidon comme un volant pour aller à gauche et à droite. Tire-le d\'un coup sec vers le haut pour sauter. En motocross, tourner en l\'air fait une figure.',
+    ready: 'Le guidon est allumé. Tourne-le et regarde les lumières.', none: 'Cet appareil ne sent pas dans quel sens on le tourne. Ouvre cette page sur un téléphone.', no: 'Le téléphone a dit non. Cherche « Mouvement » dans ses réglages pour ce site.', wait: 'Recherche du capteur…' }
+};
+/* =============================================== */
+const $ = i => document.getElementById(i);
+const lang = (() => { try { return localStorage.getItem('leons-world-lang') } catch {} })() || ((navigator.language || 'en').toLowerCase().startsWith('fr') ? 'fr' : 'en'), T = WORDS[lang] || WORDS.en;
+document.documentElement.lang = lang; document.title = T.title;
+for (const [id, k] of [['title', 'title'], ['say', 'say'], ['lL', 'left'], ['lJ', 'jump'], ['lR', 'right'], ['flip', 'flip'], ['mx', 'mx'], ['winter', 'winter'], ['home', 'home'], ['how', 'how']]) $(id).textContent = T[k];
+BARS.keys(false);   // on this page we only watch: no pretend keys
+let checking = 0;
+function draw() {
+  const s = BARS.state; $('power').textContent = s.on ? T.off : T.on; $('flip').hidden = $('rides').hidden = !s.on;
+  $('bar').style.transform = 'rotate(' + (s.steer * 60).toFixed(1) + 'deg)';
+  $('lL').classList.toggle('lit', s.side < 0); $('lR').classList.toggle('lit', s.side > 0); $('lJ').classList.toggle('lit', performance.now() - s.jump < 350 && s.jump > 0);
+}
+BARS.listen(draw);
+async function power() {
+  if (BARS.state.on) { BARS.stop(); $('note').textContent = ''; return draw() }
+  $('note').textContent = T.wait; const ok = await BARS.start();
+  if (!ok) { $('note').textContent = window.DeviceMotionEvent ? T.no : T.none; return draw() }
+  clearTimeout(checking); checking = setTimeout(() => { if (!BARS.state.seen) { BARS.stop(); $('note').textContent = T.none } else $('note').textContent = T.ready; draw() }, 1500); draw();
+}
+$('power').onclick = power;
+$('flip').onclick = () => { BARS.flip() };
+$('mx').onclick = () => { location.href = 'dirtbike.html' }; $('winter').onclick = () => { location.href = 'leons-resort.html' };
+$('home').onclick = () => { if (parent !== window) parent.postMessage('leons-world-bench=bars', '*'); else location.href = './#workbench=bars' };
+setInterval(draw, 120);
+if (BARS.wanted()) BARS.start().then(ok => { if (ok) $('note').textContent = T.ready; draw() }); else draw();
+</script>
+</body></html>

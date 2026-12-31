@@ -9,6 +9,9 @@ A little planet of games that Léon and his dad make together.
 - `public/skydive.html`: Skydiving, in the Summer Resort, also in its own file
 - `public/archery.html`: Archery, in the Summer Resort. It is a game in its own file, opened from the summer map
 - `public/leons-resort.html`: Léon's Resort, the ski resort game (it was called Léon's Line, and its saves still use `leons-line-` keys)
+- `public/bench.js`: the boxes on Léon's Workbench: what to build, in words and drawings
+- `public/chain.html`, `public/shout.html`, `public/bars.html`: the pages that go with three of the boxes (the Chain Reaction Cannon, the Shout-o-Meter, the Handlebars)
+- `public/tilt.js`: turns a phone's tilt into arrow keys, so homemade handlebars can steer a game
 
 - `public/manifest.webmanifest` and `public/icons/`: what lets a phone install the site as an app, and the home screen icon
 - `public/sw.js`: the helper that shows notifications when the site is closed and keeps copies of pages for when there is no internet

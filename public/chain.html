@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Chain Reaction Cannon</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;900&display=swap">
+<style>
+:root{color-scheme:light;--ink:#12275a;--orange:#ff7a1a;--sun:#ffd21f}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden;background:#7cc4f5;color:var(--ink);font:700 17px/1.4 Nunito,system-ui,sans-serif;overscroll-behavior:none}
+body{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+h1,.big{font-family:"Lilita One",Impact,sans-serif;font-weight:400;line-height:1.05;margin:0}
+button{font:inherit;color:inherit;border:0;cursor:pointer}
+button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
+[hidden]{display:none!important}
+#quit{position:fixed;top:12px;right:14px;background:#fff;border-radius:14px;height:48px;padding:0 14px;box-shadow:0 3px 0 #0003;font-weight:900}
+#ear{position:fixed;left:50%;bottom:max(14px,3vh);transform:translateX(-50%);width:min(70vw,420px);height:26px;border-radius:13px;background:#12275a;overflow:hidden}
+#earFill{position:absolute;inset:0 auto 0 0;width:0;background:var(--sun)}#earLine{position:absolute;top:0;bottom:0;width:4px;background:#e0162b}
+.panel{position:fixed;inset:0;display:grid;justify-items:center;align-items:start;padding:16px;overflow-y:auto}
+.panel>.card{margin:auto 0}
+.card{background:var(--orange);color:#2a1000;border-radius:28px;padding:22px 22px 24px;width:min(460px,100%);text-align:center;box-shadow:0 8px 0 #b94a00;display:grid;gap:12px}
+.card h1{font-size:clamp(32px,9vw,46px);color:#fff;text-shadow:0 4px 0 #a23f00}
+.card p{margin:0}
+.go{font:400 26px "Lilita One",Impact,sans-serif;background:var(--ink);color:#fff;border-radius:18px;padding:12px 24px;box-shadow:0 5px 0 #060f2b;min-height:60px}
+.go:active{transform:translateY(4px);box-shadow:0 1px 0 #060f2b}
+.alt{background:#fff;border-radius:14px;min-height:48px;padding:8px 14px;color:var(--ink);font-weight:900}
+.small{font-size:15px}
+.pick{display:grid;gap:8px}
+.pick button{background:#fff7e8;border-radius:16px;padding:10px 12px;text-align:left;border:4px solid transparent;display:grid;gap:2px}
+.pick button b{font:400 21px "Lilita One",Impact,sans-serif}
+.pick button[aria-pressed=true]{border-color:var(--ink);background:#fff}
+#endbig{font:400 56px "Lilita One",Impact,sans-serif;color:#fff;text-shadow:0 5px 0 #a23f00;line-height:1}
+#note{font-weight:900;min-height:1.4em}
+</style>
+</head><body>
+<canvas id="c"></canvas>
+<button id="quit" hidden></button>
+<div id="ear" hidden><div id="earFill"></div><div id="earLine"></div></div>
+<div class="panel" id="menu"><div class="card">
+  <h1 id="mTitle"></h1>
+  <p id="mText"></p>
+  <div class="pick" id="pick"></div>
+  <p id="note" aria-live="polite"></p>
+  <button class="go" id="start"></button>
+  <button class="alt" id="home"></button>
+</div></div>
+<div class="panel" id="end" hidden><div class="card">
+  <h1 id="eTitle"></h1>
+  <div id="endbig"></div>
+  <p id="eText"></p>
+  <button class="go" id="again"></button>
+  <button class="alt" id="toMenu"></button>
+</div></div>
+<script>
+/* ===== THE RULES. Change a number, save, and the cannon changes. ===== */
+const RULES = {
+  count: 3,         // the countdown before GO
+  deaf: 0.6,        // seconds after GO when nothing can fire the cannon, so your first push does not set it off
+  clack: 16,        // "A clack": how much louder than the room a sound must be to fire. Smaller = easier to set off
+  bang: 28,         // "A big bang": the same, for noisy rooms
+  floor: 45,        // a sound quieter than this never fires, however quiet the room is (0 to 100)
+  slow: 0.28,       // how slow the slow motion is when the snowball flies. 1 = normal speed
+  blocks: 15        // how many snow blocks are in the yeti's wall
+};
+/* ================================================================== */
+
+/* ===== THE WORDS, in English and in French ===== */
+const WORDS = {
+  en: { title: 'Chain Reaction Cannon', text: 'The cannon is loaded and aimed at the yeti. The last thing in your chain reaction fires it. What sets it off?',
+    key: ['A key', 'On a computer. The last thing lands on the space bar (any key works), or on the mouse button.'], clack: ['A clack', 'On a tablet. The last thing makes a sharp noise next to it: a spoon into a pan, a book flat on the table.'], bang: ['A big bang', 'The same, when the room is noisy. It needs a really loud noise.'],
+    start: 'Arm the cannon', home: 'Back to the box', quit: 'Stop', mic: 'The cannon needs the microphone to hear the clack. Say yes when the tablet asks.', noMic: 'No microphone was found, or it was not allowed. Choose "A key".',
+    hush: 'Shhh… listening to the room', go: 'GO!', push: 'Push the first one!', armed: 'Armed', boom: 'BOOM!', eTitle: 'Direct hit!', lasted: s => 'Your chain reaction lasted ' + s + ' seconds.', early: 'That was quick! Did something set it off by mistake? Try "A big bang".',
+    again: 'Reload', menu: 'Menu', sec: 's' },
+  fr: { title: 'La réaction en chaîne', text: 'Le canon est chargé et pointé sur le yéti. Le dernier élément de ta réaction en chaîne le déclenche. Avec quoi ?',
+    key: ['Une touche', 'Sur un ordinateur. Le dernier objet tombe sur la barre d\'espace (n\'importe quelle touche marche), ou sur le bouton de la souris.'], clack: ['Un clac', 'Sur une tablette. Le dernier objet fait un bruit sec juste à côté : une cuillère dans une casserole, un livre à plat sur la table.'], bang: ['Un gros boum', 'Pareil, quand la pièce est bruyante. Il faut un bruit vraiment fort.'],
+    start: 'Armer le canon', home: 'Retour à la boîte', quit: 'Stop', mic: 'Le canon a besoin du micro pour entendre le clac. Dis oui quand la tablette demande.', noMic: 'Aucun micro trouvé, ou il n\'a pas été autorisé. Choisis « Une touche ».',
+    hush: 'Chut… j\'écoute la pièce', go: 'PARTEZ !', push: 'Pousse le premier !', armed: 'Armé', boom: 'BOUM !', eTitle: 'En plein dans le mille !', lasted: s => 'Ta réaction en chaîne a duré ' + s + ' secondes.', early: 'Déjà ! Quelque chose l\'a déclenché par erreur ? Essaie « Un gros boum ».',
+    again: 'Recharger', menu: 'Menu', sec: 's' }
+};
+/* =============================================== */
+const $ = i => document.getElementById(i);
+const get = k => { try { return localStorage.getItem(k) } catch {} }, put = (k, v) => { try { localStorage.setItem(k, v) } catch {} };
+const lang = get('leons-world-lang') || ((navigator.language || 'en').toLowerCase().startsWith('fr') ? 'fr' : 'en'), T = WORDS[lang] || WORDS.en;
+document.documentElement.lang = lang; document.title = T.title;
+const cv = $('c'), g = cv.getContext('2d'), clamp = (n, a, b) => Math.max(a, Math.min(b, n));
+const coarse = matchMedia('(pointer:coarse)').matches;
+let how = get('leons-world-chain-how') || (coarse ? 'clack' : 'key');
+const S = { mode: 'menu', t: 0, count: 0, room: 0, line: 0, hear: 0, ball: null, blocks: [], bits: [], yeti: { x: 0, y: 0, vx: 0, vy: 0, spin: 0, a: 0, hit: false }, shake: 0, flash: 0, lasted: 0 };
+
+// ----- sounds -----
+let ac, ear, buf, fake = null;
+function wake() { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume() } catch {} }
+function tone(type, f1, f2, d, vol = .15, wait = 0) { if (!ac || fake) return; try { const t = ac.currentTime + wait, o = ac.createOscillator(), a = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(f2, t + d); a.gain.setValueAtTime(vol, t); a.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(a).connect(ac.destination); o.start(t); o.stop(t + d) } catch {} }
+const sfx = { tick: () => tone('triangle', 520, 520, .1, .12), go: () => tone('triangle', 880, 880, .3, .16), fire: () => { tone('sawtooth', 160, 40, .5, .3); tone('triangle', 500, 1200, .25, .1) }, splat: () => { tone('square', 300, 60, .35, .2); tone('sawtooth', 90, 40, .5, .2) }, win: () => [523, 659, 784, 1047].forEach((f, i) => tone('triangle', f, f, .25, .16, .5 + i * .12)) };
+addEventListener('pointerdown', wake, true); addEventListener('keydown', wake, true);
+
+// ----- the ear, for a clack or a bang -----
+async function listenUp() {
+  if (ear || fake) return true;
+  try { const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); wake();
+    ear = ac.createAnalyser(); ear.fftSize = 1024; buf = new Float32Array(ear.fftSize); ac.createMediaStreamSource(stream).connect(ear); return true } catch { return false }
+}
+function loudNow() { if (fake) return fake(); ear.getFloatTimeDomainData(buf); let top = 0; for (const v of buf) top = Math.max(top, Math.abs(v)); return clamp(20 * Math.log10(top + 1e-6) + 100, 0, 100) }   // the sharpest moment, 0 to 100
+
+// ----- the scene: 900 wide, 600 tall, stretched to fit -----
+const W = 900, H = 600, GROUND = 500, CANNON = { x: 170, y: 462 }, WALL = 640, YETI = 740;
+let scale = 1, offX = 0, offY = 0;
+function fit() { const d = Math.min(devicePixelRatio || 1, 2); cv.width = innerWidth * d; cv.height = innerHeight * d; scale = Math.max(cv.width / W, cv.height / H) ; if (W * scale > cv.width * 1.35) scale = cv.width * 1.35 / W; offX = (cv.width - W * scale) / 2; offY = cv.height - H * scale }
+addEventListener('resize', fit);
+function reset() {
+  S.blocks = []; for (let i = 0; i < RULES.blocks; i++) S.blocks.push({ x: WALL + (i % 3) * 30 - 30, y: GROUND - 15 - Math.floor(i / 3) * 30, vx: 0, vy: 0, a: 0, va: 0, loose: false });
+  S.bits = []; S.ball = null; S.shake = S.flash = 0; S.yeti = { x: YETI, y: GROUND - 62, vx: 0, vy: 0, a: 0, spin: 0, hit: false };
+}
+function arm() { reset(); S.mode = 'count'; S.t = 0; S.count = RULES.count + (how === 'key' ? 0 : 1.2); S.room = 0; S.n = 0; $('menu').hidden = $('end').hidden = true; $('quit').hidden = false; $('ear').hidden = how === 'key'; S.said = -1 }
+function fire() {
+  if (S.mode !== 'armed' || S.t < RULES.deaf) return;
+  S.lasted = S.t; S.mode = 'fly'; S.t = 0; S.flash = 1; S.shake = .5; sfx.fire(); $('ear').hidden = true;
+  const T2 = 1.05, tx = WALL - 4, ty = GROUND - 78; S.ball = { x: CANNON.x + 60, y: CANNON.y - 46, vx: 0, vy: 0, r: 20, trail: [] };
+  S.ball.vx = (tx - S.ball.x) / T2; S.ball.vy = (ty - S.ball.y) / T2 - 350 * T2;   // an arc that lands on the wall
+}
+function smash() {
+  S.mode = 'boom'; S.t = 0; S.shake = 1; S.flash = 1; sfx.splat(); sfx.win(); S.ball = null;
+  for (const b of S.blocks) { b.loose = true; b.vx = 120 + Math.random() * 420; b.vy = -200 - Math.random() * 480; b.va = (Math.random() - .5) * 14 }
+  const y = S.yeti; y.hit = true; y.vx = 260; y.vy = -620; y.spin = 9;
+  for (let i = 0; i < 90; i++) S.bits.push({ x: WALL + Math.random() * 80, y: GROUND - 60 - Math.random() * 90, vx: (Math.random() - .3) * 700, vy: -Math.random() * 700, r: 3 + Math.random() * 7, c: i % 3 ? '#fff' : ['#ffd21f', '#ff7a1a', '#e0162b', '#12a150', '#1769e0'][i % 5], life: 2 + Math.random() * 2 });
+}
+function finish() {
+  S.mode = 'done'; $('quit').hidden = true; $('end').hidden = false; $('eTitle').textContent = T.eTitle; $('endbig').textContent = S.lasted.toFixed(1) + ' ' + T.sec;
+  $('eText').textContent = S.lasted < 1.5 ? T.early : T.lasted(S.lasted.toFixed(1));
+}
+function step(dt) {
+  S.shake = Math.max(0, S.shake - dt * 1.6); S.flash = Math.max(0, S.flash - dt * 3);
+  if (S.mode === 'count') { S.t += dt; const left = S.count - S.t;
+    if (how !== 'key' && left > RULES.count) { const l = loudNow(); S.hear = l; S.room += l; S.n++ }   // first, listen to how loud the room is by itself
+    else { const n = Math.ceil(left); if (n !== S.said && n > 0) { S.said = n; sfx.tick() } }
+    if (left <= 0) { S.mode = 'armed'; S.t = 0; sfx.go(); S.line = Math.max(RULES.floor, (S.n ? S.room / S.n : 0) + (how === 'bang' ? RULES.bang : RULES.clack)); $('earLine').style.left = clamp(S.line, 0, 99) + '%' } }
+  else if (S.mode === 'armed') { S.t += dt; if (how !== 'key') { S.hear = loudNow(); $('earFill').style.width = S.hear + '%'; if (S.hear >= S.line) fire() } }
+  else if (S.mode === 'fly') { const d = dt * RULES.slow, b = S.ball; S.t += d; b.vy += 700 * d; b.x += b.vx * d; b.y += b.vy * d; b.trail.push([b.x, b.y]); if (b.trail.length > 26) b.trail.shift(); if (b.x >= WALL - 24) smash() }
+  else if (S.mode === 'boom') { S.t += dt; if (S.t > 2.6) finish() }
+  if (S.mode === 'boom' || S.mode === 'done') {
+    for (const b of S.blocks) if (b.loose) { b.vy += 900 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.a += b.va * dt; if (b.y > GROUND - 15) { b.y = GROUND - 15; b.vy *= -.35; b.vx *= .6; b.va *= .5; if (Math.abs(b.vy) < 40) { b.vy = 0; b.va = 0 } } }
+    const y = S.yeti; if (y.hit) { y.vy += 900 * dt; y.x += y.vx * dt; y.y += y.vy * dt; y.a += y.spin * dt; if (y.y > GROUND - 40) { y.y = GROUND - 40; y.vy *= -.4; y.vx *= .5; y.spin *= .4; if (Math.abs(y.vy) < 50) { y.vy = 0; y.spin = 0; y.a = Math.PI / 2 } } }
+    for (const p of S.bits) { p.vy += 700 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; if (p.y > GROUND - 2) { p.y = GROUND - 2; p.vy *= -.3; p.vx *= .7 } } S.bits = S.bits.filter(p => p.life > 0);
+  }
+}
+
+// ----- drawing -----
+const el = (x, y, rx, ry, c) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 7); g.fill() };
+function text(t, x, y, size, c = '#fff', edge = '#12275a') { g.font = '400 ' + size + 'px "Lilita One",Impact,sans-serif'; g.textAlign = 'center'; g.lineJoin = 'round'; g.lineWidth = size / 6; g.strokeStyle = edge; g.strokeText(t, x, y); g.fillStyle = c; g.fillText(t, x, y) }
+function yeti(y) {
+  g.save(); g.translate(y.x, y.y); g.rotate(y.a);
+  el(0, 18, 34, 44, '#fff'); el(0, -30, 28, 26, '#fff'); el(0, -26, 19, 16, '#bfe3fa');
+  if (y.hit) { g.strokeStyle = '#12275a'; g.lineWidth = 3; for (const s of [-8, 8]) { g.beginPath(); g.moveTo(s - 4, -34); g.lineTo(s + 4, -26); g.moveTo(s + 4, -34); g.lineTo(s - 4, -26); g.stroke() } el(0, -16, 6, 7, '#12275a') }
+  else { el(-8, -30, 3.5, 4.5, '#12275a'); el(8, -30, 3.5, 4.5, '#12275a'); g.strokeStyle = '#12275a'; g.lineWidth = 3; g.beginPath(); S.mode === 'fly' ? g.ellipse(0, -17, 6, 6, 0, 0, 7) : g.arc(0, -22, 8, .2, Math.PI - .2); g.stroke() }
+  el(-36, 4, 10, 22, '#fff'); el(36, 4, 10, 22, '#fff'); g.restore();
+}
+function draw() {
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  const sky = g.createLinearGradient(0, 0, 0, cv.height); sky.addColorStop(0, '#4aa3ea'); sky.addColorStop(1, '#cfeeff'); g.fillStyle = sky; g.fillRect(0, 0, cv.width, cv.height);
+  const sh = S.shake * 14; g.setTransform(scale, 0, 0, scale, offX + (Math.random() - .5) * sh * scale, offY + (Math.random() - .5) * sh * scale);
+  g.fillStyle = '#eaf3ff'; g.beginPath(); g.moveTo(-600, GROUND); g.lineTo(60, 250); g.lineTo(300, 430); g.lineTo(520, 200); g.lineTo(820, 440); g.lineTo(1000, 300); g.lineTo(1500, GROUND); g.fill();
+  g.fillStyle = '#fff'; g.fillRect(-600, GROUND, 2100, 400); g.fillStyle = '#dbe9fb'; g.fillRect(-600, GROUND, 2100, 8);
+  if (!S.yeti.hit) yeti(S.yeti);
+  for (const b of S.blocks) { g.save(); g.translate(b.x, b.y); g.rotate(b.a); g.fillStyle = '#fff'; g.strokeStyle = '#9db4e6'; g.lineWidth = 3; g.beginPath(); g.roundRect(-15, -15, 30, 30, 5); g.fill(); g.stroke(); g.restore() }
+  if (S.yeti.hit) yeti(S.yeti);
+  // the cannon and the kid
+  const kick = S.mode === 'fly' ? Math.max(0, 1 - S.t * 6) * 16 : 0;
+  g.save(); g.translate(CANNON.x - kick, CANNON.y); el(-70, 8, 16, 30, '#e0162b'); el(-70, -28, 14, 14, '#f3c9a0'); el(-70, -38, 15, 9, '#12a150');
+  g.rotate(-.62); g.fillStyle = '#12275a'; g.beginPath(); g.roundRect(-30, -22, 104, 44, 14); g.fill(); g.fillStyle = '#ff7a1a'; g.fillRect(52, -24, 14, 48); g.restore();
+  el(CANNON.x - 8 - kick, CANNON.y + 22, 20, 20, '#8a5426'); el(CANNON.x - 8 - kick, CANNON.y + 22, 8, 8, '#d9a566');
+  if (S.flash && S.mode === 'fly') { g.globalAlpha = S.flash; el(CANNON.x + 74, CANNON.y - 54, 46 * S.flash + 14, 40 * S.flash + 12, '#ffd21f'); g.globalAlpha = 1 }
+  if (S.ball) { S.ball.trail.forEach((p, i) => { g.globalAlpha = i / 60; el(p[0], p[1], S.ball.r * i / 26, S.ball.r * i / 26, '#fff') }); g.globalAlpha = 1; el(S.ball.x, S.ball.y, S.ball.r, S.ball.r, '#fff'); g.strokeStyle = '#9db4e6'; g.lineWidth = 3; g.stroke() }
+  for (const p of S.bits) { g.globalAlpha = clamp(p.life, 0, 1); el(p.x, p.y, p.r, p.r, p.c) } g.globalAlpha = 1;
+  // the words
+  g.setTransform(scale, 0, 0, scale, offX, offY);
+  const mid = (cv.width / 2 - offX) / scale, top = Math.max(40, (0 - offY) / scale + 40);
+  if (S.mode === 'count') { const left = S.count - S.t; left > RULES.count ? text(T.hush, mid, top + 120, 34) : text(String(Math.ceil(left)), mid, top + 200, 170) }
+  if (S.mode === 'armed') { if (S.t < 1.4) { text(T.go, mid, top + 150, 130, '#ffd21f'); text(T.push, mid, top + 215, 40) } text(T.armed + '  ' + S.t.toFixed(1) + ' ' + T.sec, mid, top + 40, 34, '#fff', '#c8102e') }
+  if (S.mode === 'boom') text(T.boom, mid, top + 170, 150 + Math.sin(S.t * 20) * 6, '#ffd21f', '#c8102e');
+  if (S.flash && S.mode === 'boom') { g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = S.flash * .7; g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); g.globalAlpha = 1 }
+}
+let last = 0;
+function frame(now) { const dt = Math.min(.05, (now - last) / 1000 || 0); last = now; step(dt); draw(); requestAnimationFrame(frame) }
+
+// ----- the menu -----
+function menu() {
+  S.mode = 'menu'; reset(); $('mTitle').textContent = T.title; $('mText').textContent = T.text; $('start').textContent = T.start; $('home').textContent = T.home; $('quit').textContent = T.quit; $('again').textContent = T.again; $('toMenu').textContent = T.menu;
+  const p = $('pick'); p.textContent = '';
+  for (const k of ['key', 'clack', 'bang']) { const b = document.createElement('button'), h = document.createElement('b'), s = document.createElement('span'); b.type = 'button'; b.dataset.how = k; h.textContent = T[k][0]; s.textContent = T[k][1]; s.className = 'small'; b.append(h, s); b.setAttribute('aria-pressed', k === how);
+    b.onclick = () => { how = k; put('leons-world-chain-how', k); $('note').textContent = ''; menu() }; p.append(b) }
+  $('end').hidden = $('quit').hidden = $('ear').hidden = true; $('menu').hidden = false;
+}
+async function start() { wake(); if (how !== 'key') { $('note').textContent = T.mic; if (!(await listenUp())) return void ($('note').textContent = T.noMic); $('note').textContent = '' } arm() }
+$('start').onclick = $('again').onclick = start; $('toMenu').onclick = $('quit').onclick = menu;
+$('home').onclick = () => { if (parent !== window) parent.postMessage('leons-world-bench=chain', '*'); else location.href = './#workbench=chain' };
+addEventListener('keydown', e => { if (S.mode === 'armed' && how === 'key' && !e.repeat) { e.preventDefault(); fire() } });
+cv.addEventListener('pointerdown', () => { if (how === 'key') fire() });   // a mouse button, or a finger
+fit(); menu(); requestAnimationFrame(frame);
+if (location.hash === '#test') window.__chain = { S, RULES, step, start, fire, pick: k => { how = k }, pretend: f => { fake = f } };
+</script>
+</body></html>

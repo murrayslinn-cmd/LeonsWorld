@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Shout-o-Meter</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;900&display=swap">
+<style>
+:root{color-scheme:light;--ink:#12275a;--orange:#ff7a1a;--sun:#ffd21f}
+*{box-sizing:border-box;min-width:0}
+html,body{min-height:100%;margin:0;background:#6a2fc0;color:var(--ink);font:700 17px/1.4 Nunito,system-ui,sans-serif}
+body{display:grid;justify-items:center;padding:14px}
+h1,.big{font-family:"Lilita One",Impact,sans-serif;font-weight:400;line-height:1.05;margin:0}
+h1{font-size:clamp(34px,9vw,46px);color:#fff;text-shadow:0 4px 0 #a23f00}
+button{font:inherit;color:inherit;border:0;cursor:pointer}
+button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
+[hidden]{display:none!important}
+.card{background:var(--orange);color:#2a1000;border-radius:28px;padding:20px;width:min(460px,100%);text-align:center;box-shadow:0 8px 0 #b94a00;display:grid;gap:12px;margin:auto 0}
+.card p{margin:0}
+.go{font:400 24px/1.1 "Lilita One",Impact,sans-serif;background:var(--ink);color:#fff;border-radius:18px;padding:12px 16px;box-shadow:0 5px 0 #060f2b;min-height:60px}
+.go:active{transform:translateY(4px);box-shadow:0 1px 0 #060f2b}.go:disabled{opacity:.45}
+.alt{background:#fff;border-radius:14px;min-height:48px;padding:8px 14px;color:var(--ink);font-weight:900}
+.small{font-size:15px}
+.pill{justify-self:center;background:#2a1000;color:#ffd9b8;border-radius:14px;padding:8px 14px}
+#meter{height:44px;border-radius:22px;background:#2a1000;overflow:hidden;position:relative}
+#fill{position:absolute;inset:0 auto 0 0;width:0;background:linear-gradient(90deg,#12a150,#ffd21f 60%,#e0162b)}
+#scores{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#scores>div{background:#fff7e8;border-radius:16px;padding:8px 4px;display:grid}
+#scores b{font:400 44px/1 "Lilita One",Impact,sans-serif;color:var(--ink)}
+#boost{font-size:30px;color:#fff;text-shadow:0 3px 0 #a23f00;min-height:34px}
+#now{position:fixed;inset:0;background:#12275a;color:#fff;display:grid;place-items:center;text-align:center;padding:20px;z-index:5}
+#now .big{font-size:min(38vw,46vh)}#now p{font:900 clamp(22px,6vw,40px) Nunito,system-ui,sans-serif;margin:0}
+#now #nbar{width:min(80vw,600px);height:36px;border-radius:18px;background:#0008;overflow:hidden}#nfill{height:100%;width:0;background:var(--sun)}
+</style>
+</head><body>
+<div class="card">
+  <h1 id="title"></h1>
+  <p id="say"></p>
+  <div id="meter" role="img"><div id="fill"></div></div>
+  <div id="scores"><div><span id="hVoice"></span><b id="sVoice">–</b></div><div><span id="hMega"></span><b id="sMega">–</b></div></div>
+  <div class="big" id="boost" aria-live="polite"></div>
+  <button class="go" id="goVoice"></button>
+  <button class="go" id="goMega"></button>
+  <p class="small" id="note" aria-live="polite"></p>
+  <p class="pill small" id="best"></p>
+  <p class="small" id="how"></p>
+  <button class="alt" id="home"></button>
+</div>
+<div id="now" hidden><div><div class="big" id="nBig"></div><p id="nSay"></p><div id="nbar"><div id="nfill"></div></div></div></div>
+<script>
+/* ===== THE RULES. Change a number, save, and the meter changes. ===== */
+const RULES = {
+  wait: 5,        // seconds to walk away before you shout
+  listen: 3,      // seconds the meter listens
+  hold: 0.3,      // the score is the loudest stretch this long, so one clap does not win
+  zero: 100       // the score is the loudness in decibels plus this. Silence is about 30, a big shout from three steps away about 75
+};
+/* ================================================================== */
+
+/* ===== THE WORDS, in English and in French ===== */
+const WORDS = {
+  en: { title: 'Shout-o-Meter', say: 'How much louder does your megaphone make you? Put the tablet down, press a button, walk three big steps away and shout YETI!',
+    hVoice: 'Just my voice', hMega: 'With megaphone', goVoice: '1. Measure my voice', goMega: '2. Measure with my megaphone', home: 'Back to the box',
+    how: 'Shout the same word, just as hard, from the same place both times. That makes it a fair test. Every 10 points sounds about twice as loud.',
+    walk: 'Walk three big steps away…', shout: 'SHOUT!', done: 'Done!', mic: 'The meter needs the microphone. Say yes when the tablet asks.', noMic: 'No microphone was found, or it was not allowed.',
+    plus: n => 'Megaphone boost: +' + n, minus: n => 'Megaphone boost: ' + n + '. Is the big end pointing at the tablet?', same: 'No boost yet. Try a longer cone.',
+    best: n => 'Loudest megaphone so far: ' + n, none: 'Your loudest megaphone goes on the podium', record: 'New record!', quiet: 'That was very quiet. Did the meter hear you?' },
+  fr: { title: 'Le cri-o-mètre', say: 'Ton mégaphone te rend plus fort de combien ? Pose la tablette, appuie sur un bouton, recule de trois grands pas et crie YÉTI !',
+    hVoice: 'Ma voix seule', hMega: 'Avec mégaphone', goVoice: '1. Mesurer ma voix', goMega: '2. Mesurer avec mon mégaphone', home: 'Retour à la boîte',
+    how: 'Crie le même mot, aussi fort, du même endroit les deux fois. C\'est ce qui rend le test juste. Tous les 10 points, le son paraît environ deux fois plus fort.',
+    walk: 'Recule de trois grands pas…', shout: 'CRIE !', done: 'Fini !', mic: 'Le cri-o-mètre a besoin du micro. Dis oui quand la tablette demande.', noMic: 'Aucun micro trouvé, ou il n\'a pas été autorisé.',
+    plus: n => 'Gain du mégaphone : +' + n, minus: n => 'Gain du mégaphone : ' + n + '. Le grand bout vise bien la tablette ?', same: 'Pas encore de gain. Essaie un cône plus long.',
+    best: n => 'Ton mégaphone le plus fort : ' + n, none: 'Ton mégaphone le plus fort va sur le podium', record: 'Nouveau record !', quiet: 'C\'était très faible. Le cri-o-mètre t\'a entendu ?' }
+};
+/* =============================================== */
+const $ = i => document.getElementById(i);
+const get = k => { try { return localStorage.getItem(k) } catch {} }, put = (k, v) => { try { localStorage.setItem(k, v) } catch {} };
+const lang = get('leons-world-lang') || ((navigator.language || 'en').toLowerCase().startsWith('fr') ? 'fr' : 'en'), T = WORDS[lang] || WORDS.en;
+document.documentElement.lang = lang; document.title = T.title;
+const BEST = 'leons-line-best-megaphone';   // the crew podium reads this
+for (const k of ['title', 'say', 'hVoice', 'hMega', 'goVoice', 'goMega', 'home', 'how']) $(k).textContent = T[k];
+const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
+const S = { voice: 0, mega: 0, busy: false };
+
+// ----- the ear: how loud is it right now? -----
+let ac, ear, buf, fake = null;   // fake: a pretend loudness, for the test robot
+async function listenUp() {
+  if (ear || fake) return true;
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });   // the tablet must not turn a shout down by itself
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)(); await ac.resume();
+    ear = ac.createAnalyser(); ear.fftSize = 2048; buf = new Float32Array(ear.fftSize); ac.createMediaStreamSource(stream).connect(ear); return true;
+  } catch { return false }
+}
+function loudNow() {   // the score right now: decibels plus RULES.zero
+  if (fake) return fake();
+  ear.getFloatTimeDomainData(buf); let sum = 0; for (const v of buf) sum += v * v;
+  return clamp(10 * Math.log10(sum / buf.length + 1e-12) + RULES.zero, 0, 100);
+}
+function beep(f, d = .12) { try { const o = ac.createOscillator(), a = ac.createGain(), t = ac.currentTime; o.frequency.value = f; a.gain.setValueAtTime(.2, t); a.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(a).connect(ac.destination); o.start(t); o.stop(t + d) } catch {} }
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+async function measure(which) {
+  if (S.busy) return; S.busy = true; draw(); $('note').textContent = T.mic;
+  if (!(await listenUp())) { S.busy = false; $('note').textContent = T.noMic; return draw() }
+  $('note').textContent = ''; $('now').hidden = false; $('nfill').style.width = '0';
+  for (let n = RULES.wait; n > 0; n--) { $('nBig').textContent = n; $('nSay').textContent = T.walk; beep(440); await sleep(S.fast ? 5 : 1000) }
+  $('nBig').textContent = '!'; $('nSay').textContent = T.shout; beep(880, .3); await sleep(S.fast ? 0 : 350);   // wait for our own beep to stop before listening
+  const t0 = performance.now(), heard = []; let top = 0;
+  await new Promise(done => { (function tick() {
+    const t = (performance.now() - t0) / 1000, now = loudNow(); heard.push([t, now]);
+    while (heard.length && heard[0][0] < t - RULES.hold) heard.shift();
+    if (t >= RULES.hold * .9) { const e = heard.reduce((s, h) => s + 10 ** (h[1] / 10), 0) / heard.length; top = Math.max(top, 10 * Math.log10(e)) }   // the average energy of the last little stretch
+    $('nfill').style.width = clamp(now, 0, 100) + '%'; $('nBig').textContent = Math.round(Math.max(top, 0));
+    t < (S.fast ? .5 : RULES.listen) ? (S.fast ? setTimeout(tick, 16) : requestAnimationFrame(tick)) : done() })() });
+  beep(660); beep(990, .25); $('nSay').textContent = T.done; await sleep(S.fast ? 0 : 1600); $('now').hidden = true;
+  S[which] = Math.round(top); S.busy = false;
+  let note = S[which] < 38 ? T.quiet : '';
+  if (which === 'mega' && S.mega > (+get(BEST) || 0)) { put(BEST, S.mega); note = T.record }
+  $('note').textContent = note; draw();
+}
+function draw() {
+  $('sVoice').textContent = S.voice || '–'; $('sMega').textContent = S.mega || '–'; $('goVoice').disabled = $('goMega').disabled = S.busy;
+  const d = S.mega - S.voice; $('boost').textContent = S.voice && S.mega ? (d > 0 ? T.plus(d) : d < 0 ? T.minus(d) : T.same) : '';
+  const best = +get(BEST) || 0; $('best').textContent = best ? T.best(best) : T.none;
+  $('fill').style.width = (S.mega || S.voice) + '%'; $('meter').setAttribute('aria-label', String(S.mega || S.voice || 0));
+}
+$('goVoice').onclick = () => measure('voice'); $('goMega').onclick = () => measure('mega');
+$('home').onclick = () => { if (parent !== window) parent.postMessage('leons-world-bench=shout', '*'); else location.href = './#workbench=shout' };
+draw();
+if (location.hash === '#test') window.__shout = { S, measure, pretend: f => { fake = f; S.fast = true; ac = ac || { currentTime: 0, createOscillator: () => { throw 0 } } } };
+</script>
+</body></html>

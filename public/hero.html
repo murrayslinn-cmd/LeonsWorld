@@ -182,57 +182,101 @@ function step(dt) {
 }
 
 // ================= THE PICTURE =================
-let ST, hero, kidsM = [], cagesM = [], yetisM = [], flakesM = [], stoneM = [], bellM, sparks = null, last = 0;
-const COLS = { snow: '#f3f8ff', rock: '#9aa9c4', ice: '#bfe6fb', water: '#2f8fd8' }, KIDCOL = ['#e6304b', '#8a3fd1', '#12a150'];
-function person(jacket, hat, s = 1) {   // a small person made of simple shapes. Léon is one, his friends are smaller ones
-  const g = new X.Group(), b = new X.Group(); g.add(b); g.body = b; b.scale.setScalar(s);
-  g.legL = add(b, G.cap(.14, .34), '#12275a', [-.17, .32, 0]); g.legR = add(b, G.cap(.14, .34), '#12275a', [.17, .32, 0]);
-  add(b, G.cap(.3, .36), jacket, [0, .92, 0]); g.armL = add(b, G.cap(.1, .34), jacket, [-.42, .95, 0]); g.armR = add(b, G.cap(.1, .34), jacket, [.42, .95, 0]);
-  add(b, G.ball(.27), '#ffd9b8', [0, 1.5, 0]); add(b, G.ball(.04, 8), '#12183a', [-.1, 1.54, -.24]); add(b, G.ball(.04, 8), '#12183a', [.1, 1.54, -.24]);
-  add(b, G.cone(.3, .34, 12), hat, [0, 1.8, 0]); add(b, G.ball(.09, 8), '#ffffff', [0, 2, 0]); add(b, G.tube(.3, .3, .1, 14), '#ffffff', [0, 1.64, 0]);
+let ST, hero, kidsM = [], cagesM = [], yetisM = [], flakesM = [], stoneM = [], bellM, sparks = null, flurry = null, clouds = [], floes = [], last = 0;
+const COLS = { snow: '#8e9fbd', rock: '#7f8fab', ice: '#bfe6fb', water: '#2a86cf' }, KIDCOL = ['#e6304b', '#8a3fd1', '#12a150'];
+const sh = m => { m.castShadow = true; return m };
+function paint(size, draw) { const cv = document.createElement('canvas'); cv.width = cv.height = size; draw(cv.getContext('2d'), size); const t = new X.CanvasTexture(cv); t.colorSpace = X.SRGBColorSpace; return t }
+/* Léon. He wears his cap (white front, blue back, orange peak) and his cochlear implants: a round coil on each side of his head with a sound processor behind each ear.
+   His friends are made the same way, smaller, with bobble hats. */
+function person(o = {}) {
+  const { top = '#3aa0e8', legs = '#1c2c55', hair = '#e3c06a', s = 1, leon = false, hat = '#e6304b' } = o, skin = '#ffd4b0';
+  const g = new X.Group(), b = new X.Group(); g.add(b); g.body = b; b.scale.setScalar(s); const P = (geo, col, pos, rot, sc) => sh(add(b, geo, col, pos, rot, sc));
+  g.legL = new X.Group(); g.legR = new X.Group(); g.armL = new X.Group(); g.armR = new X.Group();
+  for (const [L, x] of [[g.legL, -.16], [g.legR, .16]]) { L.position.set(x, .62, 0); b.add(L); sh(add(L, G.cap(.13, .3), legs, [0, -.28, 0])); sh(add(L, G.box(.24, .16, .36), '#5a3a22', [0, -.54, -.05])) }
+  for (const [A, x] of [[g.armL, -.4], [g.armR, .4]]) { A.position.set(x, 1.22, 0); b.add(A); sh(add(A, G.cap(.1, .32), top, [0, -.24, 0])); sh(add(A, G.ball(.1, 10), skin, [0, -.5, 0])) }
+  P(G.cap(.29, .34), top, [0, .98, 0]); P(G.tube(.3, .31, .12, 16), legs, [0, .7, 0]); P(G.tube(.11, .12, .12, 10), skin, [0, 1.34, 0]);
+  if (leon) { P(G.box(.3, .22, .02), '#ffffff', [0, 1.02, -.295]); P(G.box(.18, .1, .02), '#ff7a1a', [0, 1.02, -.3]) }   // a patch on his top
+  const h = new X.Group(); h.position.set(0, 1.58, 0); b.add(h); g.head = h; const H = (geo, col, pos, rot, sc) => sh(add(h, geo, col, pos, rot, sc));
+  H(G.ball(.28, 20), skin); H(G.ball(.045, 8), '#12183a', [-.1, .04, -.25]); H(G.ball(.045, 8), '#12183a', [.1, .04, -.25]); H(G.ball(.05, 8), '#ff9e8a', [-.17, -.06, -.2], null, [1, .7, .6]); H(G.ball(.05, 8), '#ff9e8a', [.17, -.06, -.2], null, [1, .7, .6]);
+  H(G.box(.12, .03, .03), '#8c3a1a', [0, -.1, -.26]); H(G.ball(.04, 8), '#f2b890', [0, -.02, -.28]); H(G.ball(.06, 8), skin, [-.28, 0, 0], null, [.5, 1, .8]); H(G.ball(.06, 8), skin, [.28, 0, 0], null, [.5, 1, .8]);
+  H(G.ball(.29, 16), hair, [0, .05, .04], null, [1, .92, 1]);   // hair, showing under the hat at the sides and the back
+  if (leon) {
+    H(G.ball(.3, 18), '#1f4fa8', [0, .1, .03], null, [1, .78, 1]); H(G.ball(.3, 18), '#ffffff', [0, .11, -.04], null, [.9, .76, .9]);            // the cap: blue at the back, white at the front
+    H(G.tube(.24, .24, .035, 18), '#e8a020', [0, .09, -.27], [.12, 0, 0], [.82, 1, .95]); H(G.tube(.09, .09, .03, 14), '#17a398', [0, .2, -.285], [1.35, 0, 0]); H(G.tube(.06, .06, .035, 12), '#ff7a1a', [0, .2, -.29], [1.35, 0, 0]);
+    for (const x of [-1, 1]) { H(G.tube(.075, .075, .035, 14), '#ead9bd', [x * .255, .12, .15], [0, 0, 1.5708]); H(G.tube(.03, .03, .04, 8), '#8c7a60', [x * .262, .12, .15], [0, 0, 1.5708]);   // the coil
+      H(G.cap(.035, .1), '#ead9bd', [x * .285, -.02, .09], [.25, 0, 0]); H(G.tube(.012, .012, .14, 6), '#cbb894', [x * .275, .06, .13], [.5, 0, 0]) }   // the processor behind the ear, and its lead
+  } else { H(G.ball(.3, 16), hat, [0, .1, .02], null, [1, .8, 1]); H(G.tube(.3, .3, .1, 16), '#ffffff', [0, .02, .01]); H(G.ball(.09, 8), '#ffffff', [0, .38, .02]) }
   return g;
 }
 function yetiMesh() {
-  const g = new X.Group(), b = new X.Group(); g.add(b); g.body = b;
-  add(b, G.cap(.7, .9), '#ffffff', [0, 1.2, 0]); add(b, G.ball(.42), '#bfe3ff', [0, 1.75, -.38], null, [1, .85, .5]);
-  add(b, G.ball(.07, 8), '#12275a', [-.16, 1.82, -.6]); add(b, G.ball(.07, 8), '#12275a', [.16, 1.82, -.6]); add(b, G.box(.3, .06, .05), '#12275a', [0, 1.6, -.6]);
-  g.armL = add(b, G.cap(.2, .7), '#ffffff', [-.85, 1.5, 0], [0, 0, .5]); g.armR = add(b, G.cap(.2, .7), '#ffffff', [.85, 1.5, 0], [0, 0, -.5]);
-  add(b, G.cap(.24, .2), '#e9f1fc', [-.32, .3, 0]); add(b, G.cap(.24, .2), '#e9f1fc', [.32, .3, 0]);
-  g.stars = new X.Group(); for (let i = 0; i < 3; i++) add(g.stars, G.cone(.14, .28, 4), '#ffd21f', [Math.cos(i * 2.09) * .6, 0, Math.sin(i * 2.09) * .6]); g.stars.position.y = 2.7; g.add(g.stars);
+  const g = new X.Group(), b = new X.Group(); g.add(b); g.body = b; const P = (geo, col, pos, rot, sc) => sh(add(b, geo, col, pos, rot, sc));
+  P(G.cap(.72, .9), '#ffffff', [0, 1.2, 0]); P(G.ball(.5, 14), '#e3effc', [0, .95, -.42], null, [1, 1.1, .5]); P(G.ball(.42, 14), '#bfe3ff', [0, 1.78, -.4], null, [1, .85, .5]);
+  P(G.ball(.09, 8), '#ffffff', [-.17, 1.86, -.6]); P(G.ball(.09, 8), '#ffffff', [.17, 1.86, -.6]); P(G.ball(.05, 8), '#12275a', [-.17, 1.86, -.67]); P(G.ball(.05, 8), '#12275a', [.17, 1.86, -.67]);
+  P(G.box(.34, .1, .05), '#12275a', [0, 1.62, -.62]); P(G.box(.07, .08, .05), '#ffffff', [-.08, 1.64, -.64]); P(G.box(.07, .08, .05), '#ffffff', [.08, 1.64, -.64]);
+  P(G.cone(.1, .3, 8), '#7fa6d8', [-.3, 2.22, -.1], [0, 0, .4]); P(G.cone(.1, .3, 8), '#7fa6d8', [.3, 2.22, -.1], [0, 0, -.4]);
+  g.armL = new X.Group(); g.armR = new X.Group(); for (const [A, x] of [[g.armL, -.78], [g.armR, .78]]) { A.position.set(x, 1.75, 0); b.add(A); sh(add(A, G.cap(.2, .7), '#ffffff', [0, -.45, 0])); sh(add(A, G.ball(.24, 10), '#e3effc', [0, -.95, 0])) }
+  P(G.cap(.26, .2), '#e3effc', [-.34, .26, -.08], [1.57, 0, 0]); P(G.cap(.26, .2), '#e3effc', [.34, .26, -.08], [1.57, 0, 0]);
+  g.stars = new X.Group(); for (let i = 0; i < 3; i++) add(g.stars, G.cone(.14, .28, 4), new X.MeshBasicMaterial({ color: '#ffd21f' }), [Math.cos(i * 2.09) * .6, 0, Math.sin(i * 2.09) * .6]); g.stars.position.y = 2.75; g.add(g.stars);
   return g;
 }
 function world() {
-  ST = stage({ sky: '#a9dcff', fogNear: 50, fogFar: 230, fov: 60, far: 500, ground: '#dfeeff' }); const sc = ST.scene;
-  for (const b of BLOCKS) { b.m = add(sc, G.box(b.w, b.h, b.d), b.k === 'ice' || b.k === 'water' ? new X.MeshLambertMaterial({ color: COLS[b.k], transparent: true, opacity: b.k === 'water' ? .82 : .9 }) : COLS[b.k], [b.x, b.top - b.h / 2, b.z]) }
-  // trees round the edges, mountains far away, and the valley floor a long way down
-  const trees = []; for (const [x, y, z] of [[-10, 0, -9], [10, 0, -10], [-11, 0, 6], [11, 0, 9], [-9, 0, 11], [-14, 4.4, -30], [14, 4.4, -34], [-15, 4.4, -84], [15, 4.4, -77], [-12, 5.6, -100], [12, 5.6, -90], [12, 6.8, -113], [-12, 8, -144], [11, 8, -158], [-11, 8, -157]]) tree(trees, x, y, z, .9 + Math.random() * .6); forest(sc, trees, true);
-  add(sc, G.box(900, 2, 900), '#e6f1ff', [0, -17, -80]);
-  peaks(sc, [[-150, -60, 80, 110, -16], [160, -120, 90, 130, -16], [-170, -200, 100, 150, -16], [150, -260, 90, 120, -16], [0, -330, 140, 190, -16], [-120, 90, 80, 100, -16], [140, 80, 70, 90, -16]]);
+  ST = stage({ sky: '#bfe2ff', fogNear: 70, fogFar: 280, fov: 60, far: 700, ground: '#b9d2f5', shadows: true }); const sc = ST.scene;
+  ST.sun.shadow.mapSize.set(2048, 2048); Object.assign(ST.sun.shadow.camera, { left: -26, right: 26, top: 26, bottom: -26, near: 1, far: 130 }); ST.sun.shadow.camera.updateProjectionMatrix(); ST.sun.intensity = 2.1; ST.hemi.intensity = 1.5;
+  // the sky: deep blue overhead, pale at the edge of the world, with a low sun and a few clouds
+  const sky = add(sc, G.ball(600, 24), new X.MeshBasicMaterial({ map: paint(256, (g, n) => { const k = g.createLinearGradient(0, 0, 0, n); k.addColorStop(0, '#2f7fe0'); k.addColorStop(.42, '#7fbdf5'); k.addColorStop(.5, '#d8eeff'); k.addColorStop(1, '#d8eeff'); g.fillStyle = k; g.fillRect(0, 0, n, n) }), side: X.BackSide, fog: false })); sky.frustumCulled = false; ST.sky = sky;
+  add(sc, G.ball(16, 16), new X.MeshBasicMaterial({ color: '#fff6c8', fog: false }), [150, 150, -330]);
+  for (let i = 0; i < 9; i++) { const c = new X.Group(); c.position.set(-160 + i * 42 + Math.random() * 20, 46 + Math.random() * 26, -260 + Math.random() * 300); for (let j = 0; j < 4; j++) add(c, G.ball(5 + Math.random() * 4, 10), new X.MeshBasicMaterial({ color: '#ffffff', fog: false }), [j * 6 - 9, Math.random() * 2, Math.random() * 4], null, [1.3, .6, 1]); sc.add(c); clouds.push(c) }
+  // snow you can read: soft blue shadows and sparkles painted on, ice with cracks, rock with layers
+  const snowT = paint(256, (g, n) => { g.fillStyle = '#f6faff'; g.fillRect(0, 0, n, n); for (let i = 0; i < 46; i++) { const x = Math.random() * n, y = Math.random() * n, r = 12 + Math.random() * 34, k = g.createRadialGradient(x, y, 0, x, y, r); k.addColorStop(0, 'rgba(170,200,240,.33)'); k.addColorStop(1, 'rgba(170,200,240,0)'); g.fillStyle = k; g.fillRect(x - r, y - r, r * 2, r * 2) } g.fillStyle = '#ffffff'; for (let i = 0; i < 260; i++) g.fillRect(Math.random() * n, Math.random() * n, 1.5, 1.5) });
+  const iceT = paint(256, (g, n) => { g.fillStyle = '#c9ecfc'; g.fillRect(0, 0, n, n); for (let i = 0; i < 12; i++) { const x = Math.random() * n, y = Math.random() * n, r = 30 + Math.random() * 50, k = g.createRadialGradient(x, y, 0, x, y, r); k.addColorStop(0, 'rgba(255,255,255,.5)'); k.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = k; g.fillRect(x - r, y - r, r * 2, r * 2) } g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 1.2; for (let i = 0; i < 14; i++) { let x = Math.random() * n, y = Math.random() * n; g.beginPath(); g.moveTo(x, y); for (let j = 0; j < 4; j++) { x += (Math.random() - .5) * 60; y += (Math.random() - .5) * 60; g.lineTo(x, y) } g.stroke() } });
+  const rockT = paint(128, (g, n) => { g.fillStyle = '#8796b3'; g.fillRect(0, 0, n, n); for (let y = 0; y < n; y += 9) { g.fillStyle = y % 18 ? 'rgba(60,75,110,.25)' : 'rgba(255,255,255,.12)'; g.fillRect(0, y + Math.random() * 3, n, 3) } for (let i = 0; i < 40; i++) { g.fillStyle = 'rgba(50,62,95,.25)'; g.fillRect(Math.random() * n, Math.random() * n, 6 + Math.random() * 12, 2) } });
+  const snowM = new X.MeshLambertMaterial({ map: snowT }), rockM = new X.MeshLambertMaterial({ map: rockT }), iceM = new X.MeshLambertMaterial({ map: iceT, transparent: true, opacity: .9 }), waterM = new X.MeshLambertMaterial({ color: COLS.water, transparent: true, opacity: .86 });
+  const lumps = [];
+  for (const b of BLOCKS) { const g = new X.Group(); g.position.set(b.x, b.top, b.z); sc.add(g); b.m = g;
+    if (b.k === 'snow' || b.k === 'rock') { const cap = b.k === 'snow' ? .7 : .28; sh(add(g, G.box(b.w, b.h - cap, b.d), rockM, [0, -cap - (b.h - cap) / 2, 0])).receiveShadow = true; const c = add(g, G.box(b.w + .5, cap, b.d + .5), snowM, [0, -cap / 2, 0]); c.receiveShadow = true; c.castShadow = true;
+      const n = Math.round((b.w + b.d) / 2.2); for (let i = 0; i < n; i++) { const side = i % 4, u = Math.random() - .5, x = side < 2 ? u * b.w : (side === 2 ? -1 : 1) * (b.w / 2 + .1), z = side < 2 ? (side ? -1 : 1) * (b.d / 2 + .1) : u * b.d; lumps.push([b.x + x, b.top - .28, b.z + z, .5 + Math.random() * .7, 0, .55]) } }
+    else if (b.k === 'ice') { const m = add(g, G.box(b.w, b.h, b.d), iceM, [0, -b.h / 2, 0]); m.receiveShadow = true; if (b.h > .5 && b.w < 8) floes.push(b) }
+    else { b.wm = add(g, G.box(b.w, b.h, b.d), waterM, [0, -b.h / 2, 0]); b.wm.receiveShadow = true; b.bits = []; for (let i = 0; i < 14; i++) { const m = add(g, G.box(.5 + Math.random() * .9, .22, .5 + Math.random() * .8), iceM, [(Math.random() - .5) * (b.w - 2), .02, (Math.random() - .5) * (b.d - 1.5)], [0, Math.random() * 3, 0]); if (Math.abs(m.position.x - 2) < 4 || Math.abs(m.position.x + 10) < 3.5) m.position.x += 9; b.bits.push(m) } } }
+  many(sc, G.ball(1, 8), '#ffffff', lumps);
+  // trees, boulders, far mountains, and the valley a long way down
+  const trees = [], rocks = []; for (const [x, y, z] of [[-10, 0, -9], [10, 0, -10], [-11, 0, 6], [11, 0, 9], [-9, 0, 11], [-14, 4.4, -30], [14, 4.4, -34], [-15, 4.4, -84], [15, 4.4, -77], [14, 4.4, -85], [-12, 5.6, -100], [12, 5.6, -90], [-12, 5.6, -89], [12, 6.8, -113], [-12, 6.8, -106], [-12, 8, -144], [11, 8, -158], [-11, 8, -157], [11, 8, -145]]) trees.push([x, y, z, .9 + Math.random() * .7, Math.random() * 6]);
+  many(sc, G.tube(.18, .25, 1.2, 6), '#7a4a22', trees.map(t => [t[0], t[1] + .6 * t[3], t[2], t[3]]), true); many(sc, G.cone(1.5, 3, 8), '#2f7d4f', trees.map(t => [t[0], t[1] + 2.4 * t[3], t[2], t[3], t[4]]), true); many(sc, G.cone(1.15, 2.4, 8), '#3f9160', trees.map(t => [t[0], t[1] + 3.7 * t[3], t[2], t[3], t[4]]), true); many(sc, G.cone(.9, 1.5, 8), '#f4f9ff', trees.map(t => [t[0], t[1] + 4.7 * t[3], t[2], t[3], t[4]]), true); many(sc, G.cone(1.52, .9, 8), '#f4f9ff', trees.map(t => [t[0], t[1] + 1.75 * t[3], t[2], t[3], t[4]]));
+  for (const [x, y, z] of [[-7, 0, -3], [8, 0, 3], [-13, 4.4, -35], [12, 4.4, -29], [-13, 4.4, -76], [9, 5.6, -99], [-10, 6.8, -114], [10, 8, -150], [-10, 8, -148]]) rocks.push([x, y + .3, z, .6 + Math.random() * .7, Math.random() * 6, .75]); many(sc, G.ball(1, 6), '#8796b3', rocks, true); many(sc, G.ball(1, 6), '#ffffff', rocks.map(r => [r[0], r[1] + r[3] * .45, r[2], r[3] * .8, r[4], .5]));
+  add(sc, G.box(1400, 2, 1400), snowM, [0, -19, -80]).receiveShadow = false;
+  peaks(sc, [[-150, -60, 80, 120, -18], [160, -120, 90, 140, -18], [-170, -200, 100, 160, -18], [150, -260, 90, 130, -18], [0, -340, 150, 210, -18], [-120, 90, 80, 110, -18], [140, 80, 70, 100, -18], [-60, -300, 80, 120, -18], [90, -310, 70, 110, -18]], '#8aa3cf');
   // the frozen friends, the bell, the flag
-  S = null; CAGES.forEach((c, i) => { const g = new X.Group(); g.position.set(...c); const k = person(KIDCOL[i], '#ffd21f', .72); g.add(k); g.ice = add(g, G.box(1.5, 1.9, 1.5), new X.MeshLambertMaterial({ color: '#cfefff', transparent: true, opacity: .55 }), [0, .95, 0]); sc.add(g); cagesM.push(g); const f = person(KIDCOL[i], '#ffd21f', .72); f.visible = false; sc.add(f); kidsM.push(f) });
-  bellM = new X.Group(); bellM.position.set(...BELL); add(bellM, G.tube(.09, .09, 2.2, 8), '#6b4426', [-.7, 1.1, 0]); add(bellM, G.tube(.09, .09, 2.2, 8), '#6b4426', [.7, 1.1, 0]); add(bellM, G.box(1.7, .14, .14), '#6b4426', [0, 2.2, 0]); bellM.bell = add(bellM, G.cone(.5, .8, 14), '#ffc81f', [0, 1.6, 0]); sc.add(bellM);
-  const fl = new X.Group(); fl.position.set(...FLAG); add(fl, G.tube(.08, .08, 4, 8), '#12275a', [0, 2, 0]); add(fl, G.box(1.5, .9, .06), '#c8102e', [.78, 3.4, 0]); add(fl, G.tube(1.6, 1.6, .06, 24), '#ffd21f', [0, .04, 0]); sc.add(fl);
+  S = null; CAGES.forEach((c, i) => { const g = new X.Group(); g.position.set(...c); const k = person({ top: KIDCOL[i], hat: ['#ffd21f', '#17a398', '#ff7a1a'][i], hair: ['#5a3a22', '#2a1c12', '#c9772e'][i], s: .74 }); g.add(k); g.ice = add(g, G.box(1.5, 1.9, 1.5), new X.MeshLambertMaterial({ map: iceT, transparent: true, opacity: .6 }), [0, .95, 0]); g.ice.castShadow = true; sc.add(g); cagesM.push(g);
+    const f = person({ top: KIDCOL[i], hat: ['#ffd21f', '#17a398', '#ff7a1a'][i], hair: ['#5a3a22', '#2a1c12', '#c9772e'][i], s: .74 }); f.visible = false; sc.add(f); kidsM.push(f) });
+  bellM = new X.Group(); bellM.position.set(...BELL); for (const x of [-.7, .7]) sh(add(bellM, G.tube(.09, .11, 2.3, 8), '#6b4426', [x, 1.15, 0])); sh(add(bellM, G.box(1.8, .16, .16), '#6b4426', [0, 2.3, 0])); bellM.bell = new X.Group(); bellM.bell.position.set(0, 2.2, 0); bellM.add(bellM.bell); sh(add(bellM.bell, G.tube(.16, .46, .7, 16), '#ffc81f', [0, -.5, 0])); add(bellM.bell, G.ball(.12, 8), '#b98200', [0, -.9, 0]); add(bellM.bell, G.ball(.17, 10), '#ffc81f', [0, -.16, 0]); sc.add(bellM);
+  const fl = new X.Group(); fl.position.set(...FLAG); sh(add(fl, G.tube(.08, .1, 4.2, 8), '#12275a', [0, 2.1, 0])); add(fl, G.ball(.14, 10), '#ffd21f', [0, 4.25, 0]); fl.cloth = sh(add(fl, G.box(1.6, 1, .06), '#c8102e', [.84, 3.55, 0])); add(fl, G.box(.5, .34, .07), '#ffffff', [.84, 3.55, 0]); add(fl, G.tube(1.7, 1.7, .08, 28), '#ffd21f', [0, .04, 0]).receiveShadow = true; sc.add(fl); ST.flag = fl;
   for (const y of YETIS) { const m = yetiMesh(); m.position.set(...y); sc.add(m); yetisM.push(m) }
-  for (const f of FLAKES) { const g = new X.Group(); g.position.set(...f); add(g, G.box(.7, .12, .12), '#ffffff'); add(g, G.box(.12, .7, .12), '#ffffff'); add(g, G.box(.5, .1, .1), '#dff4ff', null, [0, 0, .785]); add(g, G.box(.5, .1, .1), '#dff4ff', null, [0, 0, -.785]); sc.add(g); flakesM.push(g) }
-  for (let i = 0; i < 6; i++) { const m = add(sc, G.ball(.16, 8), '#6f7a8c', [0, -99, 0], null, [1, .5, 1]); stoneM.push(m) }
-  hero = person('#ff7a1a', '#1769e0'); sc.add(hero); sparks = sprinkle(sc, 220, '#ffffff', .22);
+  const gem = new X.MeshLambertMaterial({ color: '#ffffff', emissive: '#7fc4ff', emissiveIntensity: .6 });
+  for (const f of FLAKES) { const g = new X.Group(); g.position.set(...f); for (let i = 0; i < 3; i++) { add(g, G.box(.78, .1, .1), gem, null, [0, 0, i * 1.047]); for (const sx of [-1, 1]) add(g, G.box(.22, .07, .07), gem, [Math.cos(i * 1.047) * .26 * sx, Math.sin(i * 1.047) * .26 * sx, 0], [0, 0, i * 1.047 + .8]) } sc.add(g); flakesM.push(g) }
+  for (let i = 0; i < 6; i++) stoneM.push(sh(add(sc, G.ball(.17, 10), '#5f6b80', [0, -99, 0], null, [1, .45, 1])));
+  hero = person({ leon: true, top: '#3aa0e8' }); sc.add(hero); sparks = sprinkle(sc, 260, '#ffffff', .2); flurry = sprinkle(sc, 420, '#ffffff', .13);
 }
 const camP = new X.Vector3(), look = new X.Vector3(); let camReady = false, camYaw = 0;
-function swing(m, speed, t, air) { const a = air ? .9 : Math.sin(t * 13) * Math.min(1, speed / 5) * .8; m.legL.rotation.x = a; m.legR.rotation.x = -a; m.armL.rotation.x = air ? -2.6 : -a; m.armR.rotation.x = air ? -2.6 : a }
+function swing(m, speed, t, air, throwing) { const k = Math.min(1, speed / 5), a = air ? .7 : Math.sin(t * 13) * k * .85; m.legL.rotation.x = a; m.legR.rotation.x = -a; m.armL.rotation.x = air ? -2.7 : -a; m.armR.rotation.x = throwing > 0 ? -2.2 + (1 - throwing) * 3 : air ? -2.7 : a; m.body.position.y = air ? 0 : Math.abs(Math.sin(t * 13)) * k * .06; if (m.head) m.head.rotation.x = air ? -.2 : 0 }
 function draw(dt) {
   const t = performance.now() / 1000;
-  for (const b of BLOCKS) { b.m.position.x = b.cx ?? b.x; if (b.bridge) { b.m.visible = S ? !b.gone : false; b.m.position.y = b.top - b.h / 2 - (1 - (b.rise || 0)) * 2 } }
+  for (const b of BLOCKS) { b.m.position.x = b.cx ?? b.x; if (b.bridge) { b.m.visible = S ? !b.gone : false; b.m.position.y = b.top - (1 - (b.rise || 0)) * 2 } if (b.bits) { b.wm.position.y = -b.h / 2 + Math.sin(t * 1.3) * .04; b.bits.forEach((m, i) => { m.position.y = .02 + Math.sin(t * 1.6 + i) * .05; m.rotation.y += dt * .1 * (i % 2 ? 1 : -1) }) } }
+  for (const b of floes) if (!b.move && !b.bridge) b.m.position.y = b.top + Math.sin(t * 1.4 + b.z) * .03;
+  clouds.forEach((c, i) => { c.position.x += dt * (.6 + i * .08); if (c.position.x > 200) c.position.x = -200 }); if (ST.flag) ST.flag.cloth.rotation.y = Math.sin(t * 4) * .25;
+  const at = S ? S.p : { x: ST.cam.position.x, y: 4, z: ST.cam.position.z - 30 }; ST.sun.position.set(at.x + 22, at.y + 40, at.z + 16); ST.sun.target.position.set(at.x, at.y, at.z - 4); ST.sky.position.copy(ST.cam.position);
+  for (let i = 0; i < 3; i++) flurry.burst(ST.cam.position.x + (Math.random() - .5) * 44, ST.cam.position.y + 2 + Math.random() * 7, ST.cam.position.z - 4 - Math.random() * 34, 1, 1.2, '#ffffff', -1.5); flurry.step(dt, 1.5);
   flakesM.forEach((m, i) => { m.visible = !S || !S.flakes[i].got; m.rotation.y = t * 2; m.position.y = FLAKES[i][1] + Math.sin(t * 2 + i) * .15 });
-  bellM.bell.rotation.z = S && S.bell ? Math.sin(t * 9) * .25 : Math.sin(t * 1.5) * .04; sparks.step(dt, 5);
-  if (!S) { hero.visible = false; for (const m of kidsM) m.visible = false; cagesM.forEach(c => { c.visible = true }); for (const m of stoneM) m.position.y = -99; yetisM.forEach((m, i) => { m.position.set(...YETIS[i]); m.body.rotation.z = 0; m.stars.visible = false; m.rotation.y = Math.sin(t + i) * .6 });
+  bellM.bell.rotation.z = S && S.bell ? Math.sin(t * 9) * .3 : Math.sin(t * 1.5) * .04; sparks.step(dt, 5);
+  if (!S) { hero.visible = false; for (const m of kidsM) m.visible = false; cagesM.forEach(c => { c.visible = true }); for (const m of stoneM) m.position.y = -99; yetisM.forEach((m, i) => { m.position.set(...YETIS[i]); m.body.rotation.z = 0; m.stars.visible = false; m.rotation.y = Math.sin(t + i) * .6; m.armL.rotation.z = -.15; m.armR.rotation.z = .15 });
     const a = t * .12, z = -75 + Math.sin(a) * 60; ST.cam.position.set(Math.cos(a) * 34, 20 + Math.sin(a * 1.7) * 3, z + 34); ST.cam.lookAt(0, 5, z - 6); camReady = false; return }   // the menu: a slow flight over the mountain
-  const p = S.p; hero.visible = true; hero.position.set(p.x, p.y, p.z); hero.rotation.y = p.yaw; hero.body.rotation.z = p.dizzy > 0 ? Math.sin(t * 20) * .3 : (key.l - key.r) * -.12; swing(hero, Math.hypot(p.vx, p.vz), S.t, p.air > .1);
-  S.kids.forEach((k, i) => { cagesM[i].visible = !k.free; const m = kidsM[i]; m.visible = k.free; if (k.free) { m.position.set(k.x, k.y, k.z); m.rotation.y = k.yaw || 0; swing(m, Math.hypot(p.vx, p.vz), S.t + i, false) } });
-  S.yetis.forEach((y, i) => { const m = yetisM[i]; m.position.set(y.x, y.y + (y.dazed > 0 ? 0 : Math.abs(Math.sin(t * 5 + i)) * .12), y.z); m.rotation.y = y.yaw; m.body.rotation.z = y.dazed > 0 ? Math.sin(t * 6) * .25 : 0; m.stars.visible = y.dazed > 0; m.stars.rotation.y = t * 5; const up = y.chase && y.dazed <= 0 ? 2.4 : .5; m.armL.rotation.z = up; m.armR.rotation.z = -up });
+  const p = S.p; hero.visible = true; hero.position.set(p.x, p.y, p.z); hero.rotation.y = p.yaw; hero.body.rotation.z = p.dizzy > 0 ? Math.sin(t * 20) * .3 : (key.l - key.r) * -.12; swing(hero, Math.hypot(p.vx, p.vz), S.t, p.air > .1, S.cool / RULES.stoneWait);
+  if (p.air === 0 && Math.hypot(p.vx, p.vz) > 4 && p.on && p.on.k !== 'ice' && Math.random() < dt * 14) sparks.burst(p.x, p.y + .1, p.z, 2, 1.6, '#ffffff');   // snow kicked up by his boots
+  S.kids.forEach((k, i) => { cagesM[i].visible = !k.free; const m = kidsM[i]; m.visible = k.free; if (k.free) { m.position.set(k.x, k.y, k.z); m.rotation.y = k.yaw || 0; swing(m, Math.hypot(p.vx, p.vz), S.t + i, false, 0) } });
+  S.yetis.forEach((y, i) => { const m = yetisM[i]; m.position.set(y.x, y.y + (y.dazed > 0 ? 0 : Math.abs(Math.sin(t * 5 + i)) * .12), y.z); m.rotation.y = y.yaw; m.body.rotation.z = y.dazed > 0 ? Math.sin(t * 6) * .25 : 0; m.stars.visible = y.dazed > 0; m.stars.rotation.y = t * 5; const up = y.chase && y.dazed <= 0 ? -2.5 + Math.sin(t * 9) * .3 : Math.sin(t * 2.5 + i) * .25; m.armL.rotation.z = -up * .9 - .15; m.armR.rotation.z = up * .9 + .15 });
   stoneM.forEach((m, i) => { const s = S.stones[i]; if (s) { m.position.set(s.x, s.y, s.z); m.rotation.y = t * 20 } else m.position.y = -99 });
   // the camera stays behind Léon
   const tall = innerWidth / innerHeight < .8; let dy = p.yaw - camYaw; dy = ((dy + 9.4248) % 6.2832) - 3.1416; camYaw += dy * Math.min(1, dt * 5); const [cx, cz] = dirOf(camYaw), back = tall ? 10.5 : 8.5;
   camP.set(p.x - cx * back, p.y + (tall ? 5.6 : 4.4), p.z - cz * back); if (!camReady) { ST.cam.position.copy(camP); camYaw = p.yaw; camReady = true } else ST.cam.position.lerp(camP, clamp(dt * 6, 0, 1)); look.set(p.x + cx * 4, p.y + 1.2, p.z + cz * 4); ST.cam.lookAt(look);
+  if (window.__close) { ST.cam.position.set(p.x + __close[0], p.y + __close[1], p.z + __close[2]); ST.cam.lookAt(p.x, p.y + 1.1, p.z) }   // for testing: a close look at Léon
 }
 let hudWas = '';
 function hud() { if (!S) return; const s = S.time.toFixed(1) + '|' + S.train.length + '|' + S.got + '|' + (S.hintT > 0 ? S.hint : ''); if (s === hudWas) return; hudWas = s;

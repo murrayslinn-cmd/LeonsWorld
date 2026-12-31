@@ -503,6 +503,7 @@ a.go,a.alt{text-decoration:none;text-align:center;display:grid;place-items:cente
   <div class="card">
     <h1 data-t="arTitle">Léon's Arcade</h1>
     <div id="cabs">
+      <a class="cab" href="#hero" style="--c:#e0601a"><b data-t="hero"></b><small data-t="arHero"></small></a>
       <a class="cab" href="#pool" style="--c:#0c7a43"><b data-t="pool"></b><small data-t="arPool"></small></a>
       <a class="cab" href="#darts" style="--c:#c8102e"><b data-t="darts"></b><small data-t="arDarts"></small></a>
       <a class="cab" href="#hockey" style="--c:#1769e0"><b data-t="hockey"></b><small data-t="arSame"></small></a>
@@ -765,7 +766,7 @@ const STORIES = [
 const MEDALS = {
   bench: [['megaphone', 60, 70, 80]],
   library: [['chess', 1, 2, 3], ['chess-puzzles', 10, 20, 30], ['four', 1, 2, 3], ['draughts', 1, 2, 3], ['times', 1, 2, 3], ['target', 20, 35, 45], ['sudoku', 1, 2, 3], ['cards', 1, 2, 3], ['ships', 1, 2, 3]],
-  arcade: [['pool', 1, 2, 3], ['darts', 1, 2, 3], ['hockey', 1, 2, 3], ['foot', 1, 2, 3], ['maze', 1500, 4000, 8000]],
+  arcade: [['pool', 1, 2, 3], ['darts', 1, 2, 3], ['hockey', 1, 2, 3], ['foot', 1, 2, 3], ['maze', 1500, 4000, 8000], ['rescue-leon', 150, 100, 70, 'low']],
   summer: [['archery', 20, 30, 40], ['archery3d', 30, 40, 50], ['archery3d-tricks', 50, 70, 85], ['archery3d-rush', 8, 12, 16], ['archery-tricks', 15, 30, 45], ['archery-rush', 8, 14, 20], ['skydive', 1000, 2200, 3200], ['skydive3d', 1500, 3000, 5000], ['mx', 35, 28, 23, 'low'], ['mx3d', 80, 70, 64, 'low'], ['golf', 34, 28, 24, 'low'], ['golf-hard', 48, 40, 35, 'low'], ['wake', 1500, 3000, 4200], ['boxing-touch', 1, 2, 3], ['boxing-gloves', 1, 2, 3], ['boxing-bag', 1, 2, 3], ['boxing', 3000, 7000, 10500]],
   winter: [['easy', 300, 600, 750], ['park-beginner', 1500, 3000, 3800], ['park-easy', 400, 750, 950], ['park-intermediate', 900, 1750, 2200], ['heli-zoo', 900, 1800, 2250], ['truck-croc', 1900, 3800, 4750], ['truck-pizza', 1900, 3800, 4750], ['truck-yeti', 1000, 2000, 2500],
     ['bowl', 20, 38, 47], ['ducks', 30, 58, 72], ['funi', 10, 20, 25], ['splash', 110, 190, 250], ['dive', 14, 20, 27], ['swim', 19, 15, 12.5, 'low'], ['rescue', 100, 80, 67, 'low'], ['bob-blue', 45, 36, 30, 'low'], ['bob-red', 43, 34.5, 28.7, 'low'], ['bob-black', 58, 47, 39, 'low'], ['snowball', 1500, 3500, 5200],
@@ -1098,14 +1099,15 @@ if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitSigns);
 // The list of tiles. Each is [where it goes, picture, colour, the word for it]. Change the order here to change the screen.
 const TV_ROWS = [
   ['tvSport', [['#resort', '⛷️', '#3f7fd8', 'line'], ['#summer', '☀️', '#2fa04a', 'summer'], ['#mx', '🏍️', '#b5651d', 'tvMx'], ['#ring', '🥊', '#c8102e', 'tvRing'], ['#bow', '🏹', '#0c7a43', 'tvBow'], ['#jump', '🪂', '#1769e0', 'tvJump']]],
-  ['tvArcade', [['#pool', '🎱', '#0c7a43', 'pool'], ['#darts', '🎯', '#c8102e', 'darts'], ['#hockey', '🏒', '#1769e0', 'hockey'], ['#foot', '⚽', '#12a150', 'foot'], ['#maze', '🍪', '#c98a00', 'maze'], ['#golf', '⛳', '#2f8f5b', 'tvGolf']]],
+  ['tvArcade', [['#hero', '🦸', '#e0601a', 'hero'], ['#pool', '🎱', '#0c7a43', 'pool'], ['#darts', '🎯', '#c8102e', 'darts'], ['#hockey', '🏒', '#1769e0', 'hockey'], ['#foot', '⚽', '#12a150', 'foot'], ['#maze', '🍪', '#c98a00', 'maze'], ['#golf', '⛳', '#2f8f5b', 'tvGolf']]],
   ['tvBoard', [['#chess', '♟️', '#6b3f1d', 'chess'], ['#draughts', '⚫', '#8a2be2', 'draughts'], ['#four', '🔴', '#1757c2', 'four'], ['#ships', '🚢', '#0f6c8c', 'ships'], ['#cards', '🃏', '#a3195b', 'cards'], ['#sudoku', '🔢', '#455a9c', 'sudoku'], ['#times', '✖️', '#d2691e', 'times'], ['#target', '🧮', '#7a4ad8', 'target']]],
   ['tvMore', [['#stars', '🏆', '#8b4be8', 'trophies'], ['#workbench', '🔨', '#e0601a', 'tvBench'], ['#library', '📚', '#a23b2a', 'library']]]
 ];
-Object.assign(WORDS.en, { tvMx: 'Dirt Bikes', tvRing: 'Boxing', tvBow: 'Archery', tvJump: 'Skydiving', tvGolf: 'Mini Golf', tvBench: 'Workbench', tvSport: 'Resorts and sport', tvArcade: 'Arcade', tvBoard: 'Board games and puzzles', tvMore: 'More',
+Object.assign(WORDS.en, { hero: 'Léon to the Rescue', arHero: 'Free your friends from the yetis', tvMx: 'Dirt Bikes', tvRing: 'Boxing', tvBow: 'Archery', tvJump: 'Skydiving', tvGolf: 'Mini Golf', tvBench: 'Workbench', tvSport: 'Resorts and sport', tvArcade: 'Arcade', tvBoard: 'Board games and puzzles', tvMore: 'More',
   tvOff: 'Leave TV mode', tvHelp: 'Stick: move.  A: play.  Start: stop a game.  B: back.', tvHi: n => 'Hi ' + n + '!', tvOther: 'Français' });
-Object.assign(WORDS.fr, { tvMx: 'Motocross', tvRing: 'Boxe', tvBow: 'Tir à l\'arc', tvJump: 'Parachutisme', tvGolf: 'Mini-golf', tvBench: 'L\'établi', tvSport: 'Stations et sport', tvArcade: 'Salle de jeux', tvBoard: 'Jeux de société et casse-têtes', tvMore: 'Encore',
+Object.assign(WORDS.fr, { hero: 'Léon à la rescousse', arHero: 'Libère tes amis des yétis', tvMx: 'Motocross', tvRing: 'Boxe', tvBow: 'Tir à l\'arc', tvJump: 'Parachutisme', tvGolf: 'Mini-golf', tvBench: 'L\'établi', tvSport: 'Stations et sport', tvArcade: 'Salle de jeux', tvBoard: 'Jeux de société et casse-têtes', tvMore: 'Encore',
   tvOff: 'Quitter le mode télé', tvHelp: 'Stick : bouger.  A : jouer.  Start : arrêter un jeu.  B : retour.', tvHi: n => 'Salut ' + n + ' !', tvOther: 'English' });
+WORDS.en.areas['rescue-leon'] = 'Léon to the Rescue'; WORDS.fr.areas['rescue-leon'] = 'Léon à la rescousse';
 let tvLast = '';
 const tvOn = () => get('tv') === '1';
 function tvSet() {   // called when TV mode is switched on or off, and when the window changes size
@@ -1127,8 +1129,8 @@ $('tvLang').onclick = () => document.querySelector('#lang button[data-lang="' + 
 
 // ----- going from place to place -----
 const rooms = { jokes: $('jokes'), magic: $('magic'), resort: $('line'), summer: $('line'), chess: $('line'), four: $('line'), draughts: $('line'), times: $('line'), target: $('line'), sudoku: $('line'), cards: $('line'), ships: $('line'), me: $('me'), parents: $('parents'),
-  library: $('library'), read: $('read'), write: $('write'), stars: $('stars'), approve: $('approve'), workbench: $('workbench'), challenge: $('workbench'), slowmo: $('line'), letters: $('letters'), arcade: $('arcade'), pool: $('line'), darts: $('line'), golf: $('line'), hockey: $('line'), foot: $('line'), maze: $('line'), chain: $('line'), bars: $('line'), shout: $('line'), mx: $('line'), ring: $('line'), bow: $('line'), jump: $('line') };
-const GAMES = { resort: ['leons-resort.html', 'line'], summer: ['leons-resort.html#summer', 'summer'], chess: ['chess.html', 'chess'], four: ['four.html', 'four'], draughts: ['draughts.html', 'draughts'], times: ['times.html', 'times'], target: ['target.html', 'target'], sudoku: ['sudoku.html', 'sudoku'], cards: ['cards.html', 'cards'], ships: ['ships.html', 'ships'], pool: ['pool.html', 'pool'], golf: ['minigolf.html', 'golf'], darts: ['darts.html', 'darts'], hockey: ['hockey.html', 'hockey'], foot: ['foot.html', 'foot'], maze: ['maze.html', 'maze'], slowmo: ['slowmo.html', 'chStudio'], chain: ['chain.html', 'chTool'], bars: ['bars.html', 'chTool'], shout: ['shout.html', 'chTool'], mx: ['mx.html', 'tvMx'], ring: ['ring.html', 'tvRing'], bow: ['bow.html', 'tvBow'], jump: ['jump.html', 'tvJump'] };   // the last three are the pages that go with Workbench boxes   // one game file holds both resorts; #summer on the end opens the summer one
+  library: $('library'), read: $('read'), write: $('write'), stars: $('stars'), approve: $('approve'), workbench: $('workbench'), challenge: $('workbench'), slowmo: $('line'), letters: $('letters'), arcade: $('arcade'), pool: $('line'), darts: $('line'), golf: $('line'), hockey: $('line'), foot: $('line'), maze: $('line'), chain: $('line'), bars: $('line'), shout: $('line'), mx: $('line'), ring: $('line'), bow: $('line'), jump: $('line'), hero: $('line') };
+const GAMES = { resort: ['leons-resort.html', 'line'], summer: ['leons-resort.html#summer', 'summer'], chess: ['chess.html', 'chess'], four: ['four.html', 'four'], draughts: ['draughts.html', 'draughts'], times: ['times.html', 'times'], target: ['target.html', 'target'], sudoku: ['sudoku.html', 'sudoku'], cards: ['cards.html', 'cards'], ships: ['ships.html', 'ships'], pool: ['pool.html', 'pool'], golf: ['minigolf.html', 'golf'], darts: ['darts.html', 'darts'], hockey: ['hockey.html', 'hockey'], foot: ['foot.html', 'foot'], maze: ['maze.html', 'maze'], slowmo: ['slowmo.html', 'chStudio'], chain: ['chain.html', 'chTool'], bars: ['bars.html', 'chTool'], shout: ['shout.html', 'chTool'], mx: ['mx.html', 'tvMx'], ring: ['ring.html', 'tvRing'], bow: ['bow.html', 'tvBow'], jump: ['jump.html', 'tvJump'], hero: ['hero.html', 'hero'] };   // the last three are the pages that go with Workbench boxes   // one game file holds both resorts; #summer on the end opens the summer one
 function show() {
   const [name, what] = location.hash.slice(1).split('='), room = rooms[name];
   if (name === 'tv') { put('tv', what === 'off' ? '0' : '1'); tvSet(); return location.replace('#world') }   // leonsworld.app/#tv switches TV mode on, #tv=off switches it off
@@ -1273,6 +1275,7 @@ async function meOpen() {
   if (!online || !player) return;
   await sync();
   try { board = await call('/api/board') } catch { board = board || { games: {}, lowerIsBetter: [] } }
+  try { put('crew', JSON.stringify([...new Set(Object.values(board.games).flat().filter(r => !r.me).map(r => r.nickname))].slice(0, 40))) } catch {}   // Léon to the Rescue freezes friends from the crew: it reads their nicknames from here
   boardDraw();
 }
 $('swap').onclick = () => { comeback = !comeback; $('joinerr').textContent = ''; meDraw() };

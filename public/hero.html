@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Léon to the Rescue</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;900&display=swap">
+<style>
+#pad button{width:clamp(56px,16.5vw,104px)}#pad button.act{width:clamp(72px,20vw,130px)}#pad #bS{background:#1769e0}
+.chip.three{top:138px}
+@media (max-height:520px){.chip.two{top:62px}.chip.three{top:114px}.chip{padding:3px 10px}}
+</style>
+</head><body>
+<canvas id="c"></canvas>
+<div id="hud" hidden>
+  <div class="chip"><small id="hT"></small><span id="time">0.0</span></div>
+  <div class="chip two"><small id="hK"></small><span id="kids">0/3</span></div>
+  <div class="chip three"><small id="hF"></small><span id="flakes">0/10</span></div>
+  <div id="words"></div><div id="mid"></div><div id="say"></div>
+</div>
+<button id="quit" hidden></button>
+<div id="pad" hidden><div><button id="bL" aria-label="left">◀</button><button id="bU" aria-label="forward">▲</button><button id="bR" aria-label="right">▶</button></div><div><button class="act" id="bS"></button><button class="act" id="bJ"></button></div></div>
+<div class="panel" id="menu"><div id="top"></div><div class="card">
+  <p id="mText"></p>
+  <p class="small" id="mHow"></p>
+  <p class="pill small" id="mBest"></p>
+  <button class="go" id="start"></button>
+  <button class="alt" id="home"></button>
+</div></div>
+<div class="panel mid" id="end" hidden><div class="card">
+  <h1 id="eTitle"></h1><div id="eBig"></div><p id="eText"></p>
+  <button class="go" id="again"></button><button class="alt" id="toMenu"></button>
+</div></div>
+<div class="panel mid" id="no3d" hidden><div class="card"><h1 id="nT"></h1><button class="go" id="nGo"></button></div></div>
+<script type="module">
+import { X, $, clamp, mix, get, put, lang, stage, add, G, many, sprinkle, tree, forest, peaks, popWord, dress, no3d, tone, noise, jingle, wake, hush } from './g3.js';
+dress();
+
+/* ===== LÉON TO THE RESCUE: the rules. Change a number, save, and the game changes ===== */
+const RULES = {
+  run: 7,             // how fast Léon runs, in metres a second
+  turn: 2.7,          // how fast he turns round
+  jump: 8.6,          // how hard he jumps. 8.6 lifts him about 1.7 metres
+  gravity: 22,
+  snowGrip: 14,       // how quickly he can speed up and stop on snow
+  iceGrip: 2.4,       // ... and on ice. Small = slippery
+  stoneSpeed: 19,     // how fast a stone leaves his hand
+  stoneWait: 0.45,    // seconds between two stones
+  skips: 8,           // the most times one stone can skip
+  skipKeeps: 0.93,    // how much speed a stone keeps at each skip (1 = all of it)
+  aimHelp: 0.4,       // how far off Léon may be facing and the stone still goes to the target (0.4 is about 23 degrees)
+  yetiSpeed: 3.3,     // how fast a yeti chases
+  yetiSees: 10,       // how near you must be before a yeti chases you, in metres
+  daze: 6,            // seconds a yeti stays dizzy after a bonk
+  bonk: 1.1,          // seconds Léon is dizzy when a yeti bumps him
+  flakeBonus: 2,      // each snowflake takes this many seconds off the time
+  robot: 90           // Robo-Léon's time to beat, in seconds
+};
+/* Friends to rescue when no crew has been joined. In a crew, the frozen friends are players from the crew. */
+const NAMES = ['Pixel', 'Biscotte', 'Zouzou', 'Moustique', 'Cactus', 'Tornade'];
+
+/* THE SNOW MOUNTAIN, block by block, from the meadow at the bottom to the summit.
+   k: what it is made of ('snow', 'rock', 'ice' is slippery, 'water' is a cold bath).  x, z: where its middle is (z gets smaller as you climb).
+   w, d: how wide and how deep.  top: how high its top is.  h: how thick.  move: [how far side to side, seconds for one trip, head start] */
+const BLOCKS = [
+  { k: 'snow', x: 0, z: 0, w: 26, d: 26, top: 0, h: 8 },                       // 0 the meadow
+  { k: 'rock', x: 0, z: -15.5, w: 7, d: 4, top: 1.2, h: 9 },                   // three steps
+  { k: 'rock', x: 0, z: -20, w: 7, d: 4, top: 2.4, h: 10 },
+  { k: 'rock', x: 0, z: -24.5, w: 7, d: 4, top: 3.6, h: 11 },
+  { k: 'snow', x: 0, z: -32, w: 34, d: 10, top: 4.4, h: 12 },                  // 4 the shore
+  { k: 'ice', x: 0, z: -44, w: 44, d: 14, top: 4.2, h: 2 },                    // 5 the frozen lake
+  { k: 'water', x: 0, z: -56, w: 44, d: 10, top: 3.9, h: 1.5 },                // 6 open water across the middle
+  { k: 'ice', x: -10, z: -56, w: 4.5, d: 4.5, top: 4.2, h: 1 },                // 7 a floe, with a frozen friend on it
+  { k: 'ice', x: 2, z: -56, w: 5, d: 10.4, top: 4.2, h: .6, bridge: true },    // 8 the bridge the bell makes
+  { k: 'ice', x: 0, z: -67, w: 44, d: 12, top: 4.2, h: 2 },                    // 9 the far side of the lake
+  { k: 'snow', x: 0, z: -80, w: 34, d: 14, top: 4.4, h: 12 },                  // 10 the far shore
+  { k: 'snow', x: 0, z: -95, w: 28, d: 16, top: 5.6, h: 13 },                  // 11 yeti terrace
+  { k: 'snow', x: 0, z: -110, w: 28, d: 14, top: 6.8, h: 14 },                 // 12 second terrace
+  { k: 'ice', x: -5, z: -109, w: 12, d: 9, top: 6.84, h: .1 },                 // 13 a frozen pond on it
+  { k: 'ice', x: 0, z: -121.5, w: 5.5, d: 5, top: 6.8, h: 1.2, move: [4, 9, 0] },      // 14, 15, 16: floes over the drop. The first and the last slide from side to side
+  { k: 'ice', x: 0, z: -129, w: 5.5, d: 5, top: 7.1, h: 1.2 },
+  { k: 'ice', x: 0, z: -136.5, w: 5.5, d: 5, top: 7.4, h: 1.2, move: [3.5, 8, 1] },
+  { k: 'snow', x: 0, z: -151, w: 26, d: 18, top: 8, h: 16 },                   // 17 the summit
+  { k: 'ice', x: -4, z: -151, w: 12, d: 11, top: 8.04, h: .1 }                 // 18 the summit pond
+];
+const START = [0, 0, 8];
+const CAGES = [[-10, 4.2, -56], [-5, 6.8, -115.2], [-4, 8, -158.2]];           // the three frozen friends: x, height, z
+const BELL = [10, 4.2, -71.5];
+const YETIS = [[6, 5.6, -93], [5, 6.8, -108], [5, 8, -149]];
+const FLAG = [8, 8, -155];
+const FLAKES = [[6, 1, -4], [-7, 1, -6], [0, 5.3, -20], [10, 5.4, -32], [-13, 5.2, -44], [2, 5.2, -56], [-12, 5.2, -67], [-8, 6.6, -96], [0, 8.9, -129], [9, 9, -146]];
+const CHECK = [[0, 0, 8], [0, 4.4, -31], [0, 4.4, -79], [6, 6.8, -106], [0, 8, -145]];   // where you come back to after a fall
+/* ============================================================================ */
+
+/* ===== THE WORDS, in English and in French ===== */
+const WORDS = {
+  en: { title: 'Léon to the Rescue', text: 'The yetis have frozen Léon\'s friends in blocks of ice! Climb the snow mountain and set all three free.', how: 'Walk with ◀ ▲ ▶ and JUMP to climb. Léon\'s special move is skimming stones: a stone that skips on ice or water breaks the ice blocks, rings bells and bonks yetis.', keys: 'Keys: arrows walk and turn, Space jumps, Shift throws.',
+    none: 'Beat Robo-Léon: ' + RULES.robot + ' s', best: n => 'Your best: ' + n + ' s   Robo-Léon: ' + RULES.robot + ' s', start: 'Go!', home: 'Arcade', quit: 'Stop', jump: 'JUMP', stone: 'STONE', hT: 'Time', hK: 'Friends', hF: 'Snowflakes',
+    tipStep: 'Press JUMP to climb the steps', tipLake: 'A friend is frozen on the ice floe! Skim a stone across the lake', tipClose: 'Too close! The stone has to skip on ice or water first', tipBell: 'Ring the bell on the far side to make a bridge', tipYeti: 'Yetis! Bonk them with a stone, or jump on their heads', tipFloe: 'Jump from floe to floe', tipFlag: 'Take everyone to the flag!',
+    bridge: 'An ice bridge!', saved: n => n + ' is free!', skip: n => n + ' skips!', bonk: 'Bonk!', stomp: 'Boing!', dazed: 'Yeti bonked!', splash: 'SPLASH! Brrr!', fall: 'Whoops!', ding: 'DING!', need: n => n === 1 ? 'One friend is still frozen!' : n + ' friends are still frozen!',
+    done: 'Everyone is safe!', eText: (f, y, b) => f + ' snowflakes took ' + f * RULES.flakeBonus + ' seconds off. Yetis bonked: ' + y + '. ' + b, beat: 'You beat Robo-Léon!', record: 'A new best time!', notyet: 'Robo-Léon did it in ' + RULES.robot + ' s.', again: 'Play again', menu: 'Menu', noGl: 'This device cannot show the 3D game.', old: 'Back to the Arcade' },
+  fr: { title: 'Léon à la rescousse', text: 'Les yétis ont enfermé les amis de Léon dans des blocs de glace ! Grimpe la montagne enneigée et libère-les tous les trois.', how: 'Marche avec ◀ ▲ ▶ et SAUTE pour grimper. Le coup spécial de Léon, ce sont les ricochets : une pierre qui rebondit sur la glace ou sur l\'eau casse les blocs de glace, fait sonner les cloches et assomme les yétis.', keys: 'Clavier : flèches pour marcher et tourner, Espace pour sauter, Maj pour lancer.',
+    none: 'Bats Robo-Léon : ' + RULES.robot + ' s', best: n => 'Ton record : ' + n + ' s   Robo-Léon : ' + RULES.robot + ' s', start: 'C\'est parti !', home: 'Salle de jeux', quit: 'Stop', jump: 'SAUT', stone: 'PIERRE', hT: 'Temps', hK: 'Amis', hF: 'Flocons',
+    tipStep: 'Appuie sur SAUT pour monter les marches', tipLake: 'Un ami est gelé sur le glaçon ! Fais des ricochets sur le lac', tipClose: 'Trop près ! La pierre doit d\'abord rebondir sur la glace ou sur l\'eau', tipBell: 'Fais sonner la cloche de l\'autre côté pour créer un pont', tipYeti: 'Des yétis ! Assomme-les avec une pierre, ou saute-leur sur la tête', tipFloe: 'Saute de glaçon en glaçon', tipFlag: 'Emmène tout le monde au drapeau !',
+    bridge: 'Un pont de glace !', saved: n => n + ' est libre !', skip: n => n + ' ricochets !', bonk: 'Boum !', stomp: 'Boing !', dazed: 'Yéti assommé !', splash: 'PLOUF ! Brrr !', fall: 'Oups !', ding: 'DING !', need: n => n === 1 ? 'Un ami est encore gelé !' : n + ' amis sont encore gelés !',
+    done: 'Tout le monde est sauvé !', eText: (f, y, b) => f + ' flocons ont enlevé ' + f * RULES.flakeBonus + ' secondes. Yétis assommés : ' + y + '. ' + b, beat: 'Tu as battu Robo-Léon !', record: 'Nouveau record !', notyet: 'Robo-Léon l\'a fait en ' + RULES.robot + ' s.', again: 'Rejouer', menu: 'Menu', noGl: 'Cet appareil ne peut pas afficher le jeu en 3D.', old: 'Retour à la Salle de jeux' }
+};
+/* =============================================== */
+const T = WORDS[lang] || WORDS.en; document.documentElement.lang = lang; document.title = T.title;
+const BEST = 'leons-line-best-rescue-leon';   // the crew podium reads this. Lowest time wins
+const R = .45, STEP = .4, TALL = 1.5, SG = 18;   // Léon's width, the biggest step he walks up without jumping, his height, and gravity for stones
+const friends = () => { let crew = []; try { crew = JSON.parse(get('leons-world-crew')) || [] } catch {} const pool = (crew.length >= 3 ? crew : NAMES).slice(); const out = []; while (out.length < 3) out.push(pool.splice(Math.floor(rnd() * pool.length), 1)[0]); return out };
+
+// ----- the game itself (no drawing here, so a robot can play it thousands of times) -----
+let S = null, rnd = Math.random, quietFx = false; const key = { l: 0, r: 0, u: 0, d: 0 }; let jumpAsk = 0, throwAsk = 0;
+const say = (t, c, big) => { if (!quietFx) popWord(t, c, big) }, hint = k => { if (S.tips[k] || quietFx) return; S.tips[k] = 1; S.hint = T[k]; S.hintT = 5 };
+function newGame() {
+  const names = friends();
+  for (const b of BLOCKS) { b.cx = b.x; b.px = b.x; b.gone = !!b.bridge; b.rise = 0 }
+  S = { t: 0, time: 0, phase: 'play', p: { x: START[0], y: START[1], z: START[2], vx: 0, vy: 0, vz: 0, yaw: 0, on: BLOCKS[0], air: 0, dizzy: 0, step: 0 }, cp: 0, cool: 0, bell: false, bonks: 0, tips: {}, hint: '', hintT: 0, needT: 0,
+    kids: CAGES.map((c, i) => ({ x: c[0], y: c[1], z: c[2], free: false, name: names[i], i })), train: [], flakes: FLAKES.map(f => ({ x: f[0], y: f[1], z: f[2], got: false })), got: 0,
+    yetis: YETIS.map((y, i) => ({ x: y[0], y: y[1], z: y[2], hx: y[0], hz: y[2], yaw: 0, dazed: 0, tx: y[0], tz: y[2], think: 0, i })), stones: [] };
+}
+const dirOf = yaw => [-Math.sin(yaw), -Math.cos(yaw)];
+function groundAt(x, z, feet, r = R * .35) {   // the highest thing under a spot that is not above your knees
+  let best = null; for (const b of BLOCKS) { if (b.gone || Math.abs(x - b.cx) > b.w / 2 + r || Math.abs(z - b.z) > b.d / 2 + r || b.top > feet + STEP) continue; if (!best || b.top > best.top) best = b } return best;
+}
+function respawn(word) { const p = S.p, c = CHECK[S.cp]; p.x = c[0]; p.y = c[1] + .1; p.z = c[2]; p.vx = p.vy = p.vz = 0; p.dizzy = .5; p.on = null; say(word, '#bfe9ff', 46); if (!quietFx) { noise(.4, .2, 600); tone('triangle', 500, 120, .4, .15) } }
+function freeKid(k) { k.free = true; S.train.push(k); say(T.saved(k.name), '#ffd21f', 44); if (!quietFx) { noise(.25, .2, 2600); jingle([523, 659, 784, 1047]) } if (S.train.length === 3) hint('tipFlag') }
+function step(dt) {
+  if (!S || S.phase !== 'play') return; S.t += dt; S.time += dt; const p = S.p; S.cool -= dt; S.hintT -= dt; S.needT -= dt; jumpAsk -= dt;
+  for (const b of BLOCKS) { b.px = b.cx; if (b.move) b.cx = b.x + Math.sin((S.t / b.move[1] + b.move[2] / 6.283) * 6.283) * b.move[0]; if (b.bridge && !b.gone) b.rise = Math.min(1, b.rise + dt * 1.5) }
+  // --- Léon ---
+  if (p.on && p.on.move) p.x += p.on.cx - p.on.px;   // a floe carries him along
+  p.dizzy = Math.max(0, p.dizzy - dt); const ctl = p.dizzy > 0 ? 0 : 1;
+  p.yaw += (key.l - key.r) * RULES.turn * dt * ctl; const [fx, fz] = dirOf(p.yaw), go = (key.u - key.d * .6) * ctl, grip = (p.on ? p.on.k === 'ice' ? RULES.iceGrip : RULES.snowGrip : 3) * (ctl || .3);
+  p.vx += (fx * go * RULES.run - p.vx) * Math.min(1, grip * dt); p.vz += (fz * go * RULES.run - p.vz) * Math.min(1, grip * dt);
+  if (jumpAsk > 0 && p.air < .12 && ctl) { p.vy = RULES.jump; p.air = 1; p.on = null; jumpAsk = 0; if (!quietFx) tone('triangle', 300, 620, .16, .12) }
+  p.vy -= RULES.gravity * dt; p.x += p.vx * dt; p.z += p.vz * dt; p.y += p.vy * dt;
+  for (const b of BLOCKS) {   // walls: the sides of anything taller than a step
+    if (b.gone || b.k === 'water' || p.y >= b.top - STEP || p.y + TALL <= b.top - b.h) continue; const ox = b.w / 2 + R - Math.abs(p.x - b.cx), oz = b.d / 2 + R - Math.abs(p.z - b.z); if (ox <= 0 || oz <= 0) continue;
+    if (ox < oz) { p.x += Math.sign(p.x - b.cx) * ox; p.vx = 0 } else { p.z += Math.sign(p.z - b.z) * oz; p.vz = 0 } }
+  const g = groundAt(p.x, p.z, p.y); p.air += dt;
+  if (g && p.y <= g.top && p.vy <= 0) {
+    if (g.k === 'water') { respawn(T.splash); return }
+    if (p.air > .25 && !quietFx) noise(.08, .1, 900); p.y = g.top; p.vy = 0; p.air = 0; p.on = g } else if (p.air > .05) p.on = null;
+  if (p.y < -14) { respawn(T.fall); return }
+  for (let i = S.cp + 1; i < CHECK.length; i++) if (p.z < CHECK[i][2] + 1.5 && p.air === 0 && Math.abs(p.y - CHECK[i][1]) < .6) S.cp = i;
+  if (p.z < -9) hint('tipStep'); if (p.z < -29) hint('tipLake'); if (S.kids[0].free && !S.bell) hint('tipBell'); if (p.z < -84) hint('tipYeti'); if (p.z < -112) hint('tipFloe');
+  for (const f of S.flakes) if (!f.got && Math.hypot(f.x - p.x, f.z - p.z) < 1.2 && Math.abs(f.y - p.y - .8) < 1.6) { f.got = true; S.got++; if (!quietFx) { tone('sine', 1200 + S.got * 60, 1800 + S.got * 60, .14, .12); sparks && sparks.burst(f.x, f.y, f.z, 10, 4, '#ffffff') } }
+  // --- stones ---
+  if (throwAsk && S.cool <= 0 && ctl) { S.cool = RULES.stoneWait; let yaw = p.yaw, best = RULES.aimHelp;
+    const aims = [...S.kids.filter(k => !k.free), ...(S.bell ? [] : [{ x: BELL[0], z: BELL[2] }]), ...S.yetis.filter(y => y.dazed <= 0)];
+    for (const a of aims) { const d = Math.hypot(a.x - p.x, a.z - p.z); if (d > 46 || d < 1) continue; const want = Math.atan2(-(a.x - p.x), -(a.z - p.z)); let off = Math.abs(((want - p.yaw + 9.4248) % 6.2832) - 3.1416); if (off < best) { best = off; yaw = want } }
+    const [sx, sz] = dirOf(yaw); S.stones.push({ x: p.x + sx * .6, y: p.y + .8, z: p.z + sz * .6, vx: sx * RULES.stoneSpeed, vy: .6, vz: sz * RULES.stoneSpeed, skips: 0, t: 0 }); if (!quietFx) tone('square', 700, 300, .08, .08) }
+  throwAsk = 0;
+  for (const s of S.stones) { s.t += dt; s.vy -= SG * dt; const oy = s.y; s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt;
+    for (const k of S.kids) if (!k.free && Math.hypot(k.x - s.x, k.z - s.z) < 1.35 && Math.abs(s.y - k.y - 1) < 1.5) { s.dead = 1; if (s.skips > 0) freeKid(k); else { hint('tipClose'); S.tips.tipClose = 0; if (S.hintT < 4) { S.hint = T.tipClose; S.hintT = 4 } if (!quietFx) tone('square', 200, 150, .12, .1) } }
+    if (!S.bell && !s.dead && Math.hypot(BELL[0] - s.x, BELL[2] - s.z) < 1.1 && Math.abs(s.y - BELL[1] - 1.2) < 1.6) { s.dead = 1; S.bell = true; BLOCKS.find(b => b.bridge).gone = false; say(T.ding, '#ffd21f', 60); say(T.bridge, '#bfe9ff', 40); if (!quietFx) jingle([1568, 1319, 1568, 2093], .16, .2) }
+    for (const y of S.yetis) if (!s.dead && y.dazed <= 0 && Math.hypot(y.x - s.x, y.z - s.z) < 1.1 && Math.abs(s.y - y.y - 1.1) < 1.6) { s.dead = 1; y.dazed = RULES.daze; S.bonks++; say(T.dazed, '#ffd21f', 40); if (!quietFx) { tone('square', 300, 90, .3, .16); noise(.15, .2, 1200) } }
+    if (s.dead) continue;
+    let land = null, wall = false; for (const b of BLOCKS) { if (b.gone || Math.abs(s.x - b.cx) > b.w / 2 || Math.abs(s.z - b.z) > b.d / 2) continue;
+      if (oy >= b.top - .5 && s.y <= b.top && s.vy < 0) { if (!land || b.top > land.top) land = b }   // it has come down on top of something (a stone that only just clips an edge counts as landing on it)
+      else if (s.y < b.top - .5 && s.y > b.top - b.h) wall = true }   // it has hit the side of something
+    if (land) { const b = land;
+      if ((b.k === 'ice' || b.k === 'water') && s.skips < RULES.skips) { s.skips++; s.y = b.top + .02; s.vy = Math.max(2.2, -s.vy * .6); s.vx *= RULES.skipKeeps; s.vz *= RULES.skipKeeps; if (!quietFx) { tone('sine', 500 + s.skips * 110, 900 + s.skips * 110, .07, .1); sparks && sparks.burst(s.x, b.top + .1, s.z, 6, 2.5, b.k === 'water' ? '#8fd6ff' : '#ffffff') } }
+      else { s.dead = 1; if (!quietFx) { sparks && sparks.burst(s.x, b.top + .1, s.z, 8, 3, '#ffffff'); if (s.skips > 2) say(T.skip(s.skips), '#bfe9ff', 30) } } }
+    else if (wall) s.dead = 1;
+    if (s.t > 6 || s.y < -14) s.dead = 1 }
+  S.stones = S.stones.filter(s => !s.dead);
+  // --- yetis ---
+  for (const y of S.yetis) { const d = Math.hypot(p.x - y.x, p.z - y.z), same = Math.abs(p.y - y.y) < 2.6;
+    if (y.dazed > 0) { y.dazed -= dt; continue }
+    y.think -= dt; let tx = y.tx, tz = y.tz, sp = RULES.yetiSpeed * .45; const chase = d < RULES.yetiSees && same && Math.hypot(p.x - y.hx, p.z - y.hz) < 13; y.chase = chase;
+    if (chase) { tx = p.x; tz = p.z; sp = RULES.yetiSpeed } else if (y.think <= 0) { y.think = 2 + rnd() * 2; y.tx = y.hx + (rnd() - .5) * 9; y.tz = y.hz + (rnd() - .5) * 7 }
+    const dx = tx - y.x, dz = tz - y.z, m = Math.hypot(dx, dz); if (m > .3) { const nx = y.x + dx / m * sp * dt, nz = y.z + dz / m * sp * dt, gb = groundAt(nx, nz, y.y + .1, 0); if (gb && Math.abs(gb.top - y.y) < .2 && gb.k !== 'water') { y.x = nx; y.z = nz } y.yaw = Math.atan2(-dx, -dz) }
+    if (d < 1.25 && Math.abs(p.y - y.y) < 2.2 && p.dizzy <= 0) {
+      if (p.vy < -1 && p.y > y.y + .8) { y.dazed = RULES.daze; S.bonks++; p.vy = RULES.jump * .85; p.air = 1; say(T.stomp, '#ffd21f', 44); if (!quietFx) tone('square', 240, 700, .2, .16) }
+      else { const k = d || 1; p.vx = (p.x - y.x) / k * 8; p.vz = (p.z - y.z) / k * 8; p.vy = 5; p.air = 1; p.on = null; p.dizzy = RULES.bonk; say(T.bonk, '#ff5a4a', 50); if (!quietFx) { tone('sawtooth', 200, 70, .3, .18); noise(.12, .2, 500) } } } }
+  // --- the friends you have freed follow in a line ---
+  let lead = p; for (const k of S.train) { const dx = lead.x - k.x, dz = lead.z - k.z, m = Math.hypot(dx, dz); if (m > 1.3) { const s = Math.min(1, dt * 9) * (m - 1.3) / m; k.x += dx * s; k.z += dz * s } k.y += (lead.y - k.y) * Math.min(1, dt * 8); k.yaw = Math.atan2(-dx, -dz); lead = k }
+  // --- the flag ---
+  if (Math.hypot(FLAG[0] - p.x, FLAG[2] - p.z) < 2.2 && Math.abs(p.y - FLAG[1]) < 1) { const left = 3 - S.train.length; if (!left) { S.phase = 'over'; S.final = Math.max(1, S.time - S.got * RULES.flakeBonus); finish() } else if (S.needT <= 0) { S.needT = 3; say(T.need(left), '#ff5a4a', 34) } }
+}
+
+// ================= THE PICTURE =================
+let ST, hero, kidsM = [], cagesM = [], yetisM = [], flakesM = [], stoneM = [], bellM, sparks = null, last = 0;
+const COLS = { snow: '#f3f8ff', rock: '#9aa9c4', ice: '#bfe6fb', water: '#2f8fd8' }, KIDCOL = ['#e6304b', '#8a3fd1', '#12a150'];
+function person(jacket, hat, s = 1) {   // a small person made of simple shapes. Léon is one, his friends are smaller ones
+  const g = new X.Group(), b = new X.Group(); g.add(b); g.body = b; b.scale.setScalar(s);
+  g.legL = add(b, G.cap(.14, .34), '#12275a', [-.17, .32, 0]); g.legR = add(b, G.cap(.14, .34), '#12275a', [.17, .32, 0]);
+  add(b, G.cap(.3, .36), jacket, [0, .92, 0]); g.armL = add(b, G.cap(.1, .34), jacket, [-.42, .95, 0]); g.armR = add(b, G.cap(.1, .34), jacket, [.42, .95, 0]);
+  add(b, G.ball(.27), '#ffd9b8', [0, 1.5, 0]); add(b, G.ball(.04, 8), '#12183a', [-.1, 1.54, -.24]); add(b, G.ball(.04, 8), '#12183a', [.1, 1.54, -.24]);
+  add(b, G.cone(.3, .34, 12), hat, [0, 1.8, 0]); add(b, G.ball(.09, 8), '#ffffff', [0, 2, 0]); add(b, G.tube(.3, .3, .1, 14), '#ffffff', [0, 1.64, 0]);
+  return g;
+}
+function yetiMesh() {
+  const g = new X.Group(), b = new X.Group(); g.add(b); g.body = b;
+  add(b, G.cap(.7, .9), '#ffffff', [0, 1.2, 0]); add(b, G.ball(.42), '#bfe3ff', [0, 1.75, -.38], null, [1, .85, .5]);
+  add(b, G.ball(.07, 8), '#12275a', [-.16, 1.82, -.6]); add(b, G.ball(.07, 8), '#12275a', [.16, 1.82, -.6]); add(b, G.box(.3, .06, .05), '#12275a', [0, 1.6, -.6]);
+  g.armL = add(b, G.cap(.2, .7), '#ffffff', [-.85, 1.5, 0], [0, 0, .5]); g.armR = add(b, G.cap(.2, .7), '#ffffff', [.85, 1.5, 0], [0, 0, -.5]);
+  add(b, G.cap(.24, .2), '#e9f1fc', [-.32, .3, 0]); add(b, G.cap(.24, .2), '#e9f1fc', [.32, .3, 0]);
+  g.stars = new X.Group(); for (let i = 0; i < 3; i++) add(g.stars, G.cone(.14, .28, 4), '#ffd21f', [Math.cos(i * 2.09) * .6, 0, Math.sin(i * 2.09) * .6]); g.stars.position.y = 2.7; g.add(g.stars);
+  return g;
+}
+function world() {
+  ST = stage({ sky: '#a9dcff', fogNear: 50, fogFar: 230, fov: 60, far: 500, ground: '#dfeeff' }); const sc = ST.scene;
+  for (const b of BLOCKS) { b.m = add(sc, G.box(b.w, b.h, b.d), b.k === 'ice' || b.k === 'water' ? new X.MeshLambertMaterial({ color: COLS[b.k], transparent: true, opacity: b.k === 'water' ? .82 : .9 }) : COLS[b.k], [b.x, b.top - b.h / 2, b.z]) }
+  // trees round the edges, mountains far away, and the valley floor a long way down
+  const trees = []; for (const [x, y, z] of [[-10, 0, -9], [10, 0, -10], [-11, 0, 6], [11, 0, 9], [-9, 0, 11], [-14, 4.4, -30], [14, 4.4, -34], [-15, 4.4, -84], [15, 4.4, -77], [-12, 5.6, -100], [12, 5.6, -90], [12, 6.8, -113], [-12, 8, -144], [11, 8, -158], [-11, 8, -157]]) tree(trees, x, y, z, .9 + Math.random() * .6); forest(sc, trees, true);
+  add(sc, G.box(900, 2, 900), '#e6f1ff', [0, -17, -80]);
+  peaks(sc, [[-150, -60, 80, 110, -16], [160, -120, 90, 130, -16], [-170, -200, 100, 150, -16], [150, -260, 90, 120, -16], [0, -330, 140, 190, -16], [-120, 90, 80, 100, -16], [140, 80, 70, 90, -16]]);
+  // the frozen friends, the bell, the flag
+  S = null; CAGES.forEach((c, i) => { const g = new X.Group(); g.position.set(...c); const k = person(KIDCOL[i], '#ffd21f', .72); g.add(k); g.ice = add(g, G.box(1.5, 1.9, 1.5), new X.MeshLambertMaterial({ color: '#cfefff', transparent: true, opacity: .55 }), [0, .95, 0]); sc.add(g); cagesM.push(g); const f = person(KIDCOL[i], '#ffd21f', .72); f.visible = false; sc.add(f); kidsM.push(f) });
+  bellM = new X.Group(); bellM.position.set(...BELL); add(bellM, G.tube(.09, .09, 2.2, 8), '#6b4426', [-.7, 1.1, 0]); add(bellM, G.tube(.09, .09, 2.2, 8), '#6b4426', [.7, 1.1, 0]); add(bellM, G.box(1.7, .14, .14), '#6b4426', [0, 2.2, 0]); bellM.bell = add(bellM, G.cone(.5, .8, 14), '#ffc81f', [0, 1.6, 0]); sc.add(bellM);
+  const fl = new X.Group(); fl.position.set(...FLAG); add(fl, G.tube(.08, .08, 4, 8), '#12275a', [0, 2, 0]); add(fl, G.box(1.5, .9, .06), '#c8102e', [.78, 3.4, 0]); add(fl, G.tube(1.6, 1.6, .06, 24), '#ffd21f', [0, .04, 0]); sc.add(fl);
+  for (const y of YETIS) { const m = yetiMesh(); m.position.set(...y); sc.add(m); yetisM.push(m) }
+  for (const f of FLAKES) { const g = new X.Group(); g.position.set(...f); add(g, G.box(.7, .12, .12), '#ffffff'); add(g, G.box(.12, .7, .12), '#ffffff'); add(g, G.box(.5, .1, .1), '#dff4ff', null, [0, 0, .785]); add(g, G.box(.5, .1, .1), '#dff4ff', null, [0, 0, -.785]); sc.add(g); flakesM.push(g) }
+  for (let i = 0; i < 6; i++) { const m = add(sc, G.ball(.16, 8), '#6f7a8c', [0, -99, 0], null, [1, .5, 1]); stoneM.push(m) }
+  hero = person('#ff7a1a', '#1769e0'); sc.add(hero); sparks = sprinkle(sc, 220, '#ffffff', .22);
+}
+const camP = new X.Vector3(), look = new X.Vector3(); let camReady = false, camYaw = 0;
+function swing(m, speed, t, air) { const a = air ? .9 : Math.sin(t * 13) * Math.min(1, speed / 5) * .8; m.legL.rotation.x = a; m.legR.rotation.x = -a; m.armL.rotation.x = air ? -2.6 : -a; m.armR.rotation.x = air ? -2.6 : a }
+function draw(dt) {
+  const t = performance.now() / 1000;
+  for (const b of BLOCKS) { b.m.position.x = b.cx ?? b.x; if (b.bridge) { b.m.visible = S ? !b.gone : false; b.m.position.y = b.top - b.h / 2 - (1 - (b.rise || 0)) * 2 } }
+  flakesM.forEach((m, i) => { m.visible = !S || !S.flakes[i].got; m.rotation.y = t * 2; m.position.y = FLAKES[i][1] + Math.sin(t * 2 + i) * .15 });
+  bellM.bell.rotation.z = S && S.bell ? Math.sin(t * 9) * .25 : Math.sin(t * 1.5) * .04; sparks.step(dt, 5);
+  if (!S) { hero.visible = false; for (const m of kidsM) m.visible = false; cagesM.forEach(c => { c.visible = true }); for (const m of stoneM) m.position.y = -99; yetisM.forEach((m, i) => { m.position.set(...YETIS[i]); m.body.rotation.z = 0; m.stars.visible = false; m.rotation.y = Math.sin(t + i) * .6 });
+    const a = t * .12, z = -75 + Math.sin(a) * 60; ST.cam.position.set(Math.cos(a) * 34, 20 + Math.sin(a * 1.7) * 3, z + 34); ST.cam.lookAt(0, 5, z - 6); camReady = false; return }   // the menu: a slow flight over the mountain
+  const p = S.p; hero.visible = true; hero.position.set(p.x, p.y, p.z); hero.rotation.y = p.yaw; hero.body.rotation.z = p.dizzy > 0 ? Math.sin(t * 20) * .3 : (key.l - key.r) * -.12; swing(hero, Math.hypot(p.vx, p.vz), S.t, p.air > .1);
+  S.kids.forEach((k, i) => { cagesM[i].visible = !k.free; const m = kidsM[i]; m.visible = k.free; if (k.free) { m.position.set(k.x, k.y, k.z); m.rotation.y = k.yaw || 0; swing(m, Math.hypot(p.vx, p.vz), S.t + i, false) } });
+  S.yetis.forEach((y, i) => { const m = yetisM[i]; m.position.set(y.x, y.y + (y.dazed > 0 ? 0 : Math.abs(Math.sin(t * 5 + i)) * .12), y.z); m.rotation.y = y.yaw; m.body.rotation.z = y.dazed > 0 ? Math.sin(t * 6) * .25 : 0; m.stars.visible = y.dazed > 0; m.stars.rotation.y = t * 5; const up = y.chase && y.dazed <= 0 ? 2.4 : .5; m.armL.rotation.z = up; m.armR.rotation.z = -up });
+  stoneM.forEach((m, i) => { const s = S.stones[i]; if (s) { m.position.set(s.x, s.y, s.z); m.rotation.y = t * 20 } else m.position.y = -99 });
+  // the camera stays behind Léon
+  const tall = innerWidth / innerHeight < .8; let dy = p.yaw - camYaw; dy = ((dy + 9.4248) % 6.2832) - 3.1416; camYaw += dy * Math.min(1, dt * 5); const [cx, cz] = dirOf(camYaw), back = tall ? 10.5 : 8.5;
+  camP.set(p.x - cx * back, p.y + (tall ? 5.6 : 4.4), p.z - cz * back); if (!camReady) { ST.cam.position.copy(camP); camYaw = p.yaw; camReady = true } else ST.cam.position.lerp(camP, clamp(dt * 6, 0, 1)); look.set(p.x + cx * 4, p.y + 1.2, p.z + cz * 4); ST.cam.lookAt(look);
+}
+let hudWas = '';
+function hud() { if (!S) return; const s = S.time.toFixed(1) + '|' + S.train.length + '|' + S.got + '|' + (S.hintT > 0 ? S.hint : ''); if (s === hudWas) return; hudWas = s;
+  $('time').textContent = S.time.toFixed(1); $('kids').textContent = S.train.length + '/3'; $('flakes').textContent = S.got + '/' + FLAKES.length; $('say').textContent = S.hintT > 0 ? S.hint : '' }
+function frame(now) { const ms = now - last, dt = Math.min(.05, ms / 1000 || 0); last = now; ST.pace(ms); step(dt); draw(dt); hud(); ST.R.render(ST.scene, ST.cam); requestAnimationFrame(frame) }
+
+// ================= MENUS AND BUTTONS =================
+function showOnly(id) { for (const p of ['menu', 'end']) $(p).hidden = p !== id; const play = !id; $('hud').hidden = $('quit').hidden = $('pad').hidden = !play }
+function menu() { S = null; const b = +get(BEST) || 0; $('mBest').textContent = b ? T.best(b.toFixed(1)) : T.none; showOnly('menu') }
+function start() { wake(); $('words').textContent = ''; hudWas = ''; key.l = key.r = key.u = key.d = 0; newGame(); showOnly('') }
+function finish() { if (quietFx) return; const t = +S.final.toFixed(1), old = +get(BEST) || 0, rec = !old || t < old; if (rec) put(BEST, t); jingle([523, 659, 784, 1047, 1319], .13);
+  $('eTitle').textContent = T.done; $('eBig').textContent = t.toFixed(1) + ' s'; $('eText').textContent = T.eText(S.got, S.bonks, t < RULES.robot ? T.beat : rec ? T.record : T.notyet); showOnly('end') }
+for (const [id, k] of [['top', 'title'], ['mText', 'text'], ['start', 'start'], ['home', 'home'], ['quit', 'quit'], ['bJ', 'jump'], ['bS', 'stone'], ['hT', 'hT'], ['hK', 'hK'], ['hF', 'hF'], ['again', 'again'], ['toMenu', 'menu']]) $(id).textContent = T[k];
+$('mHow').textContent = T.how + ' ' + T.keys;
+const leave = () => { if (parent !== window) parent.postMessage('leons-world-arcade', '*'); else location.href = './#arcade' };
+$('start').onclick = $('again').onclick = start; $('toMenu').onclick = $('quit').onclick = menu; $('home').onclick = leave;
+const hold = (id, k) => { const b = $(id), set = v => { key[k] = v; b.classList.toggle('on', !!v) }; b.addEventListener('pointerdown', e => { e.preventDefault(); set(1); try { b.setPointerCapture(e.pointerId) } catch {} }); for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(ev, () => set(0)) };
+hold('bL', 'l'); hold('bR', 'r'); hold('bU', 'u'); $('bJ').addEventListener('pointerdown', e => { e.preventDefault(); jumpAsk = .15 }); $('bS').addEventListener('pointerdown', e => { e.preventDefault(); throwAsk = 1 });
+const KEY = { ArrowLeft: 'l', a: 'l', q: 'l', ArrowRight: 'r', d: 'r', ArrowUp: 'u', w: 'u', z: 'u', ArrowDown: 'd', s: 'd' };
+addEventListener('keydown', e => { const k = KEY[e.key] || KEY[e.key.toLowerCase()]; if (k) { key[k] = 1; e.preventDefault() } if (e.key === ' ' && !e.repeat) { e.preventDefault(); if (S) jumpAsk = .15; else if (!$('menu').hidden) start() } if ((e.key === 'Shift' || e.key.toLowerCase() === 'x') && !e.repeat && S) throwAsk = 1 });
+addEventListener('keyup', e => { const k = KEY[e.key] || KEY[e.key.toLowerCase()]; if (k) key[k] = 0 });
+addEventListener('blur', () => { key.l = key.r = key.u = key.d = 0 });
+
+// ----- for testing: hero.html#test. A robot Léon that walks a list of places, waits for floes and throws stones. care: 0 is quick, bigger numbers dawdle -----
+const ROUTE = [[0, -11], [0, -15.5], [0, -20], [0, -24.5], [0, -31], [-10, -45.5, { cage: 0 }], [10, -47, { bell: 1 }], [2, -49], [2, -63], [0, -79], [-9, -90], [-9, -100], [-5, -104.3, { cage: 1 }], [0, -115.6, { wait: 14 }], [0, -121.5, { on: 14, wait: 15 }], [0, -129, { wait: 16 }], [0, -136.5, { on: 16, near: 0 }], [0, -144], [-4, -147, { cage: 2 }], [8, -155]];
+if (location.hash === '#test') window.__hero = { get S() { return S }, BLOCKS, start, key, step, newGame, throwNow: () => { throwAsk = 1 }, quiet: v => { quietFx = v; hush(v) },
+  sim(seed = 1, care = 0) { quietFx = true; hush(true); let q = seed; rnd = () => { q = (q * 1664525 + 1013904223) % 4294967296; return q / 4294967296 }; newGame(); let i = 0, n = 0, falls = 0, cpWas = 0; const log = [];
+    while (S.phase === 'play' && n++ < 60 * 400 && i < ROUTE.length) { const p = S.p, [wx, wz, o = {}] = ROUTE[i], tx = o.on !== undefined ? BLOCKS[o.on].cx : wx; key.l = key.r = key.u = 0;
+      if (p.dizzy > .4 && p.y === CHECK[S.cp][1] + .1) { falls++; while (i > 0 && ROUTE[i][1] < CHECK[S.cp][2] - .5) i-- }   // fell: go back to the right place in the list
+      const face = (x, z) => { const want = Math.atan2(-(x - p.x), -(z - p.z)); const off = ((want - p.yaw + 9.4248) % 6.2832) - 3.1416; if (off > .06) key.l = 1; else if (off < -.06) key.r = 1; return Math.abs(off) };
+      const d = Math.hypot(tx - p.x, wz - p.z), arrived = d < (o.on !== undefined ? 1.2 : .7), yeti = S.yetis.find(y => y.dazed <= 0 && Math.abs(y.y - p.y) < 1 && Math.hypot(y.x - p.x, y.z - p.z) < 9);
+      if (yeti && p.air === 0) { p.vx *= .8; p.vz *= .8; if (face(yeti.x, yeti.z) < .3) throwAsk = 1 }
+      else if (!arrived) { const off = face(tx, wz); if (off < .5) { key.u = 1; const [fx, fz] = [-Math.sin(p.yaw), -Math.cos(p.yaw)], ahead = groundAt(p.x + fx * 1.1, p.z + fz * 1.1, p.y + 2.2, 0), here = p.air === 0;
+            if (here && (!ahead || ahead.top > p.y + STEP || ahead.k === 'water' || ahead.top < p.y - 1)) jumpAsk = .1 } }
+      else { p.vx *= .8; p.vz *= .8;
+        if (o.cage !== undefined && !S.kids[o.cage].free) { if (face(S.kids[o.cage].x, S.kids[o.cage].z) < .1) throwAsk = 1 }
+        else if (o.bell && !S.bell) { if (face(BELL[0], BELL[2]) < .1) throwAsk = 1 }
+        else if (o.wait !== undefined && Math.abs(BLOCKS[o.wait].cx - p.x) > 1 + care) { }
+        else if (o.near !== undefined && Math.abs(p.x - o.near) > 1.5 + care) { }
+        else { log.push(S.time.toFixed(0)); i++ } }
+      step(1 / 60) }
+    const out = { done: S.phase === 'over', time: +(S.final || 0).toFixed(1), raw: +S.time.toFixed(1), kids: S.train.length, flakes: S.got, bonks: S.bonks, falls, reached: i + '/' + ROUTE.length, at: [S.p.x.toFixed(1), S.p.y.toFixed(1), S.p.z.toFixed(1)].join(','), log: log.join(' ') }; S = null; quietFx = false; hush(false); rnd = Math.random; key.l = key.r = key.u = 0; return out } };
+
+try { world(); menu(); requestAnimationFrame(frame) }
+catch (e) { console.error(e); no3d(T.noGl, T.old, './#arcade') }
+</script>
+<script src="pad.js"></script>
+</body></html>

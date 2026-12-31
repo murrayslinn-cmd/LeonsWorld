@@ -42,52 +42,7 @@ const BOXES = [
     own: ['Change one thing at a time and measure again: a longer cone, a wider one, a square one. Then turn it round and hold the small end near your ear.', 'Change une seule chose à la fois et mesure encore : un cône plus long, plus large, carré. Puis retourne-le et approche le petit bout de ton oreille.'],
     science: ['Your voice spreads out in every direction, so only a small part of it reaches the tablet. The cone stops the sound spreading sideways and sends more of it one way. It is the same sound, just better aimed. That is why you cup your hands round your mouth to call someone far away. Changing one thing at a time is how scientists find out what really makes the difference.', 'Ta voix part dans toutes les directions : seule une petite partie arrive à la tablette. Le cône empêche le son de partir sur les côtés et en envoie plus dans une seule direction. C\'est le même son, mais mieux visé. C\'est pour ça qu\'on met ses mains autour de la bouche pour appeler quelqu\'un au loin. Changer une seule chose à la fois, c\'est la méthode des scientifiques pour trouver ce qui compte vraiment.'] },
 
-  { id: 'speed', kit: false, studio: true, pic: 'car', title: ['Speed Trap', 'Le radar'],
-    mission: ['How fast does your toy car really go? Catch it with your own speed trap.', 'À quelle vitesse roule vraiment ta petite voiture ? Flashe-la avec ton propre radar.'],
-    need: [['A toy car', 'Une petite voiture'], ['A track or a plank, and some books to make a slope', 'Une piste ou une planche, et des livres pour faire une pente'], ['Tape and a ruler', 'Du ruban adhésif et une règle'], ['A phone or tablet that films in slow motion', 'Un téléphone ou une tablette qui filme au ralenti']],
-    steps: [
-      ['speed1', 'Build a slope with the books. Stick two bits of tape across the flat part, exactly 50 cm apart.', 'Fais une pente avec les livres. Colle deux bouts de ruban en travers de la partie plate, à 50 cm exactement l\'un de l\'autre.'],
-      ['speed2', 'Prop the phone up at the side so it sees both bits of tape. Film in slow motion and let the car go.', 'Cale le téléphone sur le côté pour qu\'il voie les deux rubans. Filme au ralenti et lâche la voiture.'],
-      ['speed3', 'Open the video in the Slow-Mo Studio and choose the speed trap. Put a line on each bit of tape.', 'Ouvre la vidéo dans le Studio Ralenti et choisis le radar. Mets une ligne sur chaque ruban.'],
-      ['speed4', 'Read your speed! Now add one more book and see if the car goes faster.', 'Lis ta vitesse ! Ajoute maintenant un livre et regarde si la voiture va plus vite.']],
-    own: ['Race three cars. Is the heaviest one the fastest? Guess first, then find out.', 'Fais courir trois voitures. La plus lourde est-elle la plus rapide ? Devine d\'abord, puis vérifie.'],
-    science: ['Speed is distance divided by time. The car crosses 50 cm in a blink, far too fast for your eyes. Slow motion takes lots more pictures every second, so you can see almost exactly when it reaches each line. Real speed cameras use distance and time too.', 'La vitesse, c\'est la distance divisée par le temps. La voiture fait 50 cm en un clin d\'œil, bien trop vite pour tes yeux. Le ralenti prend beaucoup plus d\'images par seconde : tu vois presque exactement quand elle arrive à chaque ligne. Certains vrais radars utilisent aussi la distance et le temps.'] },
-
-  { id: 'tower', kit: false, pic: 'tower', title: ['Avalanche Tower', 'La tour anti-avalanche'],
-    mission: ['An avalanche is coming! Build a tower out of paper that holds a heavy book up high for 10 seconds.', 'Une avalanche arrive ! Construis une tour en papier qui tient un gros livre en hauteur pendant 10 secondes.'],
-    need: [['10 sheets of old paper', '10 feuilles de papier déjà utilisées'], ['Sticky tape', 'Du ruban adhésif'], ['A ruler', 'Une règle'], ['A heavy book', 'Un gros livre']],
-    steps: [
-      ['tower1', 'Roll a sheet of paper into a tube and tape it so it stays shut.', 'Roule une feuille en tube et colle-la pour qu\'elle reste fermée.'],
-      ['tower2', 'Make four tubes, all the same height. Stand them up in a square.', 'Fais quatre tubes de la même hauteur. Mets-les debout en carré.'],
-      ['tower3', 'Lay the book on top, gently. Count to ten!', 'Pose le livre dessus, doucement. Compte jusqu\'à dix !'],
-      ['tower4', 'Did it hold? Take the book off, tape a sheet of paper on top as a floor, and build a second storey.', 'Ça a tenu ? Enlève le livre, colle une feuille dessus comme plancher et construis un deuxième étage.']],
-    own: ['How high can you go with only 10 sheets? Measure it. Try square tubes or triangles too.', 'Jusqu\'où peux-tu monter avec seulement 10 feuilles ? Mesure. Essaie aussi des tubes carrés ou en triangle.'],
-    science: ['A flat sheet of paper flops over because it is thin and bends easily. Roll it into a tube and it can no longer fold in just one direction, so it can carry a weight pushing straight down. That is why bones, bicycle frames and chairlift pylons are often tubes.', 'Une feuille à plat s\'écroule parce qu\'elle est fine et se plie facilement. Roulée en tube, elle ne peut plus se plier d\'un seul côté : elle peut porter un poids qui appuie droit vers le bas. C\'est pour ça que les os, les cadres de vélo et les pylônes de télésiège sont souvent des tubes.'] },
-
-  { id: 'catapult', kit: false, pic: 'catapult', title: ['Snowball Catapult', 'La catapulte à boules de neige'],
-    mission: ['The yeti is hiding behind a wall of cups. Build a catapult and knock it down with paper snowballs.', 'Le yéti se cache derrière un mur de gobelets. Construis une catapulte et fais-le tomber avec des boules de neige en papier.'],
-    need: [['8 lolly sticks (or flat ice cream sticks)', '8 bâtonnets de glace'], ['5 elastic bands', '5 élastiques'], ['A plastic spoon', 'Une cuillère en plastique'], ['Paper to scrunch into snowballs, and some cups', 'Du papier à froisser en boules de neige, et des gobelets']],
-    safe: ['Paper or cotton wool only, and never at anyone\'s face or at pets.', 'Seulement du papier ou du coton, et jamais vers un visage ou un animal.'],
-    steps: [
-      ['cat1', 'Pile up six sticks. Wrap an elastic band tightly round each end.', 'Empile six bâtonnets. Serre un élastique à chaque bout.'],
-      ['cat2', 'Take the last two sticks, one on the other. Put a band round one end only.', 'Prends les deux derniers bâtonnets, l\'un sur l\'autre. Mets un élastique d\'un seul côté.'],
-      ['cat3', 'Open them like a crocodile\'s mouth and push the pile in between. Hold it there with a band.', 'Ouvre-les comme une gueule de crocodile et glisse la pile entre les deux. Fixe-la avec un élastique.'],
-      ['cat4', 'Fix the spoon to the top stick with a band. Load a snowball, press down, let go!', 'Attache la cuillère au bâtonnet du haut avec un élastique. Mets une boule de neige, appuie, lâche !']],
-    own: ['Write points on the cups and play against someone. Then move the pile and see what changes: further, or higher?', 'Écris des points sur les gobelets et joue contre quelqu\'un. Puis déplace la pile et regarde ce qui change : plus loin, ou plus haut ?'],
-    science: ['When you bend the stick you are putting energy into it, like filling a tank. Let go and it springs back, and all that energy goes into the snowball at once. The spoon is at the far end of the stick because that end moves the furthest, so it moves the fastest.', 'Quand tu plies le bâtonnet, tu y mets de l\'énergie, comme si tu remplissais un réservoir. Quand tu lâches, il se détend et toute cette énergie part d\'un coup dans la boule de neige. La cuillère est au bout du bâtonnet parce que c\'est là qu\'il bouge le plus, donc le plus vite.'] },
-
-  { id: 'controller', kit: false, pic: 'pad', title: ['Invent a Controller', 'Invente une manette'],
-    mission: ['Invent your own controller for a game in Léon\'s World. It is made of cardboard and does not have to work: real inventors start like this too.', 'Invente ta propre manette pour un jeu du Monde de Léon. Elle est en carton et n\'a pas besoin de marcher : les vrais inventeurs commencent comme ça aussi.'],
-    need: [['A cardboard box', 'Une boîte en carton'], ['Scissors, tape and pens', 'Des ciseaux, du ruban adhésif et des feutres'], ['Bottle tops, string, foil: anything that could be a button', 'Des bouchons, de la ficelle, de l\'aluminium : tout ce qui peut servir de bouton']],
-    safe: ['Thick cardboard is hard to cut. Ask a grown-up to help.', 'Le carton épais est dur à couper. Demande de l\'aide à un adulte.'],
-    steps: [
-      ['pad1', 'Pick a game. What should your hands do: steer, punch, pull, shake?', 'Choisis un jeu. Que doivent faire tes mains : tourner, frapper, tirer, secouer ?'],
-      ['pad2', 'Draw the shape on the cardboard, big enough for both hands, and cut it out.', 'Dessine la forme sur le carton, assez grande pour tes deux mains, et découpe-la.'],
-      ['pad3', 'Stick on the buttons. Write what each one does.', 'Colle les boutons. Écris à quoi sert chacun.'],
-      ['pad4', 'Pretend to play with it. Is it comfy? Can you reach everything? Change it and try again.', 'Fais semblant de jouer avec. C\'est confortable ? Tu atteins tout ? Change-la et recommence.']],
-    own: ['Add one secret button that no other controller in the world has.', 'Ajoute un bouton secret qu\'aucune autre manette au monde n\'a.'],
-    science: ['What you made is called a prototype: a quick, cheap model for finding out what is wrong before you make the real thing. Inventors often make lots of them. Every one that is not right tells you what to fix next.', 'Ce que tu as fabriqué s\'appelle un prototype : un modèle rapide et pas cher, pour trouver ce qui ne va pas avant de fabriquer le vrai. Les inventeurs en font souvent plein. Chaque essai raté te dit quoi améliorer.'] },
-
+  // Speed Trap, Avalanche Tower, Snowball Catapult and Invent a Controller were taken off the shelf on 31 Dec 2026. Their words are in the file's history, and src/worker.js still knows their ids in case a build was ever sent to one.
   { id: 'punch', kit: true, soon: true, pic: 'glove', title: ['Punch a Yeti', 'Boxe un yéti'] }
 ];
 

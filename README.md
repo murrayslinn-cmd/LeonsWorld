@@ -5,7 +5,9 @@ A little planet of games that Léon and his dad make together.
 - `public/index.html`: the front page, the Joke Machine and the Magic Show
 - `public/minigolf.html`: Mini Golf, nine holes, also in its own file
 - `public/flyover.html`: the Summer Resort from the sky, as an eagle or a camera drone, also in its own file
-- `public/dirtbike.html`: Dirt Bikes, a race down the mountain, also in its own file
+- `public/mx.html`: Dirt Bikes in 3D, a race down the mountain seen from behind the rider
+- `public/dirtbike.html`: the first Dirt Bikes, seen from the side. Kept as a menu button, and for devices without 3D
+- `public/g3.js`: the toolbox the 3D games share (picture, lights, sounds, simple shapes)
 - `public/skydive.html`: Skydiving, in the Summer Resort, also in its own file
 - `public/archery.html`: Archery, in the Summer Resort. It is a game in its own file, opened from the summer map
 - `public/leons-resort.html`: Léon's Resort, the ski resort game (it was called Léon's Line, and its saves still use `leons-line-` keys)

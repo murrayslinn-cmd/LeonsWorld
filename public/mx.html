@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Dirt Bikes</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;900&display=swap">
+</head><body>
+<canvas id="c"></canvas>
+<div id="hud" hidden>
+  <div class="chip"><small id="hT"></small><span id="time">0.0</span></div>
+  <div class="chip two"><small id="hP"></small><span id="place">1</span></div>
+  <div id="words"></div><div id="mid"></div><div id="say"></div>
+</div>
+<button id="quit" hidden></button>
+<div id="pad" hidden><div><button id="bL" aria-label="left">◀</button><button id="bR" aria-label="right">▶</button></div><div><button class="act" id="bJ"></button></div></div>
+<div class="panel" id="menu"><div id="top"></div><div class="card">
+  <p id="mText"></p>
+  <p class="small" id="mHow"></p>
+  <p class="pill small" id="mBest"></p>
+  <button class="go" id="start"></button>
+  <div class="two"><button class="alt" id="oldie"></button><button class="alt" id="home"></button></div>
+</div></div>
+<div class="panel mid" id="end" hidden><div class="card">
+  <h1 id="eTitle"></h1><div id="eBig"></div><p id="eText"></p>
+  <button class="go" id="again"></button><button class="alt" id="toMenu"></button>
+</div></div>
+<div class="panel mid" id="no3d" hidden><div class="card"><h1 id="nT"></h1><button class="go" id="nGo"></button></div></div>
+<script src="tilt.js"></script>
+<script type="module">
+import { X, $, clamp, mix, get, put, lang, stage, add, G, many, ribbon, sprinkle, tree, forest, peaks, popWord, dress, no3d, tone, noise, jingle, wake, hush } from './g3.js';
+dress();
+
+/* ===== LÉON'S DIRT BIKE RULES: change a number, save, and the race changes ===== */
+const RULES = {
+  speed: 22,          // top speed on the dirt, in metres a second (22 is about 80 km/h)
+  grassSpeed: 11,     // top speed if you leave the track
+  mudSpeed: 8,        // top speed in the mud
+  steer: 9,           // how fast the bike moves sideways
+  slide: 5.5,         // how hard a bend pushes you to the outside. Bigger = harder bends
+  hop: 5.6,           // how high a hop is
+  ramp: 7.4,          // how high a ramp throws you
+  bigJump: 11.6,      // how high a ramp throws you if you press JUMP right at the top
+  bigWindow: 0.24,    // how long before the top of the ramp a press still counts, in seconds
+  gravity: 14,
+  flipTime: 0.8,      // how long one flip takes, in seconds
+  flipBoost: 7,       // extra speed for landing a flip
+  padBoost: 9,        // extra speed from a yellow boost pad
+  wipeout: 1.7,       // seconds lost when you crash
+  robot: 67,          // Robo-Rider's time to beat, in seconds
+  width: 5            // half the width of the track, in metres
+};
+/* The track, piece by piece, from the start to the finish.
+   ['go', metres]  ['left', metres, how tight]  ['right', metres, how tight]  (how tight: 80 is gentle, 45 is sharp)
+   ['ramp']  ['log']  ['mud', where]  ['boost', where]   (where: -1 left, 0 middle, 1 right)   ['drop', metres] = a steep bit */
+const TRACK = [
+  ['go', 70], ['boost', 0], ['left', 70, 80], ['ramp'], ['right', 80, 70], ['mud', -1], ['log'], ['go', 30], ['boost', 1],
+  ['right', 60, 55], ['drop', 60], ['ramp'], ['left', 90, 60], ['mud', 1], ['mud', -1], ['log'], ['log'], ['go', 20],
+  ['left', 50, 48], ['boost', -1], ['ramp'], ['right', 100, 60], ['mud', 0], ['log'], ['drop', 50], ['boost', 0], ['ramp'],
+  ['left', 60, 55], ['right', 60, 55], ['mud', 1], ['log'], ['boost', -1], ['ramp'], ['go', 60]
+];
+/* ============================================================================ */
+
+/* ===== THE WORDS, in English and in French ===== */
+const WORDS = {
+  en: { title: 'Dirt Bikes', text: 'Race three riders down the mountain. The bike goes by itself: you steer, jump and flip.', how: 'Steer with ◀ ▶. Press JUMP to hop over logs. Press it right at the top of a ramp for a BIG jump, then again in the air to flip.', keys: 'Keys: arrows steer, Space jumps.',
+    none: 'Beat Robo-Rider: ' + RULES.robot + ' s', best: n => 'Your best: ' + n + ' s   Robo-Rider: ' + RULES.robot + ' s', start: 'Race!', oldie: 'The first Dirt Bikes', home: 'Summer Resort', quit: 'Stop', jump: 'JUMP', hT: 'Time', hP: 'Place',
+    go: 'GO!', big: 'BIG JUMP!', flip: 'FLIP!', flip2: 'DOUBLE FLIP!', boost: 'BOOST!', mud: 'Mud!', ouch: 'Wipeout!', bonk: 'Bonk!', grass: 'Back on the track!',
+    tipRamp: 'Ramp! Press JUMP at the top', tipLog: 'Log! Press JUMP to hop over', tipMud: 'Mud! Steer round it', tipBoost: 'Yellow arrows = boost!', tipAir: 'Press JUMP again to flip!',
+    places: ['', '1st', '2nd', '3rd', '4th'], win: 'You win!', done: 'Finished!', eText: (p, b) => 'You came ' + p + '. ' + b, beat: 'You beat Robo-Rider!', record: 'A new best time!', notyet: 'Robo-Rider did it in ' + RULES.robot + ' s.', again: 'Race again', menu: 'Menu',
+    noGl: 'This device cannot show the 3D race.', old: 'Play the first Dirt Bikes' },
+  fr: { title: 'Motocross', text: 'Fais la course contre trois pilotes en descendant la montagne. La moto avance toute seule : toi, tu diriges, tu sautes et tu fais des figures.', how: 'Dirige avec ◀ ▶. Appuie sur SAUT pour passer les troncs. Appuie pile en haut d\'un tremplin pour un GROS saut, puis encore en l\'air pour un salto.', keys: 'Clavier : flèches pour diriger, Espace pour sauter.',
+    none: 'Bats Robo-Pilote : ' + RULES.robot + ' s', best: n => 'Ton record : ' + n + ' s   Robo-Pilote : ' + RULES.robot + ' s', start: 'Partez !', oldie: 'Le premier Motocross', home: 'Station d\'Été', quit: 'Stop', jump: 'SAUT', hT: 'Temps', hP: 'Place',
+    go: 'PARTEZ !', big: 'GROS SAUT !', flip: 'SALTO !', flip2: 'DOUBLE SALTO !', boost: 'TURBO !', mud: 'De la boue !', ouch: 'Gamelle !', bonk: 'Boum !', grass: 'Reviens sur la piste !',
+    tipRamp: 'Tremplin ! Appuie sur SAUT en haut', tipLog: 'Un tronc ! Appuie sur SAUT', tipMud: 'De la boue ! Contourne-la', tipBoost: 'Flèches jaunes = turbo !', tipAir: 'Appuie encore sur SAUT pour un salto !',
+    places: ['', '1er', '2e', '3e', '4e'], win: 'Gagné !', done: 'Arrivé !', eText: (p, b) => 'Tu finis ' + p + '. ' + b, beat: 'Tu as battu Robo-Pilote !', record: 'Nouveau record !', notyet: 'Robo-Pilote l\'a fait en ' + RULES.robot + ' s.', again: 'Rejouer', menu: 'Menu',
+    noGl: 'Cet appareil ne peut pas afficher la course en 3D.', old: 'Jouer au premier Motocross' }
+};
+/* =============================================== */
+const T = WORDS[lang] || WORDS.en; document.documentElement.lang = lang; document.title = T.title;
+const BEST = 'leons-line-best-mx3d';   // the crew podium reads this. Lowest time wins
+const DS = 2, W = RULES.width;
+
+// ----- lay the track out: a list of points 2 metres apart, and a list of things on it -----
+const P = [], THINGS = [];
+{ let x = 0, y = 0, z = 0, th = 0; const put1 = (k, slope) => { P.push({ x, y, z, th, k }); th += k * DS; x += -Math.sin(th) * DS; z += -Math.cos(th) * DS; y -= slope * DS };
+  const run = (m, k, slope = .07) => { for (let i = 0; i < m / DS; i++) put1(k, slope) };
+  for (const [kind, a, b] of TRACK) { const s = P.length * DS;
+    if (kind === 'go') run(a, 0); else if (kind === 'left') run(a, 1 / (b || 60)); else if (kind === 'right') run(a, -1 / (b || 60)); else if (kind === 'drop') run(a, 0, .2);
+    else if (kind === 'ramp') { THINGS.push({ kind, s: s + 16 }); run(56, 0, .1) } else if (kind === 'log') { THINGS.push({ kind, s: s + 14 }); run(28, 0) }
+    else if (kind === 'mud') { THINGS.push({ kind, s: s + 12, x: (a || 0) * 2.6, r: 2.5 }); run(24, 0) } else if (kind === 'boost') { THINGS.push({ kind, s: s + 12, x: (a || 0) * 3, r: 1.7 }); run(24, 0) } }
+  run(60, 0) }
+const LEN = (P.length - 1) * DS - 60, FINISH = LEN;
+function at(s, x = 0, h = 0, out = {}) {   // where in the world is a spot on the track?
+  const f = clamp(s / DS, 0, P.length - 1.001), i = Math.floor(f), t = f - i, a = P[i], b = P[i + 1], th = a.th + (b.th - a.th) * t, rx = Math.cos(th), rz = -Math.sin(th);
+  out.x = a.x + (b.x - a.x) * t + rx * x; out.y = a.y + (b.y - a.y) * t + h; out.z = a.z + (b.z - a.z) * t + rz * x; out.th = th; out.k = a.k; out.slope = Math.atan2(b.y - a.y, DS); return out;
+}
+const RAMP_LEN = 7, RAMP_H = 1.7, rampUp = (s, t) => clamp((s - (t.s - RAMP_LEN)) / RAMP_LEN, 0, 1) * RAMP_H;
+
+// ----- the race (no drawing here, so a robot can race thousands of times) -----
+let S = null, rnd = Math.random; const key = { l: 0, r: 0 }; let jumpAsk = 0;
+function newRace() {
+  S = { phase: 'count', t: 0, count: 3.2, s: 6, x: 0, v: 0, vx: 0, h: 0, vh: 0, air: false, ground: 0, flip: 0, flips: 0, flipping: false, down: 0, time: 0, next: 0, wipe: 0, mud: 0, off: 0, said: {}, place: 4, done: false, lean: 0, big: false, crashes: 0,
+    riv: [0, 1, 2].map(i => ({ s: 6 + (i - 1) * 1.5, x: [-3, 3, -1.2][i], v: 0, top: [20.4, 19.6, 18.7][i], h: 0, vh: 0, slow: 0, next: 0, c: i, done: 0 })) };
+}
+function wipeout(word) { S.down = RULES.wipeout; S.v *= .15; S.air = false; S.h = 0; S.vh = 0; S.flipping = false; S.flip = 0; S.flips = 0; S.crashes++; say(word, '#ff7a1a', 60); fx('crash') }
+function step(dt) {
+  if (!S || S.phase === 'over') return; S.t += dt;
+  if (S.phase === 'count') { S.count -= dt; if (S.count <= 0) { S.phase = 'race'; fx('go') } return }
+  if (!S.done) S.time += dt; jumpAsk = Math.max(0, jumpAsk - dt);
+  // --- you ---
+  const R = RULES, steer = S.down > 0 || S.done ? 0 : key.r - key.l, here = P[clamp(Math.floor(S.s / DS), 0, P.length - 1)];
+  if (S.down > 0) { S.down -= dt; S.v = Math.max(0, S.v - 20 * dt) }
+  else {
+    S.mud = 0; let top = R.speed; if (Math.abs(S.x) > W) { top = R.grassSpeed; S.off += dt } else S.off = 0;
+    for (let i = S.next; i < THINGS.length && THINGS[i].s < S.s + 4; i++) { const t = THINGS[i]; if (t.kind === 'mud' && !S.air && Math.abs(S.s - t.s) < t.r && Math.abs(S.x - t.x) < t.r) { top = R.mudSpeed; S.mud = 1 } }
+    if (S.done) top = 6;
+    S.v += clamp(top - S.v, -(S.mud ? 30 : S.v > R.speed + .5 ? 3 : 12) * dt, 9 * dt);
+    S.vx = mix(S.vx, steer * R.steer * (S.air ? .45 : 1) * clamp(S.v / 10, .2, 1), dt * 9); S.x += (S.vx + here.k * S.v * R.slide * (S.air ? .4 : 1)) * dt;
+    if (Math.abs(S.x) > W + 4.2) { S.x = Math.sign(S.x) * (W + 4.2); if (S.v > 9) { S.v = 5; say(T.bonk, '#fff', 44); fx('bonk') } }
+  }
+  S.lean = mix(S.lean, steer, dt * 8);
+  const was = S.s; S.s += S.v * dt;
+  // --- the things on the track ---
+  while (S.next < THINGS.length && THINGS[S.next].s < was - 6) S.next++;
+  S.ground = 0;
+  for (let i = S.next; i < THINGS.length && THINGS[i].s < S.s + RAMP_LEN + 1; i++) { const t = THINGS[i];
+    if (t.kind === 'ramp') { if (S.s <= t.s && S.s > t.s - RAMP_LEN) S.ground = rampUp(S.s, t);
+      if (was <= t.s && S.s > t.s && !S.air && S.down <= 0) { S.big = jumpAsk > 0; jumpAsk = 0; S.air = true; S.h = RAMP_H; S.vh = S.big ? R.bigJump : R.ramp; S.flips = 0; S.flip = 0; if (S.big) say(T.big, '#ffd21f', 64); fx(S.big ? 'big' : 'ramp') } }
+    else if (t.kind === 'log') { if (was <= t.s && S.s > t.s && S.h < .55 && S.down <= 0) wipeout(T.ouch) }
+    else if (t.kind === 'boost') { if (!t.used && !S.air && Math.abs(S.s - t.s) < 2.2 && Math.abs(S.x - t.x) < t.r && S.down <= 0) { t.used = S.t; S.v = Math.min(R.speed + R.padBoost, S.v + R.padBoost); say(T.boost, '#ffd21f', 56); fx('boost') } } }
+  // --- jumping and flipping ---
+  if (jumpAsk > 0 && S.down <= 0 && !S.done) {
+    if (S.air && !S.flipping && S.h > .9) { S.flipping = true; S.flip = 0; jumpAsk = 0; fx('spin') }
+    else if (!S.air && S.ground === 0) { S.air = true; S.h = .01; S.vh = R.hop; S.flips = 0; S.big = false; jumpAsk = 0; fx('hop') } }
+  if (S.air) { S.vh -= R.gravity * dt; S.h += S.vh * dt;
+    if (S.flipping) { S.flip += dt / R.flipTime; if (S.flip >= 1) { S.flip = 0; S.flipping = false; S.flips++; say(S.flips > 1 ? T.flip2 : T.flip, '#9be04a', 56); fx('flip') } }
+    if (S.h <= S.ground && S.vh < 0) { S.air = false; S.h = 0;
+      if (S.flipping && S.flip > .14 && S.flip < .86) wipeout(T.ouch); else { S.flipping = false; S.flip = 0; if (S.flips) { S.v = Math.min(R.speed + R.padBoost + 2, S.v + R.flipBoost * S.flips); fx('boost') } fx('land') } S.flips = 0 } }
+  else S.h = S.ground;
+  // --- the other riders ---
+  for (const r of S.riv) { if (r.done) { r.v = Math.max(5, r.v - 6 * dt); r.s += r.v * dt; continue }
+    const gap = r.s - S.s, band = gap > 45 ? .86 : gap < -45 ? 1.1 : gap < -15 ? 1.04 : 1; r.slow = Math.max(0, r.slow - dt);
+    r.v += clamp(r.top * band * (r.slow > 0 ? .45 : 1) - r.v, -25 * dt, 8 * dt); const ws = r.s; r.s += r.v * dt;
+    while (r.next < THINGS.length && THINGS[r.next].s < ws) { const t = THINGS[r.next++]; if (t.kind === 'ramp') { r.h = RAMP_H; r.vh = RULES.ramp } else if (t.kind === 'log') { if (rnd() < .16) r.slow = 1.3; else { r.h = .01; r.vh = RULES.hop } } else if (t.kind === 'mud' && Math.abs(r.x - t.x) < t.r && rnd() < .5) r.slow = .9 }
+    if (r.h > 0 || r.vh > 0) { r.vh -= RULES.gravity * dt; r.h = Math.max(0, r.h + r.vh * dt); if (r.h === 0) r.vh = 0 }
+    r.x = clamp(r.x + Math.sin(S.t * (.5 + r.c * .13) + r.c * 2) * dt * 1.2, -W + 1, W - 1);
+    if (r.s >= FINISH) r.done = S.time }
+  S.place = 1 + S.riv.filter(r => r.done ? !S.done || r.done < S.doneAt : r.s > S.s).length;
+  if (!S.done && S.s >= FINISH) { S.done = true; S.doneAt = S.time; S.placeEnd = S.place; fx('finish') }
+  if (S.done) { S.after = (S.after || 0) + dt; if (S.after > 2.4) { S.phase = 'over'; finish() } }
+}
+
+// ----- noises and flying dirt -----
+let dirt = null, quietFx = false;
+function fx(what) { if (quietFx) return;
+  const p = at(S.s, S.x, S.h + .3);
+  ({ go: () => jingle([523, 523, 784], .14), hop: () => tone('triangle', 300, 600, .15, .12), ramp: () => tone('triangle', 260, 700, .3, .14), big: () => { tone('triangle', 260, 1100, .45, .16); tone('sawtooth', 120, 60, .3, .1) }, spin: () => tone('sine', 500, 900, .3, .1),
+    flip: () => jingle([784, 1047], .08), land: () => { noise(.18, .16, 500); dirt && dirt.burst(p.x, p.y, p.z, 14, 5, '#b9793d') }, boost: () => { tone('sawtooth', 200, 900, .5, .12); dirt && dirt.burst(p.x, p.y, p.z, 20, 6, '#ffd21f') },
+    crash: () => { noise(.5, .22, 700); tone('triangle', 400, 90, .5, .16); dirt && dirt.burst(p.x, p.y + .5, p.z, 50, 9, '#b9793d') }, bonk: () => noise(.2, .2, 400), finish: () => jingle([523, 659, 784, 1047, 1319], .11) })[what]?.() }
+function say(t, c, big) { if (!quietFx) popWord(t, c, big) }
+
+// ================= THE PICTURE =================
+let ST, bike, rivals = [], motor = null;
+const COLS = ['#1769e0', '#12a150', '#8b4be8'];
+function makeBike(col, helmet) {
+  const g = new X.Group(), b = new X.Group(); g.add(b); g.body = b;
+  for (const z of [-.75, .75]) { add(b, G.ring(.36, .13, 16), '#1a1a1a', [0, .46, z], [0, Math.PI / 2, 0]); add(b, G.tube(.1, .1, .16, 8), '#c9d3e6', [0, .46, z], [0, 0, Math.PI / 2]) }
+  add(b, G.box(.22, .32, 1.15), col, [0, .82, 0]); add(b, G.box(.2, .12, .5), '#1a1a1a', [0, 1.02, .28]); add(b, G.box(.3, .08, .62), col, [0, .92, -.72], [.25, 0, 0]); add(b, G.box(.3, .06, .5), col, [0, .98, .85], [-.3, 0, 0]);
+  add(b, G.tube(.04, .04, .75, 6), '#c9d3e6', [0, .9, -.62], [-.45, 0, 0]); add(b, G.tube(.035, .035, .8, 6), '#1a1a1a', [0, 1.28, -.48], [0, 0, Math.PI / 2]);
+  const r = new X.Group(); b.add(r); g.rider = r;
+  add(r, G.cap(.2, .42), col, [0, 1.5, .12], [.5, 0, 0]); add(r, G.ball(.24), helmet, [0, 1.98, -.14]); add(r, G.box(.3, .1, .16), '#1a1a1a', [0, 1.96, -.34]);
+  for (const s of [-1, 1]) { add(r, G.cap(.07, .5), col, [s * .28, 1.52, -.22], [1.15, 0, s * .3]); add(r, G.cap(.09, .45), '#12275a', [s * .2, 1.05, .12], [-.5, 0, 0]) }
+  return g;
+}
+function world() {
+  ST = stage({ sky: '#9fd8ff', fogNear: 70, fogFar: 330, fov: 64, far: 700, ground: '#5fc46a' }); const sc = ST.scene;
+  const road = [], gl = [], gr = [], bl = [], br = [], trees = [];
+  const bank = d => d <= 16 ? d / 16 * 2.5 : 2.5 + (d - 16) / 26 * 12;   // how high the ground is, this far from the edge of the track
+  P.forEach((p, i) => { const rx = Math.cos(p.th), rz = -Math.sin(p.th), e = (d, up = 0) => [p.x + rx * d, p.y + up, p.z + rz * d]; road.push([e(-W), e(W)]); gl.push([e(-W - 16, 2.5), e(-W, -.02)]); gr.push([e(W, -.02), e(W + 16, 2.5)]); bl.push([e(-W - 42, 14.5), e(-W - 16, 2.5)]); br.push([e(W + 16, 2.5), e(W + 42, 14.5)]);
+    if (i % 3 === 0) for (const sd of [-1, 1]) { const d = 6 + Math.random() * 34, inside = p.k * sd < 0; if (!inside || Math.abs(p.k) * (W + d) < .7) tree(trees, ...e(sd * (W + d), bank(d) - .2), .9 + Math.random() * .9) } });
+  sc.add(ribbon(road, ['#bd7c40', '#b27238']), ribbon(gl, ['#5fc46a', '#58bb63']), ribbon(gr, ['#5fc46a', '#58bb63']), ribbon(bl, '#4fb060'), ribbon(br, '#4fb060')); forest(sc, trees);
+  const pk = []; for (let i = 0; i < P.length; i += 70) { const p = P[i]; for (const sd of [-1, 1]) pk.push([p.x + Math.cos(p.th) * sd * (190 + Math.random() * 80), p.z - Math.sin(p.th) * sd * (190 + Math.random() * 80), 90 + Math.random() * 60, 110 + Math.random() * 70, p.y - 20]) } const e = P[P.length - 1]; pk.push([e.x - Math.sin(e.th) * 260, e.z - Math.cos(e.th) * 260, 160, 190, e.y - 30]); peaks(sc, pk);
+  // the things on the track
+  const o = {}; for (const t of THINGS) { at(t.s, t.x || 0, 0, o); const g = new X.Group(); g.position.set(o.x, o.y, o.z); g.rotation.order = 'YXZ'; g.rotation.y = o.th; g.rotation.x = o.slope; sc.add(g); t.g = g;
+    if (t.kind === 'ramp') { const a = Math.atan2(RAMP_H, RAMP_LEN), L = Math.hypot(RAMP_H, RAMP_LEN); add(g, G.box(W * 2, .25, L), '#ff7a1a', [0, RAMP_H / 2, RAMP_LEN / 2], [a, 0, 0]); for (const sx of [-W, W]) add(g, G.box(.3, RAMP_H, .3), '#12275a', [sx, RAMP_H / 2, .15]); for (let i = 0; i < 4; i++) add(g, G.box(1.4, .27, .5), '#ffd21f', [-3.3 + i * 2.2, RAMP_H * .82, RAMP_LEN * .18], [a, 0, 0]) }
+    if (t.kind === 'log') { add(g, G.tube(.42, .42, W * 2 + 1, 10), '#8a5426', [0, .42, 0], [0, 0, Math.PI / 2]); for (const sx of [-W - .5, W + .5]) add(g, G.disc(.42, 10), '#d9a566', [sx, .42, 0], [0, sx > 0 ? Math.PI / 2 : -Math.PI / 2, 0]) }
+    if (t.kind === 'mud') { add(g, G.disc(t.r, 14), '#5a3a1c', [0, .04, 0], [-Math.PI / 2, 0, 0]); add(g, G.disc(t.r * .55, 12), '#6b4726', [.3, .06, -.2], [-Math.PI / 2, 0, 0]) }
+    if (t.kind === 'boost') for (let i = 0; i < 3; i++) add(g, G.cone(t.r * .8, 1.5, 3), '#ffd21f', [0, .06, 1.6 - i * 1.6], [-Math.PI / 2, 0, 0], [1, 1, .05]) }
+  for (const [s, c1, c2] of [[8, '#c8102e', '#ffffff'], [FINISH, '#12275a', '#ffffff']]) { at(s, 0, 0, o); const g = new X.Group(); g.position.set(o.x, o.y, o.z); g.rotation.y = o.th; sc.add(g); for (const sx of [-W - .4, W + .4]) add(g, G.tube(.22, .22, 6, 8), c1, [sx, 3, 0]); for (let i = 0; i < 10; i++) add(g, G.box((W * 2 + .8) / 10, 1.1, .3), i % 2 ? c1 : c2, [-W - .4 + (i + .5) * (W * 2 + .8) / 10, 5.6, 0]) }
+  bike = makeBike('#e0162b', '#ffd21f'); sc.add(bike); rivals = COLS.map(c => { const b = makeBike(c, '#ffffff'); sc.add(b); return b });
+  dirt = sprinkle(sc, 260, '#b9793d', .32);
+}
+const o1 = {}, o2 = {}, camP = new X.Vector3(), look = new X.Vector3(); let spinShow = 0, camReady = false;
+function place(b, s, x, h, lean, pitch, bob) { at(s, x, h, o1); b.position.set(o1.x, o1.y, o1.z); b.rotation.order = 'YXZ'; b.rotation.y = o1.th; b.body.rotation.z = -lean * .32; b.body.rotation.x = o1.slope + pitch; b.body.position.y = bob }
+function draw(dt) {
+  if (!S) { // the menu: a slow look along the track
+    const s = 20 + (performance.now() / 1000 * 9) % (LEN - 60); at(s, 0, 0, o1); at(s + 30, 0, 0, o2); ST.cam.position.set(o1.x + Math.cos(o1.th) * 3, o1.y + 9, o1.z - Math.sin(o1.th) * 3); ST.cam.lookAt(o2.x, o2.y + 1, o2.z); bike.visible = false; for (const r of rivals) r.visible = false; camReady = false; return }
+  bike.visible = true; const tumble = S.down > 0 ? (RULES.wipeout - S.down) * 9 : 0, up = S.air ? clamp(S.vh / 14, -.5, .6) : 0, onRamp = S.ground > 0 && !S.air ? .24 : 0;
+  place(bike, S.s, S.x, S.h, S.lean, up + onRamp + (S.flipping ? S.flip * Math.PI * 2 : 0) + tumble, S.down > 0 ? Math.abs(Math.sin(tumble)) * .8 : Math.sin(S.t * 30) * .015 * (S.v / 20));
+  bike.rider.rotation.x = S.air ? -.25 : 0;
+  S.riv.forEach((r, i) => { rivals[i].visible = true; place(rivals[i], r.s, r.x, r.h, Math.sin(S.t * (.5 + r.c * .13) + r.c * 2) * .5, r.h > 0 ? clamp(r.vh / 14, -.4, .5) : 0, r.slow > 0 ? Math.sin(S.t * 30) * .08 : 0) });
+  if (S.v > 8 && !S.air && S.phase === 'race' && Math.random() < dt * 30) dirt.burst(bike.position.x, bike.position.y + .2, bike.position.z, 1, 2.5, S.mud ? '#5a3a1c' : Math.abs(S.x) > W ? '#5fc46a' : '#c98a4c');
+  dirt.step(dt, 7);
+  // the camera rides behind you
+  const tall = innerWidth / innerHeight < .8, back = (tall ? 8.5 : 7) + S.v * .08, hi = (tall ? 4.2 : 3.3) + S.h * .45; at(S.s - back, S.x * .72, hi, o1); at(S.s + 14, S.x * .5, 1 + S.h * .35, o2);
+  camP.set(o1.x, o1.y, o1.z); if (!camReady) { ST.cam.position.copy(camP); camReady = true } else ST.cam.position.lerp(camP, clamp(dt * 7, 0, 1)); look.set(o2.x, o2.y, o2.z); ST.cam.lookAt(look); ST.cam.rotateZ(-S.lean * .05);
+  const want = (tall ? 76 : 64) + clamp((S.v - RULES.speed) * 1.6, 0, 16); if (Math.abs(ST.cam.fov - want) > .3) { ST.cam.fov = mix(ST.cam.fov, want, dt * 4); ST.cam.updateProjectionMatrix() }
+  // the engine
+  if (motor) { try { motor.o.frequency.value = 55 + S.v * 5 + (S.air ? 40 : 0); motor.a.gain.value = S.phase === 'race' && !quietFx ? .035 : 0 } catch {} }
+}
+let hudWas = '';
+function hud() { if (!S) return;
+  let mid = '', words = ''; if (S.phase === 'count') mid = S.count > 3 ? '' : String(Math.ceil(S.count)); else if (S.t < 4.2 && S.time < 1) mid = T.go;
+  if (S.phase === 'race' && save.races < 3 && S.down <= 0) { if (S.air && !S.flipping && S.big && S.h > 1) words = T.tipAir; else for (let i = S.next; i < THINGS.length; i++) { const t = THINGS[i], d = t.s - S.s; if (d > 46) break; if (d > 2) { words = { ramp: T.tipRamp, log: T.tipLog, mud: T.tipMud, boost: T.tipBoost }[t.kind]; break } } }
+  if (S.off > 1.2) words = T.grass;
+  const tm = S.time.toFixed(1), sig = [mid, words, tm, S.place].join('|'); if (sig === hudWas) return; hudWas = sig; $('mid').textContent = mid; $('say').textContent = words; $('time').textContent = tm; $('place').textContent = T.places[S.place] }
+let last = 0;
+function frame(now) { const ms = now - last, dt = Math.min(.05, ms / 1000 || 0); last = now; ST.pace(ms); step(dt); draw(dt); hud(); ST.R.render(ST.scene, ST.cam); requestAnimationFrame(frame) }
+
+// ================= MENUS AND BUTTONS =================
+let save = { races: 0 }; try { save = Object.assign(save, JSON.parse(get('leons-world-mx3d'))) } catch {}
+function showOnly(id) { for (const p of ['menu', 'end']) $(p).hidden = p !== id; const play = !id; $('hud').hidden = $('quit').hidden = $('pad').hidden = !play }
+function menu() { S = null; const b = +get(BEST) || 0; $('mBest').textContent = b ? T.best(b.toFixed(1)) : T.none; showOnly('menu') }
+function start() { wake(); try { if (!motor) { const ac = new (window.AudioContext || window.webkitAudioContext)(), o = ac.createOscillator(), a = ac.createGain(); o.type = 'sawtooth'; a.gain.value = 0; o.connect(a).connect(ac.destination); o.start(); motor = { o, a, ac } } motor.ac.resume() } catch {}
+  for (const t of THINGS) t.used = 0; $('words').textContent = ''; hudWas = ''; newRace(); showOnly('') }
+function finish() { if (quietFx) return; save.races++; put('leons-world-mx3d', JSON.stringify(save)); const t = +S.doneAt.toFixed(1), old = +get(BEST) || 0, rec = !old || t < old; if (rec) put(BEST, t);
+  $('eTitle').textContent = S.placeEnd === 1 ? T.win : T.done; $('eBig').textContent = t.toFixed(1) + ' s'; $('eText').textContent = T.eText(T.places[S.placeEnd], t < RULES.robot ? T.beat : rec ? T.record : T.notyet); showOnly('end'); if (motor) motor.a.gain.value = 0 }
+for (const [id, k] of [['top', 'title'], ['mText', 'text'], ['start', 'start'], ['oldie', 'oldie'], ['home', 'home'], ['quit', 'quit'], ['bJ', 'jump'], ['hT', 'hT'], ['hP', 'hP'], ['again', 'again'], ['toMenu', 'menu']]) $(id).textContent = T[k];
+$('mHow').textContent = T.how + ' ' + T.keys;
+$('start').onclick = $('again').onclick = start; $('toMenu').onclick = menu; $('quit').onclick = () => { if (motor) motor.a.gain.value = 0; menu() }; $('oldie').onclick = () => { location.href = 'dirtbike.html' }; $('home').onclick = () => { location.href = 'leons-resort.html#summer' };
+const hold = (id, k) => { const b = $(id), set = v => { key[k] = v; b.classList.toggle('on', !!v) }; b.addEventListener('pointerdown', e => { e.preventDefault(); set(1); try { b.setPointerCapture(e.pointerId) } catch {} }); for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(ev, () => set(0)) };
+hold('bL', 'l'); hold('bR', 'r'); $('bJ').addEventListener('pointerdown', e => { e.preventDefault(); jumpAsk = RULES.bigWindow });
+const KEY = { ArrowLeft: 'l', a: 'l', q: 'l', ArrowRight: 'r', d: 'r' };
+addEventListener('keydown', e => { const k = KEY[e.key] || KEY[e.key.toLowerCase()]; if (k) { key[k] = 1; e.preventDefault() } if ((e.key === ' ' || e.key === 'ArrowUp') && !e.repeat) { e.preventDefault(); if (S) jumpAsk = RULES.bigWindow; else if (!$('menu').hidden) start() } });
+addEventListener('keyup', e => { const k = KEY[e.key] || KEY[e.key.toLowerCase()]; if (k) key[k] = 0 });
+addEventListener('blur', () => { key.l = key.r = 0 });
+
+// ----- for testing: mx.html#test. A robot rider. skill: 0 does nothing, 1 steers and hops, 2 also takes big jumps, flips and boosts -----
+if (location.hash === '#test') window.__mx = { get S() { return S }, THINGS, P, LEN, start, key, jump: () => { jumpAsk = RULES.bigWindow }, info: () => ST.R.info.render,
+  sim(skill, seed = 1) { quietFx = true; hush(true); let q = seed; rnd = () => { q = (q * 1664525 + 1013904223) % 4294967296; return q / 4294967296 }; for (const t of THINGS) t.used = 0; newRace(); let n = 0;
+    while (S.phase !== 'over' && n++ < 60 * 300) { key.l = key.r = 0; if (skill && S.phase === 'race') { let aim = 0; const nx = THINGS.slice(S.next).find(t => t.s > S.s - 1), d = nx ? nx.s - S.s : 99;
+        if (nx && d < 30) { if (nx.kind === 'mud') aim = nx.x > 0 ? -2.8 : nx.x < 0 ? 2.8 : 3.4; if (nx.kind === 'boost' && skill > 1) aim = nx.x; if (nx.kind === 'log' && d < S.v * .28 && d > 0 && !S.air) jumpAsk = .1; if (nx.kind === 'ramp' && skill > 1 && d < S.v * .12 && d > 0) jumpAsk = RULES.bigWindow }
+        if (skill > 1 && S.air && !S.flipping && S.h > 1 && S.vh > -2 && S.big && S.flips < 2) jumpAsk = .1;
+        const err = aim - S.x; if (err > .5) key.r = 1; else if (err < -.5) key.l = 1 }
+      step(1 / 60) }
+    const out = { time: +S.doneAt?.toFixed(1), place: S.placeEnd, crashes: S.crashes }; S = null; quietFx = false; hush(false); rnd = Math.random; key.l = key.r = 0; return out } };
+
+try { world(); menu(); if (typeof BARS !== 'undefined') BARS.sign(); requestAnimationFrame(frame) }
+catch (e) { console.error(e); no3d(T.noGl, T.old, 'dirtbike.html') }
+</script>
+</body></html>

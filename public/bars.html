@@ -80,7 +80,7 @@ async function power() {
 }
 $('power').onclick = power;
 $('flip').onclick = () => { BARS.flip() };
-$('mx').onclick = () => { location.href = 'dirtbike.html' }; $('winter').onclick = () => { location.href = 'leons-resort.html' };
+$('mx').onclick = () => { location.href = 'mx.html' }; $('winter').onclick = () => { location.href = 'leons-resort.html' };
 $('home').onclick = () => { if (parent !== window) parent.postMessage('leons-world-bench=bars', '*'); else location.href = './#workbench=bars' };
 setInterval(draw, 120);
 if (BARS.wanted()) BARS.start().then(ok => { if (ok) $('note').textContent = T.ready; draw() }); else draw();

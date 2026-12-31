@@ -35,9 +35,13 @@ const BARS = (() => {
     if (st.on) return true;
     try { if (window.DeviceMotionEvent && DeviceMotionEvent.requestPermission && (await DeviceMotionEvent.requestPermission()) !== 'granted') return false } catch { return false }
     if (!window.DeviceMotionEvent) return false;
-    addEventListener('devicemotion', move); st.on = true; put('leons-world-bars', '1'); draw(); tell(); return true;
+    addEventListener('devicemotion', move); st.on = true; put('leons-world-bars', '1'); awake(); draw(); tell(); return true;
   }
-  function stop(forget = true) { removeEventListener('devicemotion', move); setSide(0); st.on = false; st.steer = 0; if (forget) put('leons-world-bars', '0'); draw(); tell() }
+  // Nobody touches the screen while steering, so the phone would dim and lock itself mid-race. Ask it to stay awake while handlebars are on
+  let lock = null;
+  async function awake() { try { if (st.on && !lock && navigator.wakeLock && document.visibilityState === 'visible') { lock = await navigator.wakeLock.request('screen'); lock.addEventListener('release', () => { lock = null }) } } catch {} }
+  document.addEventListener('visibilitychange', awake);   // the phone lets go of it whenever the page is hidden, so ask again when it comes back
+  function stop(forget = true) { removeEventListener('devicemotion', move); setSide(0); if (lock) { try { lock.release() } catch {} lock = null } st.on = false; st.steer = 0; if (forget) put('leons-world-bars', '0'); draw(); tell() }
   // ----- the little sign that shows in a game while handlebars are on -----
   const W = { en: ['Handlebars on', 'Tap for handlebars', 'Switch off'], fr: ['Guidon activé', 'Touche pour le guidon', 'Éteindre'] }[(get('leons-world-lang') || navigator.language || 'en').toLowerCase().startsWith('fr') ? 'fr' : 'en'];
   function draw() {

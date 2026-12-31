@@ -46,7 +46,8 @@ const RULES = {
   padBoost: 9,        // extra speed from a yellow boost pad
   wipeout: 1.7,       // seconds lost when you crash
   robot: 67,          // Robo-Rider's time to beat, in seconds
-  width: 5            // half the width of the track, in metres
+  width: 5,           // half the width of the track, in metres
+  peakGap: 60         // the mountains keep at least this many metres away from the track
 };
 /* The track, piece by piece, from the start to the finish.
    ['go', metres]  ['left', metres, how tight]  ['right', metres, how tight]  (how tight: 80 is gentle, 45 is sharp)
@@ -178,7 +179,9 @@ function world() {
   P.forEach((p, i) => { const rx = Math.cos(p.th), rz = -Math.sin(p.th), e = (d, up = 0) => [p.x + rx * d, p.y + up, p.z + rz * d]; road.push([e(-W), e(W)]); gl.push([e(-W - 16, 2.5), e(-W, -.02)]); gr.push([e(W, -.02), e(W + 16, 2.5)]); bl.push([e(-W - 42, 14.5), e(-W - 16, 2.5)]); br.push([e(W + 16, 2.5), e(W + 42, 14.5)]);
     if (i % 3 === 0) for (const sd of [-1, 1]) { const d = 6 + Math.random() * 34, inside = p.k * sd < 0; if (!inside || Math.abs(p.k) * (W + d) < .7) tree(trees, ...e(sd * (W + d), bank(d) - .2), .9 + Math.random() * .9) } });
   sc.add(ribbon(road, ['#bd7c40', '#b27238']), ribbon(gl, ['#5fc46a', '#58bb63']), ribbon(gr, ['#5fc46a', '#58bb63']), ribbon(bl, '#4fb060'), ribbon(br, '#4fb060')); forest(sc, trees);
-  const pk = []; for (let i = 0; i < P.length; i += 70) { const p = P[i]; for (const sd of [-1, 1]) pk.push([p.x + Math.cos(p.th) * sd * (190 + Math.random() * 80), p.z - Math.sin(p.th) * sd * (190 + Math.random() * 80), 90 + Math.random() * 60, 110 + Math.random() * 70, p.y - 20]) } const e = P[P.length - 1]; pk.push([e.x - Math.sin(e.th) * 260, e.z - Math.cos(e.th) * 260, 160, 190, e.y - 30]); peaks(sc, pk);
+  const pk = []; for (let i = 0; i < P.length; i += 70) { const p = P[i]; for (const sd of [-1, 1]) pk.push([p.x + Math.cos(p.th) * sd * (190 + Math.random() * 80), p.z - Math.sin(p.th) * sd * (190 + Math.random() * 80), 90 + Math.random() * 60, 110 + Math.random() * 70, p.y - 20]) } const e = P[P.length - 1]; pk.push([e.x - Math.sin(e.th) * 260, e.z - Math.cos(e.th) * 260, 160, 190, e.y - 30]);
+  // a mountain must never stand on the track: the track winds, so one put beside an early stretch can land on a later one. Shrink any that come too close, and drop the ones left too small
+  const clear = pk.map(m => { let near = 1e9; for (const p of P) near = Math.min(near, Math.hypot(p.x - m[0], p.z - m[1])); const wide = Math.min(m[2], near - RULES.peakGap); return wide < 35 ? null : [m[0], m[1], wide, m[3] * wide / m[2], m[4]] }).filter(Boolean); peaks(sc, clear); world.peaks = clear;
   // the things on the track
   const o = {}; for (const t of THINGS) { at(t.s, t.x || 0, 0, o); const g = new X.Group(); g.position.set(o.x, o.y, o.z); g.rotation.order = 'YXZ'; g.rotation.y = o.th; g.rotation.x = o.slope; sc.add(g); t.g = g;
     if (t.kind === 'ramp') { const a = Math.atan2(RAMP_H, RAMP_LEN), L = Math.hypot(RAMP_H, RAMP_LEN); add(g, G.box(W * 2, .25, L), '#ff7a1a', [0, RAMP_H / 2, RAMP_LEN / 2], [a, 0, 0]); for (const sx of [-W, W]) add(g, G.box(.3, RAMP_H, .3), '#12275a', [sx, RAMP_H / 2, .15]); for (let i = 0; i < 4; i++) add(g, G.box(1.4, .27, .5), '#ffd21f', [-3.3 + i * 2.2, RAMP_H * .82, RAMP_LEN * .18], [a, 0, 0]) }
@@ -235,6 +238,7 @@ addEventListener('keyup', e => { const k = KEY[e.key] || KEY[e.key.toLowerCase()
 addEventListener('blur', () => { key.l = key.r = 0 });
 
 // ----- for testing: mx.html#test. A robot rider. skill: 0 does nothing, 1 steers and hops, 2 also takes big jumps, flips and boosts -----
+if (location.hash === '#test') window.__mxPeaks = () => { let gap = 1e9; for (const m of world.peaks || []) for (const p of P) gap = Math.min(gap, Math.hypot(p.x - m[0], p.z - m[1]) - m[2]); return { gap, n: (world.peaks || []).length } };
 if (location.hash === '#test') window.__mx = { get S() { return S }, THINGS, P, LEN, start, key, jump: () => { jumpAsk = RULES.bigWindow }, info: () => ST.R.info.render,
   sim(skill, seed = 1) { quietFx = true; hush(true); let q = seed; rnd = () => { q = (q * 1664525 + 1013904223) % 4294967296; return q / 4294967296 }; for (const t of THINGS) t.used = 0; newRace(); let n = 0;
     while (S.phase !== 'over' && n++ < 60 * 300) { key.l = key.r = 0; if (skill && S.phase === 'race') { let aim = 0; const nx = THINGS.slice(S.next).find(t => t.s > S.s - 1), d = nx ? nx.s - S.s : 99;

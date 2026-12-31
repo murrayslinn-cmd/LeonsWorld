@@ -539,7 +539,7 @@ a.go,a.alt{text-decoration:none;text-align:center;display:grid;place-items:cente
 #line iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 </style>
 <div id="knock" hidden role="status" aria-live="polite"><span id="knockText"></span><div id="knockBtns"></div></div>
-<section id="line" hidden><iframe id="game" title="Winter Resort" allow="fullscreen; microphone; accelerometer; gyroscope; gamepad"></iframe></section>
+<section id="line" hidden><iframe id="game" title="Winter Resort" allow="fullscreen; microphone; accelerometer; gyroscope; gamepad; screen-wake-lock"></iframe></section>
 
 <script src="bench.js"></script>
 <script>
@@ -1082,7 +1082,9 @@ function show() {
   for (const k in rooms) rooms[k].hidden = rooms[k] !== room;
   if (GAMES[name]) {
     const g = $('game'), want = GAMES[name][0] + (/^m\d+$/.test(what || '') ? '?m=' + what.slice(1) : name === 'slowmo' && /^[a-z0-9]+$/.test(what || '') ? '?box=' + what : '');   // #chess=m12 opens game 12 against a friend
-    if (g.getAttribute('src') !== want) g.src = want;
+    // A game can open another page inside the frame (the Handlebars page opens Dirt Bikes, a map sign opens a 3D game), so ask the frame where it really is, not where it was first sent
+    let now = null; try { const l = g.contentWindow.location; if (l.href !== 'about:blank') now = l.pathname.split('/').pop() + l.search + l.hash } catch {}
+    if (g.getAttribute('src') !== want) g.src = want; else if (now !== null && now !== want) { try { g.contentWindow.location.replace(want) } catch { g.src = want } }
     g.title = T[GAMES[name][1]]; g.focus();
   }
   hush();

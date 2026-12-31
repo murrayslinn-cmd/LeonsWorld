@@ -19,7 +19,7 @@ const PAD_RULES = {
 (() => {
   if (window.__pad || !navigator.getGamepads) return;
   const R = PAD_RULES, PID = 4477, top = parent === window, page = location.pathname.split('/').pop().replace(/\.html$/, '') || 'index';
-  const POINTING = /^(chess|draughts|four|times|target|sudoku|cards|ships|darts|hockey|foot|slowmo|chain|shout|bars)$/.test(page);   // games you play by pointing
+  const POINTING = /^(chess|draughts|four|times|target|sudoku|cards|ships|darts|slowmo|chain|shout|bars)$/.test(page);   // games you play by pointing
   const fr = (() => { try { return (localStorage.getItem('leons-world-lang') || navigator.language || 'en').toLowerCase().startsWith('fr') } catch { return false } })();
   const WORDS = fr ? { hello: 'Manette prête ! Stick : bouger. A : choisir. B : retour. Stick droit : la main qui pointe.' } : { hello: 'Controller ready! Stick: move. A: choose. B: back. Right stick: the pointing hand.' };
   const $ = i => document.getElementById(i), seen = e => !!e && !e.hidden && e.getClientRects().length > 0;
@@ -80,7 +80,7 @@ const PAD_RULES = {
     if (root && root !== document.body) { const e = [...document.querySelectorAll('#home,#worldback,.back')].find(seen); if (e) return click(e) }
     if (top) { if (location.hash && location.hash !== '#world') location.hash = '#world' } else try { parent.postMessage('leons-world-home', '*') } catch {}
   }
-  function stopGame() { for (const sel of ['#quit', '#pause', '#home', '#worldback']) { const e = [...document.querySelectorAll(sel)].find(seen); if (e) return click(e) } key('Escape', true); key('Escape', false); if (!top) try { parent.postMessage('leons-world-home', '*') } catch {} }
+  function stopGame() { for (const sel of ['#quit', '#pause', '#toMenu', '#home', '#worldback']) { const e = [...document.querySelectorAll(sel)].find(seen); if (e) return click(e) } key('Escape', true); key('Escape', false); if (!top) try { parent.postMessage('leons-world-home', '*') } catch {} }
 
   // ----- pretend keys -----
   const CODE = { ' ': 'Space', ArrowLeft: 'ArrowLeft', ArrowRight: 'ArrowRight', ArrowUp: 'ArrowUp', ArrowDown: 'ArrowDown', Shift: 'ShiftLeft', Enter: 'Enter', Escape: 'Escape' };
@@ -102,6 +102,14 @@ const PAD_RULES = {
     st.hx = Math.max(2, Math.min(innerWidth - 2, x)); st.hy = Math.max(2, Math.min(innerHeight - 2, y)); st.handT = now; pointer('pointermove', st.down || under(), st.down ? 1 : 0);
   }
   function scroller(e) { for (; e && e !== document.documentElement; e = e.parentElement) { if (e.scrollHeight > e.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(e).overflowY)) return e } return document.scrollingElement }
+
+  // ----- for games that two people play at the same moment (air hockey, table football): each controller on its own -----
+  // The game asks PADS() and gets one {x, y} per controller, each from -1 to 1. Those games move their own pieces, so no pretend arrow keys are sent for them.
+  const DIRECT = /^(hockey|foot)$/.test(page);
+  window.PADS = () => { let pads = []; try { pads = [...navigator.getGamepads()].filter(q => q && q.connected) } catch {} if (!st.using || !awake()) return [];
+    return pads.map(q => { const dz = v => Math.abs(v || 0) > R.dead ? v : 0, bt = i => !!(q.buttons[i] && q.buttons[i].pressed), std = q.mapping === 'standard'; let x = dz(q.axes[0]), y = dz(q.axes[1]);
+      if (std) { x += (bt(15) ? 1 : 0) - (bt(14) ? 1 : 0); y += (bt(13) ? 1 : 0) - (bt(12) ? 1 : 0) } else if (q.axes.length === 8) { x += Math.round(q.axes[6] || 0); y += Math.round(q.axes[7] || 0) }
+      return { x: Math.max(-1, Math.min(1, x)), y: Math.max(-1, Math.min(1, y)) } }) };
 
   // ----- read every controller that is plugged in, and add them together -----
   function read() {
@@ -139,7 +147,7 @@ const PAD_RULES = {
       if (hit('b') || hit('start')) back(root);
     } else { cur = null; st.navDir = '';
       if (POINTING) { st.handT = Math.max(st.handT, now / 1000 - R.handHides + .5); if (p.a && !st.down) press(true); if (!p.a && st.down) press(false); key(' ', !!p.x); key('Shift', !!p.b) }
-      else { key('ArrowLeft', sx < 0); key('ArrowRight', sx > 0); key('ArrowUp', sy < 0); key('ArrowDown', sy > 0);
+      else { if (!DIRECT) { key('ArrowLeft', sx < 0); key('ArrowRight', sx > 0); key('ArrowUp', sy < 0); key('ArrowDown', sy > 0) }
         if (handOut) { if (p.a && !st.down && hit('a')) press(true); if (!p.a && st.down) press(false) } else { if (st.down) press(false); key(' ', !!p.a) }
         key('Shift', !!(p.x || p.b)) }
       key('Enter', !!p.y); if (hit('start')) { letGo(); stopGame() }

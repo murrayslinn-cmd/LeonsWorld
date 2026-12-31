@@ -72,9 +72,9 @@ const RULES = {
 const MODE = 'hockey';   // this file is one of two games that share a table: 'hockey' or 'foot'
 
 const WORDS = {
-  en: { title: "Air Hockey", text: "First to 5 goals. You are orange, at the bottom.", rules: "Slide your finger to move your mallet and hit the puck into the blue goal. With two players on one tablet, each of you keeps a finger on your own half.", levels: ['Two players, one tablet', 'Easy', 'Medium', 'Hard'], arcade: 'Arcade', menu: 'Menu', again: 'Play again', none: 'Can you beat Robo-Yeti?', bestWin: l => 'Hardest Robo-Yeti beaten: ' + l,
+  en: { title: "Air Hockey", text: "First to 5 goals. You are orange, at the bottom.", rules: "Slide your finger to move your mallet and hit the puck into the blue goal. With two players on one tablet, each of you keeps a finger on your own half.", levels: ['Two players', 'Easy', 'Medium', 'Hard'], arcade: 'Arcade', menu: 'Menu', again: 'Play again', none: 'Can you beat Robo-Yeti?', bestWin: l => 'Hardest Robo-Yeti beaten: ' + l,
     goal: 'GOAL!', say: (a, b) => a + '  :  ' + b, win: 'You win!', lose: 'Robo-Yeti wins!', pWin: n => (n ? 'Blue' : 'Orange') + ' wins!' },
-  fr: { title: "Air Hockey", text: "Le premier à 5 buts gagne. Tu es orange, en bas.", rules: "Fais glisser ton doigt pour bouger ton maillet et envoie le palet dans le but bleu. À deux sur une tablette, chacun garde un doigt sur sa moitié.", levels: ['Deux joueurs, une tablette', 'Facile', 'Moyen', 'Difficile'], arcade: 'Salle de jeux', menu: 'Menu', again: 'Rejouer', none: 'Sauras-tu battre Robo-Yéti ?', bestWin: l => 'Robo-Yéti le plus fort battu : ' + l,
+  fr: { title: "Air Hockey", text: "Le premier à 5 buts gagne. Tu es orange, en bas.", rules: "Fais glisser ton doigt pour bouger ton maillet et envoie le palet dans le but bleu. À deux sur une tablette, chacun garde un doigt sur sa moitié.", levels: ['Deux joueurs', 'Facile', 'Moyen', 'Difficile'], arcade: 'Salle de jeux', menu: 'Menu', again: 'Rejouer', none: 'Sauras-tu battre Robo-Yéti ?', bestWin: l => 'Robo-Yéti le plus fort battu : ' + l,
     goal: 'BUT !', say: (a, b) => a + '  :  ' + b, win: 'Tu as gagné !', lose: 'Robo-Yéti a gagné !', pWin: n => 'Les ' + (n ? 'bleus' : 'orange') + ' gagnent !' }
 };
 const $ = i => document.getElementById(i);
@@ -150,7 +150,9 @@ function touch(e) { const p = at(e), side = level === 0 ? (p.y < 280 ? 1 : 0) : 
 cv.addEventListener('pointerdown', e => { touch(e); try { cv.setPointerCapture(e.pointerId) } catch {} }); cv.addEventListener('pointermove', e => { if (fingers.has(e.pointerId) || e.pointerType === 'mouse') { const p = at(e), side = fingers.has(e.pointerId) ? fingers.get(e.pointerId) : 0; want[side] = p } });
 for (const ev of ['pointerup', 'pointercancel']) cv.addEventListener(ev, e => { fingers.delete(e.pointerId) });
 const keys = {}; addEventListener('keydown', e => { keys[e.key] = 1; if (e.key.startsWith('Arrow')) e.preventDefault() }); addEventListener('keyup', e => { keys[e.key] = 0 });
-setInterval(() => { if (!on || !pad) return; const k = (keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0), v = (keys.ArrowDown ? 1 : 0) - (keys.ArrowUp ? 1 : 0); if (k || v) want[0] = { x: pad[0].x + k * 60, y: pad[0].y + v * 60 } }, 30);
+setInterval(() => { if (!on || !pad) return; const k = (keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0), v = (keys.ArrowDown ? 1 : 0) - (keys.ArrowUp ? 1 : 0); if (k || v) want[0] = { x: pad[0].x + k * 60, y: pad[0].y + v * 60 }
+  // game controllers (pad.js): against Robo-Yeti every controller moves orange. With two players, the first controller is orange and the second is blue
+  const sticks = window.PADS ? PADS() : []; sticks.forEach((q, i) => { const side = level === 0 && sticks.length > 1 ? i % 2 : 0; if (q.x || q.y) want[side] = { x: pad[side].x + q.x * 70, y: pad[side].y + q.y * 70 } }) }, 30);
 function menu() { on = false; menuWords(); const best = +get(BEST) || 0; $('mBest').textContent = best ? T.bestWin(T.levels[Math.min(best, 3)]) : T.none }
 for (const x of document.querySelectorAll('[data-level]')) x.onclick = () => { level = +x.dataset.level; want = [null, null]; begin() };
 $('again').onclick = begin; $('toMenu').onclick = $('toMenu2').onclick = menu; $('home').onclick = $('home2').onclick = goHome;

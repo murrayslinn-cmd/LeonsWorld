@@ -16,6 +16,7 @@ A little planet of games that Léon and his dad make together.
 - `public/bench.js`: the boxes on Léon's Workbench: what to build, in words and drawings
 - `public/chain.html`, `public/shout.html`, `public/bars.html`: the pages that go with three of the boxes (the Chain Reaction Cannon, the Shout-o-Meter, the Handlebars)
 - `public/tilt.js`: turns a phone's tilt into arrow keys, so homemade handlebars can steer a game
+- `public/pad.js`: game controller support for every page. Loaded by a script tag at the bottom of each page; it turns sticks and buttons into arrow keys, Space, clicks and a pointing hand, so games need no controller code of their own. Settings are in `PAD_RULES` at the top
 
 - `public/manifest.webmanifest` and `public/icons/`: what lets a phone install the site as an app, and the home screen icon
 - `public/sw.js`: the helper that shows notifications when the site is closed and keeps copies of pages for when there is no internet

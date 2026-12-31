@@ -85,4 +85,5 @@ $('home').onclick = () => { if (parent !== window) parent.postMessage('leons-wor
 setInterval(draw, 120);
 if (BARS.wanted()) BARS.start().then(ok => { if (ok) $('note').textContent = T.ready; draw() }); else draw();
 </script>
+<script src="pad.js"></script>
 </body></html>

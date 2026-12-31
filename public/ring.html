@@ -556,4 +556,5 @@ try {
   world(); setFoe(who); fit(); addEventListener('resize', fit); $('c').addEventListener('webglcontextlost', () => location.reload()); menu(); requestAnimationFrame(frame);
 } catch (e) { console.error(e); for (const p of PANELS) $(p).hidden = true; $('no3d').hidden = false; $('nT').textContent = T.noGl; $('nGo').textContent = T.old; $('nGo').onclick = () => { location.href = 'boxing.html' } }
 </script>
+<script src="pad.js"></script>
 </body></html>

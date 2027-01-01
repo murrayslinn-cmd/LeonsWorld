@@ -64,12 +64,12 @@ const WORDS = {
     tipEagleK: 'Arrow keys turn. Hold Space to dive down low. Let go to soar back up.', tipEagleT: 'The arrows turn. Hold DIVE to swoop down low. Let go to soar back up.',
     tipDroneK: 'Arrow keys or drag to fly. + and - zoom. Press Space to take a photo.', tipDroneT: 'Drag to fly. + and - zoom. Zoom right in, then tap PHOTO.',
     spot: n => 'You spotted ' + n + '!', all: 'YOU FOUND ALL EIGHT! Eagle eyes!', again: n => 'You already found ' + n + '.', none: 'Nothing hidden here. Look for something odd!', zoom: 'Zoom in closer first!',
-    land: n => 'Land and play ' + n, play: n => 'Play ' + n, best: 'Best', games: { mx: 'Dirt Bikes', archery: 'Archery', skydive: 'Skydiving', wake: 'Wakeboard' }, summit: 'Summit', lake: 'Lake', village: 'Village' },
+    land: n => 'Land and play ' + n, play: n => 'Play ' + n, best: 'Best', games: { mx: 'Dirt Bikes', archery: 'Archery', skydive: 'Skydiving', wake: 'Wakeboard', hoops: 'Basketball' }, summit: 'Summit', lake: 'Lake', village: 'Village' },
   fr: { eagle: 'Aigle', drone: 'Drone', found: (n, all) => 'Trouvés : ' + n + ' sur ' + all, toDrone: 'Piloter le drone', toEagle: 'Devenir l\'aigle', home: 'Station d\'Été', dive: 'PIQUE', photo: 'PHOTO',
     tipEagleK: 'Les flèches pour tourner. Garde Espace appuyé pour piquer. Lâche pour remonter.', tipEagleT: 'Les flèches pour tourner. Garde PIQUE appuyé pour descendre en piqué. Lâche pour remonter.',
     tipDroneK: 'Les flèches ou glisse pour voler. + et - pour zoomer. Espace pour prendre une photo.', tipDroneT: 'Glisse pour voler. + et - pour zoomer. Zoome à fond, puis touche PHOTO.',
     spot: n => 'Tu as trouvé ' + n + ' !', all: 'TU AS TROUVÉ LES HUIT ! Œil de lynx !', again: n => 'Tu as déjà trouvé ' + n + '.', none: 'Rien de caché ici. Cherche un truc bizarre !', zoom: 'Zoome d\'abord plus près !',
-    land: n => 'Atterrir et jouer : ' + n, play: n => 'Jouer : ' + n, best: 'Record', games: { mx: 'Motocross', archery: 'Tir à l\'arc', skydive: 'Parachutisme', wake: 'Wakeboard' }, summit: 'Sommet', lake: 'Lac', village: 'Village' }
+    land: n => 'Atterrir et jouer : ' + n, play: n => 'Jouer : ' + n, best: 'Record', games: { mx: 'Motocross', archery: 'Tir à l\'arc', skydive: 'Parachutisme', wake: 'Wakeboard', hoops: 'Basket' }, summit: 'Sommet', lake: 'Lac', village: 'Village' }
 };
 
 const $ = i => document.getElementById(i), cv = $('c'), g = cv.getContext('2d'), TAU = Math.PI * 2;
@@ -80,7 +80,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), hash = (a, b) => { const
 const MW = 2400, MH = 3000;
 const PADS = [   // where you can land, and which game opens
   { k: 'mx', x: 560, y: 2080, file: 'mx.html' }, { k: 'archery', x: 1480, y: 1760, file: 'bow.html' },
-  { k: 'skydive', x: 1880, y: 900, file: 'jump.html' }, { k: 'wake', x: 1200, y: 2330, file: 'leons-resort.html#summer' }
+  { k: 'skydive', x: 1880, y: 900, file: 'jump.html' }, { k: 'wake', x: 1200, y: 2330, file: 'leons-resort.html#summer' }, { k: 'hoops', x: 1710, y: 2190, file: 'hoops.html' }
 ];
 const TRAIL = [[1180, 470], [1010, 640], [1190, 820], [960, 1010], [1150, 1210], [860, 1400], [1010, 1620], [700, 1800], [560, 2060]];
 const LEN = []; { let d = 0; for (let i = 0; i < TRAIL.length; i++) { if (i) d += Math.hypot(TRAIL[i][0] - TRAIL[i - 1][0], TRAIL[i][1] - TRAIL[i - 1][1]); LEN.push(d) } }
@@ -165,9 +165,15 @@ function world(z) {
   for (let i = 0; i < 7; i++) { const x = 560 + (i % 4) * 110 + (i > 3 ? 50 : 0), y = 2260 + Math.floor(i / 4) * 110; box(x, y, 70, 60, 4, '#8a4f28'); poly('#b5452c', x - 8, y + 30, x + 35, y - 6, x + 78, y + 30, x + 78, y + 22, x + 35, y - 16, x - 8, y + 22); box(x + 26, y + 34, 16, 26, 2, '#ffd21f') }
   // forests
   for (let i = 0; i < 24; i++) for (let j = 0; j < 30; j++) { const h = hash(i + 40, j + 7); if (h < .62) continue; const x = i * 100 + hash(j, i) * 70, y = j * 100 + hash(i, j + 3) * 70;
-    if ((x > 640 && x < 1760 && y < 940) || (y > 2240) || (x > 1380 && x < 2100 && y > 1520 && y < 2020) || (x > 1600 && x < 2200 && y > 720 && y < 1260)) continue;
+    if ((x > 640 && x < 1760 && y < 940) || (y > 2240) || (x > 1380 && x < 2100 && y > 1520 && y < 2020) || (x > 1600 && x < 2200 && y > 720 && y < 1260) || (x > 1480 && x < 1940 && y > 2020)) continue;
     let near = false; for (const p of TRAIL) if (Math.hypot(p[0] - x, p[1] - y) < 120) near = true; if (near) continue;
     el(x + 8, y + 10, 30, 26, '#00000022'); el(x, y, 30, 30, '#1f7a45'); el(x - 6, y - 6, 18, 18, '#2a9a58') }
+  // the basketball court: the hoop at the left end, Léon shooting, Nox watching
+  box(1545, 2085, 330, 210, 14, '#1a8558'); box(1560, 2100, 300, 180, 4, '#2f8fd8'); box(1560, 2154, 120, 72, 0, '#e0601a'); el(1860, 2190, 34, 34, '#e0601a');
+  g.strokeStyle = '#fff'; g.lineWidth = 4; g.strokeRect(1560, 2100, 300, 180); g.strokeRect(1560, 2154, 120, 72); g.beginPath(); g.arc(1592, 2190, 84, -Math.PI / 2, Math.PI / 2); g.stroke(); g.beginPath(); g.arc(1680, 2190, 36, 0, TAU); g.stroke();
+  line('#f4f9ff', 6, 1578, 2168, 1578, 2212); el(1592, 2190, 11, 11, '#ff6a1a'); el(1592, 2190, 7, 7, '#2f8fd8'); box(1548, 2184, 30, 12, 3, '#3b4256');
+  at(1770, 2200, 0, () => person('#ff7a1a', '#1f4fa8')); at(1800, 2240, .4, () => { el(0, 0, 11, 7, '#24242c'); el(-11, 0, 6, 5, '#24242c'); el(-4, 0, 3, 7, '#ff7a1a') });
+  { const u = (t * .45) % 1, x = 1760 + (1592 - 1760) * Math.min(1, u / .7), k = Math.sin(Math.min(1, u / .7) * Math.PI); if (u < .78) { el(x + k * 10, 2198 + k * 14, 7, 5, '#00000022'); el(x, 2196 - k * 6, 7 + k * 5, 7 + k * 5, '#f0701c') } }
   // cows
   for (let i = 0; i < 5; i++) { const x = 820 + i * 86 + Math.sin(t * .3 + i) * 12, y = 1960 + (i * 53 % 130); at(x, y, Math.sin(i * 2) * .6, () => { el(0, 0, 22, 13, '#f4f9ff'); el(-6, -2, 6, 4, '#1b1b1b'); el(8, 3, 5, 4, '#1b1b1b'); el(22, 0, 8, 7, '#f4f9ff') }) }
   // the eight hidden things
@@ -243,7 +249,7 @@ if (matchMedia('(pointer:coarse)').matches) document.body.classList.add('touch')
 
 // the crew's best scores, shown next to each game (only on leonsworld.app, for a player who has joined)
 (async () => { try { const p = JSON.parse(get('leons-world-player')); if (!p) return; const r = await fetch('/api/board', { headers: { authorization: 'Bearer ' + p.token } }); if (!r.ok) return; const d = await r.json();
-  for (const k of ['mx', 'archery', 'skydive', 'wake']) { const top = d.games[k] && d.games[k][0]; if (top) records[k] = String(top.nickname).slice(0, 16) + '  ' + (d.lowerIsBetter.includes(k) ? top.score.toFixed(1) + ' s' : Math.round(top.score)) } } catch {} })();
+  for (const k of ['mx', 'archery', 'skydive', 'wake', 'hoops']) { const top = d.games[k] && d.games[k][0]; if (top) records[k] = String(top.nickname).slice(0, 16) + '  ' + (d.lowerIsBetter.includes(k) ? top.score.toFixed(1) + ' s' : Math.round(top.score)) } } catch {} })();
 if (location.hash.includes('test')) window.__sky = { eagle, drone, HIDDEN, PADS, key, get mode() { return mode }, get seen() { return seen } };
 hud(); requestAnimationFrame(frame);
 }

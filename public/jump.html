@@ -33,6 +33,7 @@
   <button class="go" id="again"></button><button class="alt" id="toMenu"></button>
 </div></div>
 <div class="panel mid" id="no3d" hidden><div class="card"><h1 id="nT"></h1><button class="go" id="nGo"></button></div></div>
+<script src="stick.js"></script>
 <script type="module">
 import { X, $, clamp, mix, get, put, lang, stage, add, G, many, sprinkle, tree, forest, peaks, popWord, dress, no3d, tone, noise, jingle, wake, hush } from './g3.js';
 dress();
@@ -189,6 +190,9 @@ $('start').onclick = $('again').onclick = start; $('toMenu').onclick = $('quit')
 const diveOn = () => { if (!S) return; if (S.phase === 'fall' && S.alt <= RULES.openHeight) S.pull = true; else ctl.dive = true }, diveOff = () => { ctl.dive = false };
 $('bD').addEventListener('pointerdown', e => { e.preventDefault(); diveOn(); $('bD').classList.add('on'); try { $('bD').setPointerCapture(e.pointerId) } catch {} }); for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) $('bD').addEventListener(ev, () => { diveOff(); $('bD').classList.remove('on') });
 const hold = (id, v) => { const b = $(id); b.addEventListener('pointerdown', e => { e.preventDefault(); ctl.steer = v; b.classList.add('on'); try { b.setPointerCapture(e.pointerId) } catch {} }); for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(ev, () => { if (ctl.steer === v) ctl.steer = 0; b.classList.remove('on') }) }; hold('bL', -1); hold('bR', 1);
+/* under the parachute a stick takes the place of the two arrow buttons: push it a little to turn gently */
+for (const id of ['bL', 'bR']) $(id).hidden = true; Stick({ into: $('pad').firstElementChild, sides: true, move(x) { ctl.steer = x } });
+
 let drag = null; const cv = $('c');
 cv.addEventListener('pointerdown', e => { if (!S) return; if (e.pointerType === 'mouse') { diveOn(); return } drag = { id: e.pointerId, x: e.clientX, y: e.clientY }; if (S.phase === 'canopy') ctl.steer = e.clientX < innerWidth / 2 ? -1 : 1 });
 cv.addEventListener('pointermove', e => { if (!S || S.phase !== 'fall') return; if (e.pointerType === 'mouse') ctl.mouse = [(e.clientX / innerWidth - .5) * 24, (e.clientY / innerHeight - .5) * 20]; else if (drag && drag.id === e.pointerId) { const k = 26 / Math.min(innerWidth, innerHeight); S.me.x = clamp(S.me.x + (e.clientX - drag.x) * k, -11, 11); S.me.z = clamp(S.me.z + (e.clientY - drag.y) * k, -9, 9); drag.x = e.clientX; drag.y = e.clientY } });

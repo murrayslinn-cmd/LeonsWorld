@@ -30,6 +30,7 @@
   <button class="go" id="again"></button><button class="alt" id="toMenu"></button>
 </div></div>
 <div class="panel mid" id="no3d" hidden><div class="card"><h1 id="nT"></h1><button class="go" id="nGo"></button></div></div>
+<script src="stick.js"></script>
 <script type="module">
 import { X, $, clamp, mix, get, put, lang, stage, add, G, many, sprinkle, tree, forest, peaks, popWord, dress, no3d, tone, noise, jingle, wake, hush } from './g3.js';
 dress();
@@ -323,7 +324,10 @@ $('mHow').textContent = T.how + ' ' + T.keys;
 const leave = () => { if (parent !== window) parent.postMessage('leons-world-arcade', '*'); else location.href = './#arcade' };
 $('start').onclick = $('again').onclick = start; $('toMenu').onclick = $('quit').onclick = menu; $('home').onclick = leave;
 const hold = (id, k) => { const b = $(id), set = v => { key[k] = v; b.classList.toggle('on', !!v) }; b.addEventListener('pointerdown', e => { e.preventDefault(); set(1); try { b.setPointerCapture(e.pointerId) } catch {} }); for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(ev, () => set(0)) };
-hold('bL', 'l'); hold('bR', 'r'); hold('bU', 'u'); $('bJ').addEventListener('pointerdown', e => { e.preventDefault(); jumpAsk = .15 }); $('bS').addEventListener('pointerdown', e => { e.preventDefault(); throwAsk = 1 });
+hold('bL', 'l'); hold('bR', 'r'); hold('bU', 'u');
+/* on a touch screen a stick takes the place of the three arrow buttons: push it up to walk, to the side to turn */
+for (const id of ['bL', 'bR', 'bU']) $(id).hidden = true; Stick({ into: $('pad').firstElementChild, float: $('c'), when: () => !!S && S.phase === 'play', move(x, y) { key.l = Math.max(0, -x) * Math.abs(x); key.r = Math.max(0, x) * Math.abs(x); key.u = Math.max(0, -y); key.d = Math.max(0, y) } });
+ $('bJ').addEventListener('pointerdown', e => { e.preventDefault(); jumpAsk = .15 }); $('bS').addEventListener('pointerdown', e => { e.preventDefault(); throwAsk = 1 });
 const KEY = { ArrowLeft: 'l', a: 'l', q: 'l', ArrowRight: 'r', d: 'r', ArrowUp: 'u', w: 'u', z: 'u', ArrowDown: 'd', s: 'd' };
 addEventListener('keydown', e => { const k = KEY[e.key] || KEY[e.key.toLowerCase()]; if (k) { key[k] = 1; e.preventDefault() } if (e.key === ' ' && !e.repeat) { e.preventDefault(); if (S) jumpAsk = .15; else if (!$('menu').hidden) start() } if ((e.key === 'Shift' || e.key.toLowerCase() === 'x') && !e.repeat && S) throwAsk = 1 });
 addEventListener('keyup', e => { const k = KEY[e.key] || KEY[e.key.toLowerCase()]; if (k) key[k] = 0 });

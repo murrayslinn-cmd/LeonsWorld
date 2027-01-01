@@ -25,6 +25,7 @@
 </div></div>
 <div class="panel mid" id="no3d" hidden><div class="card"><h1 id="nT"></h1><button class="go" id="nGo"></button></div></div>
 <script src="tilt.js"></script>
+<script src="stick.js"></script>
 <script type="module">
 import { X, $, clamp, mix, get, put, lang, stage, add, G, many, ribbon, sprinkle, tree, forest, peaks, popWord, dress, no3d, tone, noise, jingle, wake, hush } from './g3.js';
 dress();
@@ -62,7 +63,7 @@ const TRACK = [
 
 /* ===== THE WORDS, in English and in French ===== */
 const WORDS = {
-  en: { title: 'Dirt Bikes', text: 'Race three riders down the mountain. The bike goes by itself: you steer, jump and flip.', how: 'Steer with ◀ ▶. Press JUMP to hop over logs. Press it right at the top of a ramp for a BIG jump, then again in the air to flip.', keys: 'Keys: arrows steer, Space jumps.',
+  en: { title: 'Dirt Bikes', text: 'Race three riders down the mountain. The bike goes by itself: you steer, jump and flip.', how: 'Steer with the stick or the ◀ ▶ keys. Press JUMP to hop over logs. Press it right at the top of a ramp for a BIG jump, then again in the air to flip.', keys: 'Keys: arrows steer, Space jumps.',
     none: 'Beat Robo-Rider: ' + RULES.robot + ' s', best: n => 'Your best: ' + n + ' s   Robo-Rider: ' + RULES.robot + ' s', start: 'Race!', oldie: 'The first Dirt Bikes', home: 'Summer Resort', quit: 'Stop', jump: 'JUMP', hT: 'Time', hP: 'Place',
     go: 'GO!', big: 'BIG JUMP!', flip: 'FLIP!', flip2: 'DOUBLE FLIP!', boost: 'BOOST!', mud: 'Mud!', ouch: 'Wipeout!', bonk: 'Bonk!', grass: 'Back on the track!',
     tipRamp: 'Ramp! Press JUMP at the top', tipLog: 'Log! Press JUMP to hop over', tipMud: 'Mud! Steer round it', tipBoost: 'Yellow arrows = boost!', tipAir: 'Press JUMP again to flip!',
@@ -231,7 +232,10 @@ for (const [id, k] of [['top', 'title'], ['mText', 'text'], ['start', 'start'], 
 $('mHow').textContent = T.how + ' ' + T.keys;
 $('start').onclick = $('again').onclick = start; $('toMenu').onclick = menu; $('quit').onclick = () => { if (motor) motor.a.gain.value = 0; menu() }; $('oldie').onclick = () => { location.href = 'dirtbike.html' }; $('home').onclick = () => { location.href = 'leons-resort.html#summer' };
 const hold = (id, k) => { const b = $(id), set = v => { key[k] = v; b.classList.toggle('on', !!v) }; b.addEventListener('pointerdown', e => { e.preventDefault(); set(1); try { b.setPointerCapture(e.pointerId) } catch {} }); for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(ev, () => set(0)) };
-hold('bL', 'l'); hold('bR', 'r'); $('bJ').addEventListener('pointerdown', e => { e.preventDefault(); jumpAsk = RULES.bigWindow });
+hold('bL', 'l'); hold('bR', 'r');
+/* on a touch screen a stick takes the place of the two arrow buttons: push it a little to lean a little */
+for (const id of ['bL', 'bR']) $(id).hidden = true; Stick({ into: $('pad').firstElementChild, sides: true, float: $('c'), when: () => !!S, move(x) { key.l = Math.max(0, -x); key.r = Math.max(0, x) } });
+ $('bJ').addEventListener('pointerdown', e => { e.preventDefault(); jumpAsk = RULES.bigWindow });
 const KEY = { ArrowLeft: 'l', a: 'l', q: 'l', ArrowRight: 'r', d: 'r' };
 addEventListener('keydown', e => { const k = KEY[e.key] || KEY[e.key.toLowerCase()]; if (k) { key[k] = 1; e.preventDefault() } if ((e.key === ' ' || e.key === 'ArrowUp') && !e.repeat) { e.preventDefault(); if (S) jumpAsk = RULES.bigWindow; else if (!$('menu').hidden) start() } });
 addEventListener('keyup', e => { const k = KEY[e.key] || KEY[e.key.toLowerCase()]; if (k) key[k] = 0 });

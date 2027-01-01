@@ -19,7 +19,7 @@ const PAD_RULES = {
 (() => {
   if (window.__pad || !navigator.getGamepads) return;
   const R = PAD_RULES, PID = 4477, top = parent === window, page = location.pathname.split('/').pop().replace(/\.html$/, '') || 'index';
-  const POINTING = /^(chess|draughts|four|times|target|sudoku|cards|ships|darts|slowmo|chain|shout|bars)$/.test(page);   // games you play by pointing
+  const POINTING = /^(chess|draughts|four|times|target|sudoku|cards|ships|darts|cafe|slowmo|chain|shout|bars)$/.test(page);   // games you play by pointing
   const fr = (() => { try { return (localStorage.getItem('leons-world-lang') || navigator.language || 'en').toLowerCase().startsWith('fr') } catch { return false } })();
   const WORDS = fr ? { hello: 'Manette prête ! Stick : bouger. A : choisir. B : retour. Stick droit : la main qui pointe.' } : { hello: 'Controller ready! Stick: move. A: choose. B: back. Right stick: the pointing hand.' };
   const $ = i => document.getElementById(i), seen = e => !!e && !e.hidden && e.getClientRects().length > 0;

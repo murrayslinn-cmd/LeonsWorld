@@ -3,6 +3,7 @@
 
 /* ===== RULES: change a number, save, and the band changes ===== */
 export const BAND_RULES = {
+  most: 56,             // the most notes sounding at once. Past this the oldest one stops
   loud: 0.8,            // how loud everything is
   ahead: 0.14,          // seconds the band plans ahead. Bigger is safer on a slow tablet
   follow: 3,            // the band follows your notes once you have played this many in a bar
@@ -45,13 +46,23 @@ export function wake() {
     hiss = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const h = hiss.getChannelData(0); for (let i = 0; i < h.length; i++) h[i] = Math.random() * 2 - 1 }
   if (ac.state !== 'running') ac.resume().catch(() => {});
 }
-function amp(t, v, a, d, pan = 0, wet = true) {      // a note's loudness: up quickly, then fading away
-  const g = ac.createGain(); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(.0005, t + a + d);
-  let end = g; if (pan && ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = pan; g.connect(p); end = p } end.connect(out); if (wet) end.connect(room); return g;
+/* Each note is built from a handful of pieces. They go in a bag, and the bag is thrown away when the note has finished.
+   Without this the pieces pile up, the computer runs out of breath, and after half a minute the sound crackles and stops. */
+let bag = null, bags = [], light = false, slowFor = 0, wasA = 0, wasP = 0;
+const N = n => { bag.bits.push(n); return n }, until = t => { bag.end = Math.max(bag.end, t) }, bin = b => { for (const n of b.bits) try { n.disconnect() } catch {} b.bits = [] };
+function sweep() {
+  if (!ac) return; const t = ac.currentTime, p = performance.now() / 1000; bags = bags.filter(b => b.end + .1 > t || (bin(b), false));
+  if (ac.state === 'running' && p - wasP < 1 && !document.hidden) { slowFor = (t - wasA) < (p - wasP) * .9 ? slowFor + 1 : Math.max(0, slowFor - .25); if (slowFor >= 3 && !light) { light = true; room.disconnect(); console.warn('music: slow computer, lighter sound') } } wasA = t; wasP = p;   // the sound clock is falling behind: play fewer notes at once and leave out the echo
 }
-function osc(type, f, t, d, to, f2) { const o = ac.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d); o.connect(to); o.start(t); o.stop(t + d + .05); return o }
-function air(t, d, to, type, f, q = .8) { const s = ac.createBufferSource(), l = ac.createBiquadFilter(); s.buffer = hiss; s.loop = true; l.type = type; l.frequency.value = f; l.Q.value = q; s.connect(l); l.connect(to); s.start(t, Math.random() * .5); s.stop(t + d + .05); return l }
-function low(f, to, q = .7) { const l = ac.createBiquadFilter(); l.type = 'lowpass'; l.frequency.value = f; l.Q.value = q; l.connect(to); return l }
+setInterval(sweep, 250);
+export const load = () => ({ notes: bags.length, light });
+function amp(t, v, a, d, pan = 0, wet = true) {      // a note's loudness: up quickly, then fading away
+  const g = N(ac.createGain()); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(.0005, t + a + d);
+  let end = g; bag.gains.push(g); if (pan && ac.createStereoPanner) { const p = N(ac.createStereoPanner()); p.pan.value = pan; g.connect(p); end = p } end.connect(out); if (wet) end.connect(room); return g;
+}
+function osc(type, f, t, d, to, f2) { const o = N(ac.createOscillator()); o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d); o.connect(to); o.start(t); o.stop(t + d + .05); until(t + d + .05); return o }
+function air(t, d, to, type, f, q = .8) { const s = N(ac.createBufferSource()), l = N(ac.createBiquadFilter()); s.buffer = hiss; s.loop = true; l.type = type; l.frequency.value = f; l.Q.value = q; s.connect(l); l.connect(to); s.start(t, Math.random() * .5); s.stop(t + d + .05); until(t + d + .05); return l }
+function low(f, to, q = .7) { const l = N(ac.createBiquadFilter()); l.type = 'lowpass'; l.frequency.value = f; l.Q.value = q; l.connect(to); return l }
 function string(note, bright) {      // a plucked string, worked out once for each note and kept
   const k = note + (bright ? 'b' : 'd'); if (strings.has(k)) return strings.get(k);
   const sr = ac.sampleRate, n = sr * 1.8 | 0, b = ac.createBuffer(1, n, sr), d = b.getChannelData(0), len = Math.max(2, Math.round(sr / hz(note))), line = new Float32Array(len); let was = 0;
@@ -59,8 +70,8 @@ function string(note, bright) {      // a plucked string, worked out once for ea
   for (let i = 0, j = 0; i < n; i++) { const nx = (j + 1) % len, v = line[j]; d[i] = v; line[j] = (v + line[nx]) * .5 * .9965; j = nx }
   const fix = hz(note) * (len + .5) / sr, made = { b, fix }; strings.set(k, made); return made;
 }
-function pluck(t, note, v, d, to, bright) { const s = ac.createBufferSource(), m = string(note, bright); s.buffer = m.b; s.playbackRate.value = m.fix; s.connect(to); s.start(t); s.stop(t + d + .1) }
-let crunchCurve; function crunch(to) { const w = ac.createWaveShaper(); if (!crunchCurve) { crunchCurve = new Float32Array(1024); for (let i = 0; i < 1024; i++) { const x = i / 512 - 1; crunchCurve[i] = Math.tanh(x * 9) } } w.curve = crunchCurve; const l = low(2600, to); w.connect(l); return w }
+function pluck(t, note, v, d, to, bright) { const s = N(ac.createBufferSource()), m = string(note, bright); s.buffer = m.b; s.playbackRate.value = m.fix; s.connect(to); s.start(t); s.stop(t + d + .1); until(t + d + .1) }
+let crunchCurve; function crunch(to) { const w = N(ac.createWaveShaper()); if (!crunchCurve) { crunchCurve = new Float32Array(1024); for (let i = 0; i < 1024; i++) { const x = i / 512 - 1; crunchCurve[i] = Math.tanh(x * 9) } } w.curve = crunchCurve; const l = low(2600, to); w.connect(l); return w }
 
 const DRUMS = {
   kick: (t, v) => { const g = amp(t, 1.0 * v, .002, .26, 0, false); osc('sine', 150, t, .28, g, 42); const c = amp(t, .25 * v, .001, .02, 0, false); osc('triangle', 900, t, .02, c) },
@@ -77,16 +88,16 @@ const DRUMS = {
   stick: (t, v) => { const g = amp(t, .4 * v, .001, .04, 0); osc('square', 1900, t, .04, g, 1500) },
   bark: (t, v) => { woof(t, 57, v, .18) }
 };
-function woof(t, note, v, d) { const f = hz(note), g = amp(t, .5 * v, .012, Math.min(.3, d + .08), 0), l = ac.createBiquadFilter(); l.type = 'bandpass'; l.Q.value = 1.6; l.frequency.setValueAtTime(600, t); l.frequency.linearRampToValueAtTime(1300, t + .06); l.frequency.linearRampToValueAtTime(500, t + .2); l.connect(g); const o = osc('sawtooth', f * .8, t, .28, l); o.frequency.linearRampToValueAtTime(f * 1.06, t + .05); o.frequency.linearRampToValueAtTime(f * .94, t + .25); const n = amp(t, .1 * v, .004, .08); air(t, .1, n, 'bandpass', 1200) }
+function woof(t, note, v, d) { const f = hz(note), g = amp(t, .5 * v, .012, Math.min(.3, d + .08), 0), l = N(ac.createBiquadFilter()); l.type = 'bandpass'; l.Q.value = 1.6; l.frequency.setValueAtTime(600, t); l.frequency.linearRampToValueAtTime(1300, t + .06); l.frequency.linearRampToValueAtTime(500, t + .2); l.connect(g); const o = osc('sawtooth', f * .8, t, .28, l); o.frequency.linearRampToValueAtTime(f * 1.06, t + .05); o.frequency.linearRampToValueAtTime(f * .94, t + .25); const n = amp(t, .1 * v, .004, .08); air(t, .1, n, 'bandpass', 1200) }
 const VOICES = {
-  piano: (t, n, v, d) => { const l = Math.min(2.4, d + .5), g = amp(t, .34 * v, .003, l), f = hz(n), q = low(Math.min(9000, f * (3 + v * 5)), g); osc('triangle', f, t, l, q); const h = ac.createGain(); h.gain.value = .22; h.connect(q); osc('sine', f * 2.003, t, l, h); osc('sawtooth', f * .999, t, l, h) },
+  piano: (t, n, v, d) => { const l = Math.min(2.4, d + .5), g = amp(t, .34 * v, .003, l), f = hz(n), q = low(Math.min(9000, f * (3 + v * 5)), g); osc('triangle', f, t, l, q); const h = N(ac.createGain()); h.gain.value = .22; h.connect(q); osc('sine', f * 2.003, t, l, h); osc('sawtooth', f * .999, t, l, h) },
   guitar: (t, n, v, d) => { const g = amp(t, .2 * v, .002, Math.max(.35, Math.min(1.8, d + .5)), -.15); pluck(t, n, v, 1.7, crunch(g), true) },
   synth: (t, n, v, d) => { const l = Math.max(.25, d + .2), g = amp(t, .2 * v, .008, l, .1), f = hz(n), q = low(f * 2, g, 6); q.frequency.setValueAtTime(f * 7, t); q.frequency.exponentialRampToValueAtTime(f * 2, t + l); osc('sawtooth', f * 1.006, t, l, q); osc('sawtooth', f * .994, t, l, q); osc('square', f / 2, t, l, q) },
-  trumpet: (t, n, v, d) => { const l = Math.max(.3, d + .12), g = amp(t, .24 * v, .035, l, .1), f = hz(n), q = low(f * 2, g, 1.5); q.frequency.linearRampToValueAtTime(f * 6, t + .07); const o = osc('sawtooth', f, t, l, q), w = ac.createOscillator(), wg = ac.createGain(); w.frequency.value = 5.6; wg.gain.setValueAtTime(0, t); wg.gain.linearRampToValueAtTime(f * .012, t + .3); w.connect(wg).connect(o.frequency); w.start(t); w.stop(t + l) },
+  trumpet: (t, n, v, d) => { const l = Math.max(.3, d + .12), g = amp(t, .24 * v, .035, l, .1), f = hz(n), q = low(f * 2, g, 1.5); q.frequency.linearRampToValueAtTime(f * 6, t + .07); const o = osc('sawtooth', f, t, l, q), w = N(ac.createOscillator()), wg = N(ac.createGain()); w.frequency.value = 5.6; wg.gain.setValueAtTime(0, t); wg.gain.linearRampToValueAtTime(f * .012, t + .3); w.connect(wg).connect(o.frequency); w.start(t); w.stop(t + l); until(t + l) },
   marimba: (t, n, v) => { const f = hz(n), g = amp(t, .5 * v, .001, .5, .1), h = amp(t, .12 * v, .001, .09, .1); osc('sine', f, t, .55, g); osc('sine', f * 4, t, .1, h) },
   woof: (t, n, v, d) => woof(t, n - 12, v * 1.2, d),
   bass: (t, n, v, d) => { const l = Math.min(.9, d + .1), g = amp(t, .5 * v, .004, l, 0, false), q = low(620, g, 2); osc('sawtooth', hz(n), t, l, q); const s = amp(t, .34 * v, .004, l, 0, false); osc('sine', hz(n), t, l, s) },
-  crunch: (t, n, v, d) => { const g = amp(t, .095 * v, .003, Math.max(.16, d), -.35), c = crunch(g), h = ac.createGain(); h.gain.value = .5; h.connect(c); for (const k of [0, 7]) { osc('sawtooth', hz(n + k) * 1.002, t, Math.max(.2, d), h) } },
+  crunch: (t, n, v, d) => { const g = amp(t, .095 * v, .003, Math.max(.16, d), -.35), c = crunch(g), h = N(ac.createGain()); h.gain.value = .5; h.connect(c); for (const k of [0, 7]) { osc('sawtooth', hz(n + k) * 1.002, t, Math.max(.2, d), h) } },
   pluck: (t, n, v, d) => { const g = amp(t, .2 * v, .002, Math.max(.09, Math.min(.5, d)), -.35); pluck(t, n, v, .5, g, true) },
   organ: (t, n, v, d) => { const g = amp(t, .07 * v, .01, d + .1, .35), f = hz(n); for (const k of [1, 2, 3]) osc('sine', f * k, t, d + .1, g) },
   epiano: (t, n, v, d) => { const g = amp(t, .13 * v, .003, d + .3, .35), f = hz(n); osc('sine', f, t, d + .3, g); const h = amp(t, .04 * v, .001, .2, .35); osc('sine', f * 7, t, .2, h) },
@@ -94,7 +105,13 @@ const VOICES = {
   musicbox: (t, n, v) => { const g = amp(t, .11 * v, .001, .8, .35), f = hz(n + 12); osc('sine', f, t, .8, g); const h = amp(t, .035 * v, .001, .3, .35); osc('sine', f * 3.01, t, .3, h) }
 };
 /* One sound. voice: a name from VOICES, or 'drum', where note is the name of the drum */
-export function sound(voice, note, v = .8, d = .3, when = 0) { if (!ac) return; const t = Math.max(ac.currentTime, when || 0); v = Math.max(.05, Math.min(1, v)); try { voice === 'drum' ? (DRUMS[note] || DRUMS.snare)(t, v) : (VOICES[voice] || VOICES.piano)(t, note, v, Math.max(.05, d)) } catch {} }
+export function sound(voice, note, v = .8, d = .3, when = 0) {
+  if (!ac) return null; const t = Math.max(ac.currentTime, when || 0); v = Math.max(.05, Math.min(1, v)); bag = { bits: [], gains: [], end: t };
+  try { voice === 'drum' ? (DRUMS[note] || DRUMS.snare)(t, v) : (VOICES[voice] || VOICES.piano)(t, note, v, Math.max(.05, d)) } catch {}
+  const mine = bag; bag = null; bags.push(mine); while (bags.length > (light ? BAND_RULES.most / 2 : BAND_RULES.most)) bin(bags.shift());
+  mine.stop = (fade = .12) => { const n = ac.currentTime; for (const g of mine.gains) try { g.gain.cancelScheduledValues(n); g.gain.setTargetAtTime(0, n, fade / 3) } catch {} mine.end = Math.min(mine.end, n + fade * 2) };   // let go of a key
+  return mine;
+}
 
 // ----- the band itself: looks a little way ahead, and plays what is coming -----
 export function Band(play) {

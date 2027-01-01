@@ -12,7 +12,7 @@ function Friends(game, box) {
   let token = ''; try { token = JSON.parse(localStorage.getItem('leons-world-player')).token } catch {}
   if (!document.getElementById('frCss')) { const css = document.createElement('style'); css.id = 'frCss'; css.textContent = '.frBox{display:grid;gap:8px;text-align:left}.frBox p{margin:4px 0 0;font-weight:900;text-align:center}.frRow{display:flex;gap:8px;align-items:center;background:#fff6c8;border-radius:14px;padding:6px 6px 6px 12px;color:#12275a;font-weight:900}.frRow span{flex:1}.frBox button{border:0;cursor:pointer;background:#e4eeff;color:#12275a;border-radius:14px;min-height:48px;padding:4px 14px;font:400 21px "Lilita One",Impact,sans-serif}.frRow button{background:#12275a;color:#fff;font-size:17px;min-height:42px}.frBox .err{color:#c8102e}'; document.head.append(css) }
   const api = async (path, body) => { const r = await fetch(path, { method: body ? 'POST' : 'GET', headers: { authorization: 'Bearer ' + token, ...(body ? { 'content-type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined }); const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || 'server'); return d };
-  const go = id => { try { if (parent !== window) { parent.location.hash = game + '=m' + id; return } } catch {} location.href = location.pathname + '?m=' + id };
+  const go = id => { try { if (parent !== window) { parent.location.hash = game + '=m' + id; return } } catch {} location.href = (game === 'golf' ? 'minigolf' : game) + '.html?m=' + id };
   const mk = (tag, text, cls) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; if (tag === 'button') e.type = 'button'; return e };
   box.textContent = ''; box.className = 'frBox'; if (!token) return void box.append(mk('p', W.join)); box.append(mk('p', W.loading));
   (async () => {
@@ -28,3 +28,18 @@ function Friends(game, box) {
     box.append(err);
   })();
 }
+
+// Friends.open([['pool']]) opens a window over the page with the list for one game. Give several, each with a name, for several lists: [['golf', 'Mini Golf'], ['sail', 'Lake Sailing']].
+Friends.open = list => {
+  const fr = (() => { try { return localStorage.getItem('leons-world-lang') } catch {} })() === 'fr';
+  if (!document.getElementById('frWinCss')) { const css = document.createElement('style'); css.id = 'frWinCss'; css.textContent = '#frWin{position:fixed;inset:0;z-index:40;background:#0b1840cc;display:grid;justify-items:center;align-items:start;padding:14px;overflow-y:auto;touch-action:pan-y}#frWin>div{margin:auto 0;background:#fff;color:#12275a;border-radius:26px;padding:16px 18px 18px;width:min(480px,100%);display:grid;gap:10px;text-align:center;box-shadow:0 8px 0 #0004;font:700 17px/1.4 Nunito,system-ui,sans-serif}#frWin h2{margin:0;font:400 28px/1.1 "Lilita One",Impact,sans-serif}#frWin h3{margin:6px 0 0;font:400 21px/1.1 "Lilita One",Impact,sans-serif;color:#1769e0}#frWin .frBack{border:0;cursor:pointer;background:#e4eeff;color:#12275a;border-radius:14px;min-height:46px;font:900 17px Nunito,system-ui,sans-serif}'; document.head.append(css) }
+  const old = document.getElementById('frWin'); if (old) old.remove();
+  const win = document.createElement('div'), card = document.createElement('div'), h = document.createElement('h2'), back = document.createElement('button'); win.id = 'frWin'; h.textContent = fr ? 'Joue avec un copain' : 'Play a friend'; card.append(h);
+  for (const [game, name] of list) { if (name) { const t = document.createElement('h3'); t.textContent = name; card.append(t) } const box = document.createElement('div'); card.append(box); Friends(game, box) }
+  back.type = 'button'; back.className = 'frBack'; back.textContent = fr ? 'Retour' : 'Back'; back.onclick = () => win.remove(); card.append(back); win.append(card); win.addEventListener('pointerdown', e => e.stopPropagation()); document.body.append(win);
+};
+// A game page that loads this file as <script src="friends.js" data-game="pool"> gets a "Play a friend" button on its menu by itself.
+(() => { const me = document.currentScript, game = me && me.dataset.game; if (!game || new URLSearchParams(location.search).get('m')) return;
+  addEventListener('DOMContentLoaded', () => { const card = document.querySelector('#menu .card'); if (!card) return; const fr = (() => { try { return localStorage.getItem('leons-world-lang') } catch {} })() === 'fr', b = document.createElement('button'), alts = card.querySelectorAll(':scope > button.alt');
+    b.type = 'button'; b.id = 'frBtn'; b.textContent = fr ? 'Joue avec un copain sur une autre tablette' : 'Play a friend on another tablet'; b.style.cssText = 'background:#ffd21f;color:#12275a;border:0;border-radius:16px;min-height:50px;padding:6px 14px;font:900 17px Nunito,system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 0 #0004';
+    b.onclick = () => Friends.open([[game]]); if (alts.length) alts[alts.length - 1].before(b); else card.append(b) }) })();

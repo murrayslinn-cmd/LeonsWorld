@@ -16,10 +16,11 @@ const BOXES = {   // the boxes on Léon's Workbench that take photos and clips. 
   chain: ['Chain Reaction Cannon', 'La réaction en chaîne'], bars: ['Handlebars', 'Le guidon'], shout: ['Shout-o-Meter', 'Le cri-o-mètre']
 };
 const LETTER = { min: 3, max: 600, perDay: 3, perClass: 300, kinds: ['idea', 'question', 'problem', 'hello'] };   // letters to the people who run the class. Nobody but the class parent sees one unless the parent passes it on
-const MATCH = { games: ['chess', 'four', 'draughts', 'times', 'target', 'sudoku', 'cards', 'ships', 'pool', 'darts', 'golf'], openEach: 8, movesMax: 600, stickers: 16, keepDays: 30 };   // board games against a classmate on another tablet. Stickers are numbers from a fixed list: no typed words
+const MATCH = { games: ['chess', 'four', 'draughts', 'times', 'target', 'sudoku', 'cards', 'ships', 'pool', 'darts', 'golf', 'hoops'], openEach: 8, movesMax: 600, stickers: 16, keepDays: 30 };   // board games against a classmate on another tablet. Stickers are numbers from a fixed list: no typed words
 const MOVE = { chess: /^[a-h][1-8][a-h][1-8][nbrq]?$/, four: /^[0-6]$/, draughts: /^\d{1,2}(-\d{1,2}){1,12}$/, times: /^[01][1-9]$/, target: /^s\d{1,2}$/, sudoku: /^t\d{1,5}$/, cards: /^(d|p-([abcd][1-9p]|w[0-3]-[abcd]))$/, ships: /^[0-7][0-7]$/,
   pool: /^[0-9a-z.,;:|>-]{3,2400}$/,   // one visit to the table: each shot (angle, power) and where every ball stopped. The tablets do the physics; the server only passes it on
   darts: /^[stdbm]\d{1,2}(,[stdbm]\d{1,2}){0,2}$/,
+  hoops: /^-?\d{1,5}\.-?\d{1,5}\.-?\d{1,5}\.-?\d{1,5}\.-?\d{1,5}\.[01]$/,   // basketball, Copy my shot: one shot. Where the shooter stood, how the ball left the hands, and whether it went in, so the other tablet can show it
   golf: /^g\d{1,2}(;-?\d{1,5}\.\d{1,4}\.\d{1,7}\.-?\d{1,6}\.-?\d{1,6}\.[0-3]){0,9}$/ };   // one hole played by one player: the number of shots, then each shot (angle, power, when, where the ball stopped, what happened) so the other tablet can show it   // one visit: up to three darts, like t20,s5,d16 (single, double, triple, bull, miss)
 // Yeti Cards: 44 cards. Four colours (a b c d), each with 1 to 9 and a +2 (p), and four wild yetis (w0 to w3). The server shuffles and only tells each player their own cards.
 const CARDS = { hand: 6 };
@@ -62,9 +63,9 @@ const RUDE = ['fuck', 'shit', 'bitch', 'cunt', 'dick', 'cock', 'pussy', 'nigg', 
   'merde', 'putain', 'pute', 'salope', 'salaud', 'connard', 'connasse', 'encul', 'nique', 'couille', 'batard', 'bordel', 'zizi', 'viol', 'tuer'];
 const PUSH = { perPlayer: 6, ttl: 86400, contact: 'https://leonsworld.app',   // notifications when the site is closed. A player can switch them on for up to 6 devices
   hosts: /^(fcm\.googleapis\.com|android\.googleapis\.com|[a-z0-9.-]+\.push\.services\.mozilla\.com|[a-z0-9.-]+\.notify\.windows\.com|[a-z0-9.-]+\.push\.apple\.com)$/,   // the only places the server will ever send one to
-  arcade: ['pool', 'darts', 'golf'],
-  games: { en: { chess: 'Chess', four: 'Four in a Row', draughts: 'Draughts', times: 'Times-Table Four', target: 'Number Target', sudoku: 'Sudoku', cards: 'Yeti Cards', ships: 'Battleships', pool: 'Pool', darts: 'Darts', golf: 'Mini Golf' },
-    fr: { chess: 'Échecs', four: 'Puissance Quatre', draughts: 'Dames', times: 'Puissance Tables', target: 'Le Compte est Bon', sudoku: 'Sudoku', cards: 'Cartes Yéti', ships: 'Bataille Navale', pool: 'Billard', darts: 'Fléchettes', golf: 'Mini-golf' } },
+  arcade: ['pool', 'darts', 'golf', 'hoops'],
+  games: { en: { chess: 'Chess', four: 'Four in a Row', draughts: 'Draughts', times: 'Times-Table Four', target: 'Number Target', sudoku: 'Sudoku', cards: 'Yeti Cards', ships: 'Battleships', pool: 'Pool', darts: 'Darts', golf: 'Mini Golf', hoops: 'Basketball' },
+    fr: { chess: 'Échecs', four: 'Puissance Quatre', draughts: 'Dames', times: 'Puissance Tables', target: 'Le Compte est Bon', sudoku: 'Sudoku', cards: 'Cartes Yéti', ships: 'Bataille Navale', pool: 'Billard', darts: 'Fléchettes', golf: 'Mini-golf', hoops: 'Basket' } },
   says: { en: { invite: (n, g) => n + ' invites you to play ' + g + '!', yes: (n, g) => n + ' said yes! Time to play ' + g + '.', turn: (n, g) => 'Your turn! ' + n + ' has played in ' + g + '.', done: (n, g) => 'Your game of ' + g + ' with ' + n + ' is finished. Come and see!', test: () => 'It works! This is how you will hear that a friend wants to play.' },
     fr: { invite: (n, g) => n + ' t\'invite à jouer : ' + g + ' !', yes: (n, g) => n + ' a dit oui ! C\'est parti : ' + g + '.', turn: (n, g) => 'À toi de jouer ! ' + n + ' a joué (' + g + ').', done: (n, g) => 'Ta partie avec ' + n + ' est finie (' + g + '). Viens voir !', test: () => 'Ça marche ! C\'est comme ça que tu sauras qu\'un copain veut jouer.' } } };
 const KEY_WORDS = ['yeti', 'cookie', 'croco', 'marmotte', 'flocon', 'luge', 'igloo', 'pingouin', 'turbo', 'banane', 'pizza', 'robot', 'fusee', 'dragon', 'tigre', 'panda',

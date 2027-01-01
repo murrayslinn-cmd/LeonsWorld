@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Basketball</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;900&display=swap">
+<style>
+#meter{position:fixed;left:0;top:0;width:30px;height:170px;margin:-150px 0 0 56px;border:4px solid #12275a;border-radius:16px;background:#12275ae6;overflow:hidden;z-index:3;pointer-events:none;box-shadow:0 4px 0 #0004}
+#mRed{position:absolute;left:0;right:0;top:0;background:#ff5a4a99}#mGreen{position:absolute;left:0;right:0;background:#3fdc6a;box-shadow:0 0 12px #3fdc6a}
+#mNow{position:absolute;left:-3px;right:-3px;height:7px;margin-bottom:-3px;background:#fff;border-radius:4px;box-shadow:0 0 8px #fff}
+.tag{position:fixed;left:0;top:0;margin:-34px 0 0 0;z-index:3;pointer-events:none;white-space:nowrap;font:400 clamp(16px,3.6vw,22px) "Lilita One",Impact,sans-serif;color:#fff;-webkit-text-stroke:5px #12275a;paint-order:stroke fill}
+.tag>span{display:inline-block;transform:translateX(-50%)}#tagR span{font-size:clamp(34px,8vw,52px);color:#ff3b30;-webkit-text-stroke:7px #fff}
+#clock{position:fixed;left:50%;top:max(8px,env(safe-area-inset-top));transform:translateX(-50%);background:#12275ae6;color:#fff;border-radius:16px;padding:2px 18px;font:400 clamp(26px,6vw,40px)/1.2 "Lilita One",Impact,sans-serif;z-index:3;min-width:84px;text-align:center}
+#clock.low{background:#c8102e}
+#dots{position:fixed;left:50%;top:calc(max(8px,env(safe-area-inset-top)) + clamp(40px,8vw,58px));transform:translateX(-50%);display:flex;gap:6px;z-index:3;background:#12275ab3;border-radius:14px;padding:5px 9px}
+#dots i{width:16px;height:16px;border-radius:50%;background:#ff8a2a;border:2px solid #fff;display:block}#dots i.gold{background:#ffd21f}#dots i.off{background:#ffffff33;border-color:#ffffff55}
+#hint{position:fixed;left:50%;bottom:calc(max(12px,2vh) + 104px);transform:translateX(-50%);width:max-content;max-width:min(94vw,640px);background:#12275ad9;color:#fff;border-radius:16px;padding:7px 14px;text-align:center;font:900 clamp(13px,3vw,17px)/1.25 Nunito,system-ui,sans-serif;z-index:3;pointer-events:none}
+body .chip.two{top:66px;grid-template-columns:1fr}.chip{min-width:74px}
+#stick{position:fixed;left:0;top:0;width:110px;height:110px;margin:-55px 0 0 -55px;border-radius:50%;border:4px solid #ffffffb3;background:#12275a40;z-index:3;pointer-events:none}
+#stick i{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px;border-radius:50%;background:#ffffffe6;box-shadow:0 3px 0 #0005}
+body #pad{justify-content:flex-end}body #pad button.act{width:clamp(120px,32vw,180px)}
+#move{position:fixed;left:14px;bottom:max(16px,2.4vh);z-index:3;pointer-events:none;color:#fff;font:900 14px Nunito,sans-serif;background:#12275ab3;border-radius:14px;padding:8px 12px;max-width:40vw}
+.lv{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}.lv button,.wide{background:#e4eeff;border-radius:16px;min-height:52px;font-weight:900;padding:4px 6px;border:4px solid transparent}.lv button.won{border-color:#1a8558}
+.go small,.wide small{display:block;font:900 13px Nunito,system-ui,sans-serif;opacity:.9}.go{padding:6px 12px}.pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.wide{background:#ffd21f;width:100%}#fList{display:grid;gap:8px}#fList button{background:#e4eeff;border-radius:14px;min-height:50px;font:400 22px "Lilita One",Impact,sans-serif}
+.err{color:#c8102e}
+#vsBar{position:fixed;left:50%;top:calc(max(8px,env(safe-area-inset-top)) + 118px);transform:translateX(-50%);z-index:6;width:max-content;max-width:96vw}
+#vsTray{position:fixed;left:8px;right:8px;top:calc(max(8px,env(safe-area-inset-top)) + 172px);z-index:7;width:auto;background:#12275ae6}
+#letters{position:fixed;left:50%;top:calc(max(8px,env(safe-area-inset-top)) + 4px);transform:translateX(-50%);z-index:3;display:grid;gap:4px;background:#12275ae6;color:#fff;border-radius:16px;padding:8px 14px;font:900 15px Nunito,sans-serif;min-width:min(86vw,300px)}
+#letters div{display:flex;justify-content:space-between;gap:14px;align-items:center}#letters b{font:400 26px "Lilita One",Impact,sans-serif;letter-spacing:.18em;color:#ffffff40}#letters b u{text-decoration:none;color:#ff5a4a}
+#letters p{margin:0;text-align:center;color:#ffd21f}
+@media (max-aspect-ratio:3/4){#letters{left:8px;right:84px;transform:none;min-width:0}}
+@media (max-height:520px){#hint{bottom:calc(max(12px,2vh) + 72px)}#vsBar{top:70px;left:auto;right:8px;transform:none}}
+</style>
+</head><body>
+<canvas id="c"></canvas>
+<div id="hud" hidden>
+  <div class="chip" id="c1"><small id="s1L"></small><span id="s1">0</span></div>
+  <div class="chip two" id="c2"><small id="s2L"></small><span id="s2">0</span></div>
+  <div id="clock" hidden></div><div id="dots" hidden></div>
+  <div id="letters" hidden></div>
+  <div id="meter" hidden><div id="mRed"></div><div id="mGreen"></div><div id="mNow"></div></div>
+  <div class="tag" id="tagR" hidden><span>!</span></div><div class="tag" id="tagP" hidden><span></span></div>
+  <div id="stick" hidden><i></i></div>
+  <div id="hint" hidden></div>
+  <div id="words"></div><div id="mid"></div>
+</div>
+<div id="bar" hidden></div>
+<button id="quit" hidden></button>
+<div id="move" hidden></div>
+<div id="pad" hidden><div><button id="act" class="act"></button></div></div>
+<div class="panel" id="menu"><div id="top"></div><div class="card">
+  <p id="mText"></p>
+  <p class="small" id="mHow"></p>
+  <div class="pair"><button class="go" id="goShoot"></button><button class="go" id="goStreak" style="background:#ff7a1a;box-shadow:0 5px 0 #a64a06"></button></div>
+  <h2 id="mMatch"></h2>
+  <div class="lv" id="lv"></div>
+  <button class="wide" id="goVs"></button>
+  <p class="pill small" id="mBest"></p>
+  <button class="alt" id="home"></button>
+</div></div>
+<div class="panel mid" id="friends" hidden><div class="card">
+  <h1 id="fTitle"></h1><p class="small" id="fHow"></p><p id="fText"></p><div id="fList"></div><p class="small err" id="fErr"></p>
+  <button class="alt" id="fBack"></button>
+</div></div>
+<div class="panel mid" id="end" hidden><div class="card">
+  <h1 id="eTitle"></h1><div id="eBig"></div><p id="eText"></p>
+  <button class="go" id="again"></button><button class="alt" id="toMenu"></button>
+</div></div>
+<div class="panel mid" id="no3d" hidden><div class="card"><h1 id="nT"></h1><button class="go" id="nGo"></button></div></div>
+<script src="versus.js"></script>
+<script type="module">
+import { X, $, clamp, mix, get, put, lang, stage, add, G, many, sprinkle, forest, tree, peaks, popWord, dress, no3d, tone, noise, jingle, wake, hush } from './g3.js';
+dress();
+
+/* ===== BASKETBALL: the rules. Change a number, save, and the game changes ===== */
+const RULES = {
+  time: 45,           // Shootout: seconds on the clock
+  racks: 5,           // Shootout: how many racks of balls round the three-point line
+  perRack: 5,         // ... and how many balls on each. The last ball of a rack is golden
+  money: 2,           // points for a golden ball
+  lives: 3,           // Hot Streak: how many misses before it is over
+  jump: 0.55,         // seconds from pressing SHOOT to the top of the jump. Letting go at the top is the perfect shot
+  green: 0.17,        // how big the green zone is right under the hoop (0.17 = 17% of the jump either side of the top)
+  greenFar: 0.011,    // the green zone loses this much for each metre you stand from the hoop
+  greenMin: 0.05,     // ... but never gets smaller than this
+  wild: 0.35,         // how far short or long a badly timed shot goes. Bigger = harder
+  run: 5,             // how fast Léon runs, in metres a second
+  winAt: 11,          // 1-on-1: first to this many points wins
+  shotClock: 12,      // 1-on-1: seconds to shoot before the ball goes to the other player
+  word: 'NOX',        // Copy my shot: miss a copy and you get a letter. All the letters and you are out
+  robot: 15,          // Robo-Baller's Shootout score to beat
+  robotStreak: 8      // ... and his Hot Streak
+};
+/* ROBO-BALLER in 1-on-1, one line for each level.
+   speed: metres a second. react: how fast he follows you (bigger = sticks closer). tell: seconds he flashes red before he grabs at the ball.
+   every: he grabs every so many seconds (from, to). block: his chance of blocking a badly timed shot when he is right in front of you.
+   wind: seconds he takes to shoot (your time to jump). aim: his chance of scoring [right at the hoop, 2 points, 3 points] when nobody is near.
+   open: seconds the ball glows yellow when he swaps hands. That is when you can grab it. shy: how much a hand in his face puts him off his shot.
+   dizzy: seconds he wobbles after he grabs and misses. */
+const ROBO = [
+  { speed: 3.2, react: 3, tell: .62, every: [3.6, 5.6], block: .2, wind: .75, aim: [.85, .5, .3], open: .45, shy: .6, dizzy: 1.1 },
+  { speed: 3.9, react: 5, tell: .5, every: [2.8, 4.6], block: .4, wind: .64, aim: [.92, .62, .4], open: .36, shy: .45, dizzy: .85 },
+  { speed: 4.5, react: 7, tell: .4, every: [2.2, 3.6], block: .55, wind: .56, aim: [.96, .74, .5], open: .29, shy: .3, dizzy: .6 }
+];
+/* ============================================================================ */
+
+/* ===== THE WORDS, in English and in French ===== */
+const WORDS = {
+  en: { title: 'Basketball', court: "LÉON'S WORLD", text: 'Hold SHOOT to jump, and let go at the very top of the jump. That is the perfect shot!', how: 'Let go in the green. The green zone gets smaller the further you are from the hoop.',
+    shoot: 'Shootout', shootS: RULES.racks * RULES.perRack + ' balls, ' + RULES.time + ' seconds', streak: 'Hot Streak', streakS: 'How many before ' + RULES.lives + ' misses?', match: '1-on-1 against Robo-Baller', lv: ['Rookie', 'Pro', 'All-Star'],
+    vs: 'Copy my shot', vsS: 'Play a friend on another tablet', home: 'Back to the resort', quit: 'Stop', menu: 'Menu', again: 'Play again', back: 'Back',
+    best: (a, b, c) => 'Shootout: ' + (a || '–') + '   Hot Streak: ' + (b || '–') + '   1-on-1: ' + (c || '–'), none: 'Beat Robo-Baller: ' + RULES.robot + ' in the Shootout',
+    aShoot: 'SHOOT', aDunk: 'DUNK!', aJump: 'JUMP', aGrab: 'GRAB',
+    score: 'Score', baskets: 'Baskets', balls: 'Balls', you: 'You', robo: 'Robo', time: 'Time',
+    perfect: 'PERFECT!', swish: 'SWISH!', yes: 'Yes!', early: 'Too early', late: 'Too late', close: 'So close!', money: 'GOLDEN BALL! +' + RULES.money, fire: 'ON FIRE!', rack: 'Next rack!', buzz: 'TIME!', last: 'Last rack!',
+    hShoot: 'Hold SHOOT (or the screen), let go at the top of the jump', hStreak: 'Every basket moves you further away',
+    hAtt: 'Get past Robo and shoot. When he flashes red he is about to grab the ball: MOVE!', hDef: 'Stay between Robo and the hoop. JUMP when he shoots. GRAB the ball when it glows yellow.',
+    move: 'Drag here to move', myBall: 'Your ball!', roBall: "Robo's ball!", stolen: 'Robo grabbed it!', dodged: 'Dodged! He is off balance', blocked: 'BLOCKED!', myBlock: 'YOU BLOCKED IT!', steal: 'GOT IT!', fumble: 'Missed!', dunk: 'SLAM DUNK!', three: '3 POINTS!', two: '2 points!', slow: 'Too slow!', roScore: 'Robo scores', roThree: 'Robo scores 3!', myReb: 'He missed!', roReb: 'Missed!',
+    win: 'You win!', lose: 'Robo-Baller wins', eMatch: (a, b, l) => a + ' : ' + b + ' against ' + l + ' Robo-Baller.', eShoot: (m, n) => m + ' of ' + n + ' balls went in. ', eStreak: n => n + ' in a row. ', shootDone: 'Shootout over!', streakDone: 'Streak over!',
+    beat: 'You beat Robo-Baller!', record: 'A new best score!', notyet: n => 'Robo-Baller made ' + n + '.', next: 'Now try the next level!', top: 'You are the All-Star!',
+    fTitle: 'Copy my shot', fHow: 'Take turns. Score from anywhere, and your friend has to score from the very same spot. Miss a copy and you get a letter. Get all of ' + RULES.word.split('').join('-') + ' and you are out!', fPick: 'Who do you want to play?', fJoin: 'Join the crew on the front page to play a friend.', fAlone: 'Nobody else is in your crew yet.',
+    errs: { 'match-same': 'You already have a game going with this friend. Look in the Arcade.', 'match-many': 'Too many games open. Finish one first.', server: 'Cannot reach the server. Try again.' },
+    vSet: n => 'Go anywhere and score. ' + n + ' will have to copy it!', vAns: n => n + ' scored from here. Copy the shot or you get a letter!', vSetIn: n => 'Scored! Now ' + n + ' has to copy it.', vSetOut: n => 'Missed. ' + n + ' chooses the next shot.', vAnsIn: n => 'Copied! ' + n + ' chooses the next shot.', vAnsOut: 'Missed! You get a letter.',
+    wSetIn: (n, d) => n + ' scored from ' + d + ' m!', wSetOut: n => n + ' missed.', wAnsIn: n => n + ' copied your shot!', wAnsOut: n => n + ' missed and gets a letter!', watching: n => n + ' is shooting...', out: n => n + ' is out!', meOut: 'You are out!', arcade: 'Back to the Arcade',
+    noGl: 'This device cannot show the 3D game.', old: 'Back to the resort' },
+  fr: { title: 'Basket', court: 'LE MONDE DE LÉON', text: 'Garde le doigt sur TIRER pour sauter, et lâche tout en haut du saut. C\'est le tir parfait !', how: 'Lâche dans le vert. Plus tu es loin du panier, plus la zone verte est petite.',
+    shoot: 'Concours de tirs', shootS: RULES.racks * RULES.perRack + ' ballons, ' + RULES.time + ' secondes', streak: 'Série en feu', streakS: 'Combien avant ' + RULES.lives + ' ratés ?', match: 'Un contre un face à Robo-Basket', lv: ['Débutant', 'Pro', 'Champion'],
+    vs: 'Copie mon tir', vsS: 'Joue avec un copain sur une autre tablette', home: 'Retour à la station', quit: 'Stop', menu: 'Menu', again: 'Rejouer', back: 'Retour',
+    best: (a, b, c) => 'Concours : ' + (a || '–') + '   Série : ' + (b || '–') + '   Un contre un : ' + (c || '–'), none: 'Bats Robo-Basket : ' + RULES.robot + ' au concours de tirs',
+    aShoot: 'TIRER', aDunk: 'DUNK !', aJump: 'SAUTER', aGrab: 'PIQUER',
+    score: 'Score', baskets: 'Paniers', balls: 'Ballons', you: 'Toi', robo: 'Robo', time: 'Temps',
+    perfect: 'PARFAIT !', swish: 'SWISH !', yes: 'Panier !', early: 'Trop tôt', late: 'Trop tard', close: 'Presque !', money: 'BALLON D\'OR ! +' + RULES.money, fire: 'EN FEU !', rack: 'Chariot suivant !', buzz: 'TERMINÉ !', last: 'Dernier chariot !',
+    hShoot: 'Garde le doigt sur TIRER (ou sur l\'écran), lâche en haut du saut', hStreak: 'Chaque panier te fait reculer',
+    hAtt: 'Passe Robo et tire. Quand il devient rouge, il va piquer le ballon : BOUGE !', hDef: 'Reste entre Robo et le panier. SAUTE quand il tire. PIQUE le ballon quand il brille en jaune.',
+    move: 'Glisse ici pour bouger', myBall: 'Balle à toi !', roBall: 'Balle à Robo !', stolen: 'Robo te l\'a piqué !', dodged: 'Esquivé ! Il perd l\'équilibre', blocked: 'CONTRÉ !', myBlock: 'TU L\'AS CONTRÉ !', steal: 'PIQUÉ !', fumble: 'Raté !', dunk: 'SLAM DUNK !', three: '3 POINTS !', two: '2 points !', slow: 'Trop lent !', roScore: 'Robo marque', roThree: 'Robo marque 3 points !', myReb: 'Il a raté !', roReb: 'Raté !',
+    win: 'Tu as gagné !', lose: 'Robo-Basket gagne', eMatch: (a, b, l) => a + ' à ' + b + ' contre Robo-Basket (' + l + ').', eShoot: (m, n) => m + ' ballons sur ' + n + ' dans le panier. ', eStreak: n => n + ' à la suite. ', shootDone: 'Concours terminé !', streakDone: 'Série terminée !',
+    beat: 'Tu as battu Robo-Basket !', record: 'Nouveau record !', notyet: n => 'Robo-Basket a fait ' + n + '.', next: 'Essaie le niveau suivant !', top: 'C\'est toi le champion !',
+    fTitle: 'Copie mon tir', fHow: 'Chacun son tour. Marque d\'où tu veux : ton copain doit marquer exactement du même endroit. S\'il rate, il prend une lettre. Celui qui a ' + RULES.word.split('').join('-') + ' a perdu !', fPick: 'Avec qui veux-tu jouer ?', fJoin: 'Rejoins la bande sur la page d\'accueil pour jouer avec un copain.', fAlone: 'Il n\'y a encore personne d\'autre dans ta bande.',
+    errs: { 'match-same': 'Tu as déjà une partie en cours avec ce copain. Regarde dans la Salle de jeux.', 'match-many': 'Trop de parties en cours. Finis-en une d\'abord.', server: 'Impossible de joindre le serveur. Réessaie.' },
+    vSet: n => 'Va où tu veux et marque. ' + n + ' devra copier ton tir !', vAns: n => n + ' a marqué d\'ici. Copie son tir, sinon tu prends une lettre !', vSetIn: n => 'Marqué ! ' + n + ' doit maintenant le copier.', vSetOut: n => 'Raté. ' + n + ' choisit le prochain tir.', vAnsIn: n => 'Copié ! ' + n + ' choisit le prochain tir.', vAnsOut: 'Raté ! Tu prends une lettre.',
+    wSetIn: (n, d) => n + ' a marqué à ' + d + ' m !', wSetOut: n => n + ' a raté.', wAnsIn: n => n + ' a copié ton tir !', wAnsOut: n => n + ' a raté et prend une lettre !', watching: n => n + ' tire...', out: n => n + ' est éliminé !', meOut: 'Tu es éliminé !', arcade: 'Retour à la Salle de jeux',
+    noGl: 'Cet appareil ne peut pas afficher le jeu en 3D.', old: 'Retour à la station' }
+};
+/* =============================================== */
+const T = WORDS[lang] || WORDS.en; document.documentElement.lang = lang; document.title = T.title;
+const BEST = { shoot: 'leons-line-best-hoops', streak: 'leons-line-best-hoops-streak', match: 'leons-line-best-hoops-match' };   // the crew podium reads these. Highest wins. The match one is the hardest level beaten (1, 2 or 3)
+
+// ----- the court, in metres. The hoop is at the middle (0, 0); +z runs away from it down the court, +x is to the right as you face it from the court -----
+const RAD = Math.PI / 180, G9 = 9.8, HY = 3.05, RIM = .25, TUBE = .02, BR = .13, BW = .9, BY0 = 2.85, BY1 = 3.9, BZ0 = -.45, BZ1 = -.4, ARC = 6.25, XM = 7.5, Z0 = -1.6, Z1 = 12.4, REL = 2.2, APEX = .55, LEON = .8, STEP = 1 / 240;
+let rnd = Math.random, quietFx = false;
+const say = (t, c, big, x, y) => { if (!quietFx) popWord(t, c, big, x, y) };
+const FX = { shoot: () => noise(.1, .08, 1800), net: () => { noise(.3, .32, 5200); tone('sine', 900, 380, .2, .05) }, rim: () => { tone('square', 520, 380, .09, .08); noise(.06, .12, 2500) }, board: () => { tone('square', 180, 120, .1, .1); noise(.08, .14, 700) }, floor: () => { tone('sine', 150, 70, .14, .18); noise(.05, .1, 500) },
+  buzz: () => { tone('sawtooth', 220, 210, .9, .16); tone('square', 110, 105, .9, .1) }, warn: () => { tone('square', 880, 880, .09, .12); tone('square', 880, 880, .09, .12, .13) }, whistle: () => tone('sine', 2100, 2350, .22, .09), woof: () => { tone('sawtooth', 320, 160, .12, .12); tone('sawtooth', 300, 150, .12, .12, .16) },
+  cheer: () => jingle([784, 988, 1175], .09), bad: () => tone('sawtooth', 240, 110, .35, .12), slam: () => { tone('square', 140, 50, .3, .25); noise(.25, .35, 900); jingle([523, 784, 1047, 1568], .08) }, swat: () => { noise(.12, .35, 1400); tone('square', 300, 90, .2, .15) }, perfect: () => tone('triangle', 1319, 1760, .16, .1) };
+const fx = k => { if (!quietFx) FX[k]() };
+
+// ================= THE BALL. Only + - x / and square roots from here on, so two tablets work out exactly the same flight =================
+// A shot is five whole numbers: where the shooter stands (x, z, in millimetres) and how fast the ball leaves (x, up, z, in millimetres a second).
+const green = (d, c = 0) => Math.max(RULES.greenMin, RULES.green - RULES.greenFar * d) * (1 - .6 * c);   // half the green zone, for a shot from d metres with a defender this close (c: 0 nobody, 1 in your face)
+function aimAt(px, pz, k = 1, side = 0) {   // the perfect shot from where a player stands. k: a bit too soft (under 1) or too hard (over 1). side: how far off line, in radians
+  const d0 = Math.hypot(px, pz) || .001, x0 = px - px / d0 * .3, z0 = pz - pz / d0 * .3, d = Math.max(.25, Math.hypot(x0, z0)), dh = HY - REL;
+  const ph = clamp(50 - (d - 5), 46, 50) * RAD, dt = d + .03, tth = Math.tan(ph) + 2 * dh / dt, c = 1 / Math.sqrt(1 + tth * tth), v = Math.sqrt(G9 * dt * dt / (2 * c * c * (dt * tth - dh))) * k, vh = v * c;   // the ball comes down into the hoop at about 50 degrees, steep enough to clear the front of the rim
+  const ux = -x0 / d, uz = -z0 / d, cs = Math.cos(side), sn = Math.sin(side);
+  return [Math.round(px * 1000), Math.round(pz * 1000), Math.round((ux * cs - uz * sn) * vh * 1000), Math.round(v * tth * c * 1000), Math.round((ux * sn + uz * cs) * vh * 1000)];
+}
+function ballFrom(q) { const px = q[0] / 1000, pz = q[1] / 1000, d = Math.sqrt(px * px + pz * pz) || .001; return { x: px - px / d * .3, y: REL, z: pz - pz / d * .3, vx: q[2] / 1000, vy: q[3] / 1000, vz: q[4] / 1000, t: 0, made: false, rim: 0, board: 0, floor: 0, done: false, hit: '' } }
+function simStep(b) {   // one 240th of a second of flight: gravity, the backboard, the rim, the net, the floor
+  b.hit = ''; b.vy -= G9 * STEP; const py = b.y; b.x += b.vx * STEP; b.y += b.vy * STEP; b.z += b.vz * STEP; b.t += STEP;
+  const cx = b.x < -BW ? -BW : b.x > BW ? BW : b.x, cy = b.y < BY0 ? BY0 : b.y > BY1 ? BY1 : b.y, cz = b.z < BZ0 ? BZ0 : b.z > BZ1 ? BZ1 : b.z;
+  let dx = b.x - cx, dy = b.y - cy, dz = b.z - cz, d2 = dx * dx + dy * dy + dz * dz;
+  if (d2 < BR * BR) { if (d2 > 1e-10) { const d = Math.sqrt(d2), nx = dx / d, ny = dy / d, nz = dz / d, vn = b.vx * nx + b.vy * ny + b.vz * nz; b.x = cx + nx * BR; b.y = cy + ny * BR; b.z = cz + nz * BR; if (vn < 0) { b.vx -= 1.6 * vn * nx; b.vy -= 1.6 * vn * ny; b.vz -= 1.6 * vn * nz; b.board++; b.hit = 'board' } } else { b.z = BZ1 + BR; b.vz = Math.abs(b.vz) * .6 } }
+  const rho = Math.sqrt(b.x * b.x + b.z * b.z);
+  if (rho > 1e-6) { const qx = b.x / rho * RIM, qz = b.z / rho * RIM, R = BR + TUBE; dx = b.x - qx; dy = b.y - HY; dz = b.z - qz; d2 = dx * dx + dy * dy + dz * dz;
+    if (d2 < R * R && d2 > 1e-10) { const d = Math.sqrt(d2), nx = dx / d, ny = dy / d, nz = dz / d, vn = b.vx * nx + b.vy * ny + b.vz * nz; b.x = qx + nx * R; b.y = HY + ny * R; b.z = qz + nz * R; if (vn < 0) { b.vx -= 1.55 * vn * nx; b.vy -= 1.55 * vn * ny; b.vz -= 1.55 * vn * nz; b.rim++; b.hit = 'rim' } } }
+  if (!b.made && !b.floor && py > HY && b.y <= HY && rho < RIM) { b.made = true; b.hit = 'net'; b.vx *= .3; b.vz *= .3; if (b.vy < -4) b.vy = -4 }
+  if (b.y < BR) { b.y = BR; if (b.vy < 0) { if (!b.hit) b.hit = 'floor'; b.floor++; b.vy = -b.vy * .72; b.vx *= .8; b.vz *= .8; if (b.vy < .6) b.vy = 0 } }
+  if (b.floor >= 3 || b.t > 9) b.done = true;
+}
+function foresee(q) { const b = ballFrom(q); while (!b.done && !b.floor) simStep(b); return { made: b.made, swish: b.made && !b.rim && !b.board, rim: b.rim, board: b.board } }
+function shotFrom(px, pz, e, c = 0) {   // e: when the button was let go (0 = the very top of the jump, -0.2 = early, +0.2 = late)
+  const d = Math.hypot(px, pz), g = green(d, c), over = Math.abs(e) - g; let k = 1 + (rnd() - .5) * .006, side = 0;
+  if (over > 0) { const err = Math.min(.6, over) * Math.sign(e); k = 1 + err * RULES.wild; side = (rnd() * 2 - 1) * Math.abs(err) * .5 }
+  return { q: aimAt(px, pz, k, side), perfect: over <= 0, e };
+}
+function roboShot(px, pz, want) {   // Robo's shot: look for one that does what the dice said (in or out)
+  let q = aimAt(px, pz); if (want && foresee(q).made) return q;
+  for (let i = 0; i < 14; i++) { const s = rnd() < .5 ? -1 : 1; q = want ? aimAt(px, pz, 1 + (rnd() - .5) * .01, (rnd() - .5) * .01) : aimAt(px, pz, 1 + s * (.035 + rnd() * .05), (rnd() - .5) * .08); if (foresee(q).made === want) return q }
+  return q;
+}
+const swat = p => { const d = Math.hypot(p.x, p.z) || 1; return [Math.round(p.x * 1000), Math.round(p.z * 1000), Math.round(p.x / d * 3500 + (rnd() - .5) * 2000), 3800, Math.round(p.z / d * 3500)] };   // a blocked ball flies back up the court
+
+// ================= THE GAME (no drawing here, so a robot can play it) =================
+let S = null, me = null, ro = null, pal = null, cheer = 0, netT = 0, fire = 0; const balls = [];
+const key = { l: 0, r: 0, u: 0, d: 0 }, joy = { x: 0, y: 0, id: -1, ox: 0, oy: 0 };
+const mkP = (x, z) => ({ x, z, face: 0, want: 0, air: 0, jt: 0, h: 0, relH: 0, fall: 0, run: 0, stun: 0 });   // air: 0 on the ground, 1 jumping with the ball, 2 coming down
+const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), dHoop = p => Math.hypot(p.x, p.z);
+const faceTo = (p, x, z) => { if (Math.hypot(x - p.x, z - p.z) > .05) p.want = Math.atan2(-(x - p.x), -(z - p.z)) };
+function jumpStart(p) { if (p.air || p.stun > 0) return false; p.air = 1; p.jt = 0; return true }
+function jumpStep(p, dt) {   // true at the moment the jump has run out
+  if (p.air === 2) { p.fall -= dt; p.h = p.relH * clamp(p.fall / .26, 0, 1) ** 1.5; if (p.fall <= 0) { p.h = 0; p.air = 0 } return false }
+  if (p.air !== 1) return false; p.jt += dt; const m = p.jt / RULES.jump; p.h = APEX * Math.max(0, 1 - (m - 1) ** 2 * (m > 1 ? .6 : 1)); return m >= 1.5;
+}
+function jumpEnd(p) { const e = clamp(p.jt / RULES.jump, 0, 1.5) - 1; p.air = 2; p.relH = p.h; p.fall = .26; return e }
+function moveTo(p, x, z, sp, dt) { const dx = x - p.x, dz = z - p.z, d = Math.hypot(dx, dz); if (d < .12) { p.run = 0; return true } const s = Math.min(d, sp * dt); p.x += dx / d * s; p.z += dz / d * s; p.run = 1; return d < .25 }
+function throwBall(q, o = {}) { balls.push({ b: ballFrom(q), acc: 0, o, told: false, spin: rnd() * 6 }); fx('shoot') }
+function stepBalls(dt) {
+  for (const B of balls.slice()) { const b = B.b; B.acc += dt; let guard = 0;
+    while (B.acc >= STEP && !b.done && guard++ < 40) { B.acc -= STEP; simStep(b); if (!b.hit) continue;
+      if (b.hit === 'net') { B.told = true; netT = .5; fx('net'); B.o.made && B.o.made(B) } else if (b.hit === 'floor') { fx('floor'); if (!B.told) { B.told = true; B.o.missed && B.o.missed(B) } } else fx(b.hit) }
+    if (b.done) { if (!B.told) { B.told = true; B.o.missed && B.o.missed(B) } const i = balls.indexOf(B); if (i >= 0) balls.splice(i, 1) } }
+}
+const shooting = () => S && (S.mode === 'shoot' || S.mode === 'streak' || (S.mode === 'match' && S.poss === 0) || (S.mode === 'vs' && (S.kind === 'set' || S.kind === 'answer')));
+const canMove = () => S && ((S.mode === 'match' && S.phase === 'live') || (S.mode === 'vs' && S.kind === 'set' && !S.flying));
+function told(sh, B) { if (sh.perfect) { say(T.perfect, '#3fdc6a', 40, 50, 30); fx('perfect') } else say(sh.e < 0 ? T.early : T.late, '#ffffff', 26, 50, 30) }
+
+// ----- Shootout: five racks of five round the three-point line -----
+const SPOTS = [-80, -40, 0, 40, 80].map(a => ({ x: Math.sin(a * RAD) * 6.6, z: Math.cos(a * RAD) * 6.6 })), HOP = .9;
+function newShoot() { S = { mode: 'shoot', cam: 'shoot', rack: 0, ball: 0, time: RULES.time, on: false, score: 0, made: 0, hot: 0, moveT: 0, over: false }; me = mkP(SPOTS[0].x, SPOTS[0].z); ro = pal = null; faceTo(me, 0, 0); me.face = me.want }
+function stepShoot(dt) {
+  if (S.on && S.time > 0) { S.time -= dt; if (S.time <= 0) { S.time = 0; say(T.buzz, '#ff5a4a', 60); fx('buzz') } }
+  if (S.moveT > 0) { S.moveT -= dt; const a = SPOTS[S.rack - 1], b = SPOTS[S.rack], k = 1 - clamp(S.moveT / HOP, 0, 1), an = Math.atan2(a.x, a.z), bn = Math.atan2(b.x, b.z), c = mix(an, bn, k); me.x = Math.sin(c) * 6.6; me.z = Math.cos(c) * 6.6; me.run = S.moveT > 0 ? 1 : 0 } else me.run = 0;
+  faceTo(me, 0, 0); if (jumpStep(me, dt)) letGo();
+  if ((S.time <= 0 || S.rack >= RULES.racks) && !balls.length && !me.air && !S.over) { S.over = true; finish() }
+}
+function shotShoot(e) { const sh = shotFrom(me.x, me.z, e), gold = S.ball === RULES.perRack - 1; told(sh);
+  throwBall(sh.q, { gold, fire: S.hot >= 3, made: B => { if (!S || S.mode !== 'shoot') return; S.score += gold ? RULES.money : 1; S.made++; S.hot++; cheer = .7; say(gold ? T.money : B.b.rim || B.b.board ? T.yes : T.swish, gold ? '#ffd21f' : '#ffffff', gold ? 40 : 46); if (S.hot === 3) { say(T.fire, '#ff7a1a', 50, 50, 52); fx('cheer') } },
+    missed: B => { if (S && S.mode === 'shoot') { S.hot = 0; if (B.b.rim) say(T.close, '#ffd21f', 28, 50, 46) } } });
+  S.ball++; if (S.ball >= RULES.perRack) { S.ball = 0; S.rack++; if (S.rack < RULES.racks && S.time > 0) { S.moveT = HOP; say(S.rack === RULES.racks - 1 ? T.last : T.rack, '#ffffff', 30, 50, 56) } } }
+
+// ----- Hot Streak: every basket moves you further out. Three misses and it is over -----
+function streakSpot(n) { const d = Math.min(2.8 + n * .45, 9.2), a = (rnd() * 2 - 1) * Math.min(75 * RAD, Math.asin(Math.min(1, 6.9 / d))); return { x: Math.sin(a) * d, z: Math.cos(a) * d } }
+function newStreak() { const p = streakSpot(0); S = { mode: 'streak', cam: 'shoot', n: 0, lives: RULES.lives, wait: false, moveT: 0, from: p, to: p, hot: 0, overT: 0 }; me = mkP(p.x, p.z); ro = pal = null; faceTo(me, 0, 0); me.face = me.want }
+function stepStreak(dt) {
+  if (S.moveT > 0) { S.moveT -= dt; const k = 1 - clamp(S.moveT / .8, 0, 1); me.x = mix(S.from.x, S.to.x, k); me.z = mix(S.from.z, S.to.z, k); me.run = S.moveT > 0 ? 1 : 0 } else me.run = 0;
+  faceTo(me, 0, 0); if (jumpStep(me, dt)) letGo();
+  if (S.overT > 0) { S.overT -= dt; if (S.overT <= 0) finish() }
+}
+function shotStreak(e) { const sh = shotFrom(me.x, me.z, e); told(sh); S.wait = true;
+  throwBall(sh.q, { fire: S.hot >= 3, made: B => { if (!S || S.mode !== 'streak') return; S.n++; S.hot++; S.wait = false; cheer = .7; say(B.b.rim || B.b.board ? T.yes : T.swish, '#ffffff', 46); if (S.hot === 3) { say(T.fire, '#ff7a1a', 50, 50, 52); fx('cheer') } S.from = { x: me.x, z: me.z }; S.to = streakSpot(S.n); S.moveT = .8 },
+    missed: B => { if (!S || S.mode !== 'streak') return; S.lives--; S.hot = 0; S.wait = false; fx('bad'); if (B.b.rim) say(T.close, '#ffd21f', 28, 50, 46); if (S.lives <= 0) { S.wait = true; S.overT = 1 } } }) }
+
+// ----- 1-on-1 against Robo-Baller -----
+const PLACES = [[-4.5, 2.2], [4.5, 2.2], [-3, 4.4], [3, 4.4], [0, 5], [-5.7, 3.6], [5.7, 3.6], [0, 6.9], [-4.6, 5.2], [4.6, 5.2], [-2, 2.6], [2, 2.6]];
+function newMatch(level) { S = { mode: 'match', cam: 'court', level, lv: ROBO[level], sc: [0, 0], poss: 0, phase: 'dead', pt: 0, next: 0, clock: RULES.shotClock, dunkT: -1, tips: 0 }; me = mkP(0, 8.6); ro = Object.assign(mkP(0, 5.8), { tx: 0, tz: 5.8, lunge: 0, lungeIn: 3, plan: null, wind: 0, openAt: 2, open: false, mx: 0, mz: 0, t: 0, red: 0 }); pal = null; check(0) }
+function check(who) { const lv = S.lv, a = who ? ro : me, d = who ? me : ro; S.poss = who; S.phase = 'check'; S.pt = 1.2; S.clock = RULES.shotClock; S.dunkT = -1;
+  for (const p of [me, ro]) { p.air = 0; p.h = 0; p.stun = 0; p.run = 0 } a.x = 0; a.z = 8.6; d.x = 0; d.z = 5.8; ro.tx = ro.x; ro.tz = ro.z; ro.lunge = 0; ro.lungeIn = mix(lv.every[0], lv.every[1], rnd()); ro.wind = 0; ro.plan = null; ro.openAt = 1.8 + rnd() * 2.2; ro.open = false; ro.t = 0;
+  say(who ? T.roBall : T.myBall, who ? '#ff8a7a' : '#8fe8ff', 40); fx('whistle') }
+const after = (who, wait) => { S.phase = 'dead'; S.pt = wait; S.next = who };
+function contest() { if (!ro || ro.stun > 0) return 0; const d = dist(me, ro), hd = dHoop(me) || 1, front = ((ro.x - me.x) * -me.x + (ro.z - me.z) * -me.z) / hd; return front > 0 ? clamp((1.9 - d) / 1.1, 0, 1) : clamp((1.2 - d) / 1.1, 0, 1) * .5 }
+const canDunk = () => S.poss === 0 && dHoop(me) < 1.9 && me.z > -.1 && contest() < .35;
+function moveMe(dt, sp) { let ix = key.r - key.l + joy.x, iz = key.d - key.u + joy.y; const n = Math.hypot(ix, iz); if (n > 1) { ix /= n; iz /= n } if (me.air || me.stun > 0) ix = iz = 0;
+  me.x = clamp(me.x + ix * sp * dt, -XM + .4, XM - .4); me.z = clamp(me.z + iz * sp * dt, Z0 + .5, Z1 - .4); me.run = Math.min(1, Math.hypot(ix, iz));
+  if (ro && S.mode === 'match') { const d = dist(me, ro); if (d < .75 && d > 1e-4) { const k = (.75 - d) / d * .5; me.x += (me.x - ro.x) * k; me.z += (me.z - ro.z) * k; ro.x -= (me.x - ro.x) * k; ro.z -= (me.z - ro.z) * k } } }
+function stepMatch(dt) {
+  const lv = S.lv; if (ro.red > 0) ro.red -= dt;
+  if (S.dunkT >= 0) { S.dunkT += dt; const k = clamp(S.dunkT / .5, 0, 1); me.x = mix(S.dx, 0, k); me.z = mix(S.dz, .5, k); me.h = Math.sin(k * 1.7) * 1.75; me.air = 1; faceTo(me, 0, 0);
+    if (k >= 1 && S.dunkT - dt < .5) { S.sc[0] += 2; netT = .6; cheer = 1; fire = .6; say(T.dunk, '#ffd21f', 56); fx('slam') } if (S.dunkT > .85) { S.dunkT = -1; me.air = 2; me.relH = me.h; me.fall = .26; after(1, 1) } return }
+  if (jumpStep(ro, dt)) jumpEnd(ro);
+  if (S.phase === 'dead') { jumpStep(me, dt); S.pt -= dt; if (S.pt <= 0 && !balls.length) { if (Math.max(S.sc[0], S.sc[1]) >= RULES.winAt) return finish(); check(S.next) } return }
+  if (S.phase === 'check') { S.pt -= dt; faceTo(me, S.poss ? ro.x : 0, S.poss ? ro.z : 0); faceTo(ro, S.poss ? 0 : me.x, S.poss ? 0 : me.z); if (S.pt <= 0) S.phase = 'live'; return }
+  if (S.phase === 'shot') { jumpStep(me, dt); return }
+  if (me.stun > 0) me.stun -= dt;
+  moveMe(dt, RULES.run * (S.poss ? 1 : .94)); S.clock -= dt;
+  if (S.poss === 0) {   // Léon has the ball
+    faceTo(me, 0, 0); faceTo(ro, me.x, me.z); if (jumpStep(me, dt)) letGo(); if (S.phase !== 'live') return;
+    if (S.clock <= 0 && !me.air) { say(T.slow, '#ff5a4a', 40); fx('bad'); return after(1, 1.1) }
+    if (ro.stun > 0) { ro.stun -= dt; ro.run = 0 }
+    else if (ro.lunge > 0) { ro.lunge -= dt; ro.red = .15; ro.run = 0; if (ro.lunge < .12) moveTo(ro, ro.mx, ro.mz, 16, dt);
+      if (ro.lunge <= 0) { if (!me.air && Math.hypot(me.x - ro.mx, me.z - ro.mz) < 1.1) { say(T.stolen, '#ff5a4a', 40); fx('bad'); return after(1, 1.1) } if (!me.air) say(T.dodged, '#3fdc6a', 30); ro.stun = lv.dizzy } }
+    else { const d = dHoop(me) || 1, k = Math.max(0, 1 - 1.25 / d), a = Math.min(1, dt * lv.react); ro.tx += (me.x * k - ro.tx) * a; ro.tz += (me.z * k - ro.tz) * a; moveTo(ro, ro.tx, ro.tz, lv.speed, dt);
+      if (!me.air && dist(me, ro) < 2.4) { ro.lungeIn -= dt; if (ro.lungeIn <= 0) { ro.lunge = lv.tell; ro.mx = me.x; ro.mz = me.z; ro.lungeIn = mix(lv.every[0], lv.every[1], rnd()); fx('warn') } } }
+  } else {   // Robo has the ball
+    if (jumpStep(me, dt)) jumpEnd(me); faceTo(me, ro.x, ro.z); ro.t += dt;
+    if (ro.wind > 0) { ro.wind -= dt; ro.run = 0; faceTo(ro, 0, 0); if (ro.wind <= 0) roboRelease(); return }
+    ro.open = ro.t > ro.openAt && ro.t < ro.openAt + lv.open; if (ro.t > ro.openAt + lv.open) ro.openAt = ro.t + 2 + rnd() * 2.2;   // he swaps hands now and then, never quite on the beat
+    if (!ro.plan) ro.plan = spot();
+    const dm = dist(me, ro), dh = dHoop(ro) || 1, t = clamp(((me.x - ro.x) * -ro.x + (me.z - ro.z) * -ro.z) / (dh * dh), 0, 1), off = Math.hypot(me.x - ro.x * (1 - t), me.z - ro.z * (1 - t));   // off: how far Léon is from the straight line between Robo and the hoop
+    if (off > 1.7 && dh < 7 && ro.t > .6) ro.plan = { x: ro.x / dh * .9, z: Math.max(.5, ro.z / dh * .9), drive: true }; else if (ro.plan.drive && off < 1.2) ro.plan = spot();
+    const there = moveTo(ro, ro.plan.x, ro.plan.z, lv.speed * (ro.plan.drive ? 1 : .8), dt); faceTo(ro, ro.plan.x, ro.plan.z);
+    if (there || (dm > 2.6 && ro.t > 1 && dh < 7.2 && !ro.plan.drive) || S.clock < 2.5) { ro.wind = ro.plan.drive && there ? .34 : lv.wind * (.85 + rnd() * .3); jumpStart(ro) }
+  }
+}
+function spot() { for (let i = 0; i < 8; i++) { const p = PLACES[Math.floor(rnd() * PLACES.length)]; if (Math.hypot(p[0] - ro.x, p[1] - ro.z) > 2) return { x: p[0], z: p[1] } } return { x: 0, z: 5 } }
+function roboRelease() { const lv = S.lv, dh = dHoop(ro), dm = dist(me, ro); jumpEnd(ro);
+  const up = me.air === 1 && dm < 1.5 ? clamp(1 - Math.abs(me.jt - RULES.jump) / (RULES.jump * .75), 0, 1) : 0;   // how well Léon timed his jump: 1 = at the very top as the ball leaves
+  if (rnd() < up * 1.25) { say(T.myBlock, '#3fdc6a', 46); fx('swat'); cheer = .8; throwBall(swat(ro)); return after(0, 1.2) }
+  const three = dh > ARC, base = dh < 1.9 ? lv.aim[0] : three ? lv.aim[2] : lv.aim[1], want = rnd() < base * (1 - lv.shy * clamp((1.9 - dm) / 1.2 + up * .4, 0, 1)); S.phase = 'shot';
+  throwBall(roboShot(ro.x, ro.z, want), { made: () => { if (!S || S.mode !== 'match') return; S.sc[1] += three ? 3 : 2; say(three ? T.roThree : T.roScore, '#ff8a7a', 36); fx('bad'); after(0, 1.3) }, missed: () => { if (S && S.mode === 'match') { say(T.myReb, '#3fdc6a', 34); after(0, .9) } } }) }
+function shotMatch(e) { const c = contest(), three = dHoop(me) > ARC, sh = shotFrom(me.x, me.z, e, c); S.phase = 'shot';
+  if (!sh.perfect && c > .7 && rnd() < S.lv.block) { say(T.blocked, '#ff5a4a', 46); fx('swat'); throwBall(swat(me)); return after(1, 1.2) }
+  told(sh); throwBall(sh.q, { fire: sh.perfect, made: B => { if (!S || S.mode !== 'match') return; S.sc[0] += three ? 3 : 2; cheer = .8; say(three ? T.three : B.b.rim || B.b.board ? T.two : T.swish, three ? '#ffd21f' : '#ffffff', 46); if (three) fx('cheer'); after(1, 1.3) }, missed: () => { if (S && S.mode === 'match') { say(T.roReb, '#ffffff', 30); after(1, .9) } } }) }
+
+// ----- Copy my shot: against a friend on another tablet. One move is one shot -----
+const LET = RULES.word.length, vs = { count: 0, letters: [0, 0], pending: null, queue: [], shown: false };
+const enc = (q, made) => q.join('.') + '.' + (made ? 1 : 0), dec = m => { const a = m.split('.').map(Number); return { q: a.slice(0, 5), px: a[0] / 1000, pz: a[1] / 1000, made: a[5] === 1 } };
+function vsNote(who, s) { if (vs.pending) { if (!s.made) vs.letters[who]++; vs.pending = null } else vs.pending = s.made ? { x: s.px, z: s.pz } : null; vs.count++ }   // a shot either sets a challenge (if it goes in) or answers one
+const V = window.Versus ? window.Versus({
+  start() { vs.count = 0; vs.letters = [0, 0]; vs.pending = null; vs.queue = []; vs.shown = false; balls.length = 0; S = { mode: 'vs', cam: 'court', kind: 'wait', wt: 0, flying: false, note: '' }; me = mkP(0, 7); pal = mkP(0, 7); pal.off = true; ro = null; showOnly(''); document.body.classList.add('vs') },
+  apply(move, quiet, i) { const s = dec(move), who = i % 2, ans = !!vs.pending; vsNote(who, s); if (!quiet && who !== V.me) vs.queue.push({ ...s, ans }) },
+  finished: () => Math.max(vs.letters[0], vs.letters[1]) >= LET, ended() {}, redraw() { vsSync() }
+}) : { on: false };
+function vsSync() {   // whose turn is it, and what should this tablet be showing?
+  if (!V.on || !V.match || !S || S.mode !== 'vs') return; hudWas = '';
+  if (S.kind === 'watch' || S.kind === 'busy' || S.kind === 'set' || S.kind === 'answer' || vs.shown) return;
+  if (vs.queue.length) return watch(vs.queue.shift());
+  if (V.status === 'done') return vsEnd();
+  if (!V.mine()) { S.kind = 'wait'; S.cam = 'court'; return }
+  me.air = 0; me.h = 0; S.flying = false;
+  if (vs.pending) { S.kind = 'answer'; S.cam = 'shoot'; me.x = vs.pending.x; me.z = vs.pending.z; S.note = T.vAns(V.opponent) } else { S.kind = 'set'; S.cam = 'court'; me.x = 0; me.z = 7; S.note = T.vSet(V.opponent) }
+  faceTo(me, 0, 0); me.face = me.want; fx('whistle');
+}
+function watch(s) { S.kind = 'watch'; S.cam = 'shoot'; S.w = s; S.wt = 0; S.wRel = false; S.wEnd = 0; pal.off = false; pal.x = s.px; pal.z = s.pz; pal.air = 0; pal.h = 0; faceTo(pal, 0, 0); pal.face = pal.want; S.note = T.watching(V.opponent) }
+function stepVs(dt) {
+  if (S.kind === 'watch') { const s = S.w; S.wt += dt; if (S.wt > .7 && !pal.air && !S.wRel) jumpStart(pal); jumpStep(pal, dt);
+    if (pal.air === 1 && pal.jt >= RULES.jump && !S.wRel) { S.wRel = true; jumpEnd(pal); const end = B => { if (window.__hoops) window.__hoops.same.push(B.b.made === s.made); if (S && S.kind === 'watch' && !S.wEnd) { S.wEnd = 2; S.note = s.ans ? (s.made ? T.wAnsIn(V.opponent) : T.wAnsOut(V.opponent)) : s.made ? T.wSetIn(V.opponent, Math.hypot(s.px, s.pz).toFixed(1)) : T.wSetOut(V.opponent); say(s.made ? T.yes : T.roReb, s.made ? '#ffffff' : '#ff8a7a', 40); hudWas = '' } }; throwBall(s.q, { made: end, missed: end }) }
+    if (S.wEnd > 0) { S.wEnd -= dt; if (S.wEnd <= 0) { pal.off = true; S.kind = 'idle'; vsSync() } } return }
+  if (S.kind === 'busy') { jumpStep(me, dt); S.wt -= dt; if (S.wt <= 0) { S.kind = 'idle'; vsSync() } return }
+  if (S.kind === 'set' || S.kind === 'answer') { if (S.kind === 'set' && !S.flying) moveMe(dt, RULES.run); else me.run = 0; faceTo(me, 0, 0); if (jumpStep(me, dt)) letGo() }
+}
+function shotVs(e) { const sh = shotFrom(me.x, me.z, e), ans = S.kind === 'answer'; told(sh); S.flying = true;
+  const end = made => { if (!S || S.mode !== 'vs' || S.kind === 'busy') return; const out = ans && !made && vs.letters[V.me] + 1 >= LET; vsNote(V.me, { px: sh.q[0] / 1000, pz: sh.q[1] / 1000, made }); V.sent(enc(sh.q, made), out ? 'lose' : '');
+    S.note = ans ? (made ? T.vAnsIn(V.opponent) : T.vAnsOut) : made ? T.vSetIn(V.opponent) : T.vSetOut(V.opponent); if (made) cheer = .8; else fx('bad'); S.kind = 'busy'; S.wt = 2.2; hudWas = '' };
+  throwBall(sh.q, { made: B => { say(B.b.rim || B.b.board ? T.yes : T.swish, '#ffffff', 46); end(true) }, missed: () => end(false) }) }
+function vsEnd() { vs.shown = true; const lost = vs.letters[V.me] >= LET, won = vs.letters[1 - V.me] >= LET; $('eTitle').textContent = V.endText(); $('eBig').textContent = ''; $('eText').textContent = T.you + ': ' + letters(vs.letters[V.me]) + '   ' + V.opponent + ': ' + letters(vs.letters[1 - V.me]) + (lost ? '. ' + T.meOut : won ? '. ' + T.out(V.opponent) : '');
+  $('again').hidden = true; $('toMenu').textContent = T.arcade; if (!quietFx && won) jingle([523, 659, 784, 1047, 1319], .13); showOnly('end') }
+const letters = n => RULES.word.split('').map((c, i) => i < n ? c : '·').join('');
+
+// ----- what the buttons do -----
+function letGo() { if (!S || me.air !== 1) return; const e = jumpEnd(me); ({ shoot: shotShoot, streak: shotStreak, match: shotMatch, vs: shotVs })[S.mode](e) }
+let isDown = false, soon = 0;   // soon: SHOOT was pressed a moment too early (Léon was still landing). If it is still held when he can jump, he jumps
+function press() {
+  if (!S) return; isDown = true; const m = S.mode, later = () => { if (m !== 'match') soon = .5 }; if (me.stun > 0) return; if (me.air) { if (me.air === 2) later(); return }
+  if (m === 'shoot') { if (S.time <= 0 || S.rack >= RULES.racks) return; if (S.moveT > 0) return later(); if (jumpStart(me)) S.on = true }
+  else if (m === 'streak') { if (S.wait || S.moveT > 0) return later(); jumpStart(me) }
+  else if (m === 'vs') { if ((S.kind === 'set' || S.kind === 'answer') && !S.flying) jumpStart(me) }
+  else if (S.phase === 'live' && S.dunkT < 0) {
+    if (S.poss === 0) { if (canDunk()) { S.dunkT = 0; S.dx = me.x; S.dz = me.z; S.phase = 'shot' } else jumpStart(me) }
+    else if (ro.wind > 0 || dist(me, ro) > 1.25) jumpStart(me);
+    else if (ro.open) { say(T.steal, '#3fdc6a', 46); fx('cheer'); cheer = .8; after(0, 1) } else { me.stun = .6; say(T.fumble, '#ff8a7a', 30); fx('bad') } }
+}
+const release = () => { isDown = false; if (shooting() && me.air === 1 && S.dunkT !== 0 && !(S.mode === 'match' && S.dunkT >= 0)) letGo() };
+function step(dt) {
+  if (cheer > 0) cheer -= dt; if (netT > 0) netT -= dt; if (fire > 0) fire -= dt;
+  if (soon > 0 && S) { soon -= dt; if (!isDown) soon = 0; else if (!me.air) { soon = 0; press() } }
+  if (S) ({ shoot: stepShoot, streak: stepStreak, match: stepMatch, vs: stepVs })[S.mode](dt);
+  for (const p of [me, ro, pal]) if (p) { let d = p.want - p.face; while (d > Math.PI) d -= 6.2832; while (d < -Math.PI) d += 6.2832; p.face += d * Math.min(1, dt * 12) }
+  stepBalls(dt);
+}
+function finish() {
+  if (quietFx || !S) return; const m = S.mode; $('again').hidden = false; $('toMenu').textContent = T.menu;
+  if (m === 'match') { const win = S.sc[0] > S.sc[1], old = +get(BEST.match) || 0; if (win && S.level + 1 > old) put(BEST.match, S.level + 1); $('eTitle').textContent = win ? T.win : T.lose; $('eBig').textContent = S.sc[0] + ' : ' + S.sc[1]; $('eText').textContent = T.eMatch(S.sc[0], S.sc[1], T.lv[S.level]) + (win ? ' ' + (S.level < 2 ? T.next : T.top) : ''); jingle(win ? [523, 659, 784, 1047, 1319] : [392, 330, 262], .13) }
+  else { const sc = m === 'shoot' ? S.score : S.n, old = +get(BEST[m]) || 0, rec = sc > old, target = m === 'shoot' ? RULES.robot : RULES.robotStreak; if (rec) put(BEST[m], sc); jingle([523, 659, 784, 1047, 1319], .13);
+    $('eTitle').textContent = m === 'shoot' ? T.shootDone : T.streakDone; $('eBig').textContent = sc; $('eText').textContent = (m === 'shoot' ? T.eShoot(S.made, RULES.racks * RULES.perRack) : T.eStreak(sc)) + (sc > target ? T.beat : rec ? T.record : T.notyet(target)) }
+  showOnly('end');
+}
+
+// ================= THE PICTURE =================
+// Léon and Nox are the same drawings as in Ricochet Rescue (hero.html) and Lake Sailing (sail.html). If you change one, change the others.
+const sh = m => { m.castShadow = true; return m };
+function paint(w, h, draw) { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; draw(cv.getContext('2d'), w, h); const t = new X.CanvasTexture(cv); t.colorSpace = X.SRGBColorSpace; return t }
+function person(o = {}) {
+  const { top = '#3aa0e8', legs = '#1c2c55', hair = '#e3c06a', s = 1, leon = false, hat = '#e6304b' } = o, skin = '#ffd4b0';
+  const g = new X.Group(), b = new X.Group(); g.add(b); g.body = b; b.scale.setScalar(s); const P = (geo, col, pos, rot, sc) => sh(add(b, geo, col, pos, rot, sc));
+  g.legL = new X.Group(); g.legR = new X.Group(); g.armL = new X.Group(); g.armR = new X.Group();
+  for (const [L, x] of [[g.legL, -.16], [g.legR, .16]]) { L.position.set(x, .62, 0); b.add(L); sh(add(L, G.cap(.13, .3), legs, [0, -.28, 0])); sh(add(L, G.box(.24, .16, .36), '#f4f4f8', [0, -.54, -.05])) }
+  for (const [A, x] of [[g.armL, -.4], [g.armR, .4]]) { A.position.set(x, 1.22, 0); b.add(A); sh(add(A, G.cap(.1, .32), top, [0, -.24, 0])); sh(add(A, G.ball(.1, 10), skin, [0, -.5, 0])) }
+  P(G.cap(.29, .34), top, [0, .98, 0]); P(G.tube(.3, .31, .12, 16), legs, [0, .7, 0]); P(G.tube(.11, .12, .12, 10), skin, [0, 1.34, 0]);
+  if (leon) { P(G.box(.3, .22, .02), '#ffffff', [0, 1.02, -.295]); P(G.box(.18, .1, .02), '#ff7a1a', [0, 1.02, -.3]) }
+  const h = new X.Group(); h.position.set(0, 1.58, 0); b.add(h); g.head = h; const H = (geo, col, pos, rot, sc) => sh(add(h, geo, col, pos, rot, sc));
+  H(G.ball(.28, 20), skin); H(G.ball(.045, 8), '#12183a', [-.1, .04, -.25]); H(G.ball(.045, 8), '#12183a', [.1, .04, -.25]); H(G.ball(.05, 8), '#ff9e8a', [-.17, -.06, -.2], null, [1, .7, .6]); H(G.ball(.05, 8), '#ff9e8a', [.17, -.06, -.2], null, [1, .7, .6]);
+  H(G.box(.12, .03, .03), '#8c3a1a', [0, -.1, -.26]); H(G.ball(.04, 8), '#f2b890', [0, -.02, -.28]); H(G.ball(.06, 8), skin, [-.28, 0, 0], null, [.5, 1, .8]); H(G.ball(.06, 8), skin, [.28, 0, 0], null, [.5, 1, .8]);
+  H(G.ball(.29, 16), hair, [0, .05, .04], null, [1, .92, 1]);
+  if (leon) {
+    H(G.ball(.3, 18), '#1f4fa8', [0, .1, .03], null, [1, .78, 1]); H(G.ball(.3, 18), '#ffffff', [0, .11, -.04], null, [.9, .76, .9]);            // the cap: blue at the back, white at the front
+    H(G.tube(.24, .24, .035, 18), '#e8a020', [0, .09, -.27], [.12, 0, 0], [.82, 1, .95]); H(G.tube(.09, .09, .03, 14), '#17a398', [0, .2, -.285], [1.35, 0, 0]); H(G.tube(.06, .06, .035, 12), '#ff7a1a', [0, .2, -.29], [1.35, 0, 0]);
+    for (const x of [-1, 1]) { H(G.tube(.075, .075, .035, 14), '#ead9bd', [x * .255, .12, .15], [0, 0, 1.5708]); H(G.tube(.03, .03, .04, 8), '#8c7a60', [x * .262, .12, .15], [0, 0, 1.5708]);   // his cochlear implants: the coil
+      H(G.cap(.035, .1), '#ead9bd', [x * .285, -.02, .09], [.25, 0, 0]); H(G.tube(.012, .012, .14, 6), '#cbb894', [x * .275, .06, .13], [.5, 0, 0]) }   // the processor behind the ear, and its lead
+  } else { H(G.ball(.3, 16), hat, [0, .1, .02], null, [1, .8, 1]); H(G.tube(.3, .3, .1, 16), '#ffffff', [0, .02, .01]); H(G.ball(.09, 8), '#ffffff', [0, .38, .02]) }
+  return g;
+}
+function dogMesh() {   // Nox, the black Staffie with the orange collar
+  const g = new X.Group(), b = new X.Group(); g.add(b); g.body = b; const K = '#24242c', P = (geo, col, pos, rot, sc) => sh(add(b, geo, col, pos, rot, sc));
+  P(G.cap(.2, .42), K, [0, .46, .05], [1.5708, 0, 0]); P(G.ball(.21, 12), K, [0, .5, -.22], null, [1.05, 1, 1]); P(G.ball(.1, 8), '#3a3a42', [0, .38, -.3], null, [1, .7, .6]);
+  const h = new X.Group(); h.position.set(0, .68, -.42); b.add(h); g.head = h; const H = (geo, col, pos, rot, sc) => sh(add(h, geo, col, pos, rot, sc));
+  H(G.ball(.19, 14), K, null, null, [1.15, .95, 1]); H(G.ball(.12, 10), K, [0, -.05, -.17], null, [1.1, .8, 1]); H(G.ball(.07, 8), '#55555f', [0, -.08, -.24], null, [1.2, .6, .6]); H(G.ball(.035, 8), '#000000', [0, -.03, -.29]);
+  H(G.ball(.03, 8), '#6b4a2a', [-.09, .05, -.15]); H(G.ball(.03, 8), '#6b4a2a', [.09, .05, -.15]); H(G.cone(.07, .12, 6), K, [-.15, .14, .02], [0, 0, .7]); H(G.cone(.07, .12, 6), K, [.15, .14, .02], [0, 0, -.7]); H(G.box(.06, .02, .05), '#e0607a', [0, -.13, -.2]);
+  P(G.tube(.2, .21, .09, 16), '#ff7a1a', [0, .63, -.34], [1.15, 0, 0]); P(G.tube(.205, .215, .03, 16), '#e6eaf2', [0, .63, -.34], [1.15, 0, 0]);
+  g.legs = []; for (const [x, z] of [[-.13, -.24], [.13, -.24], [-.13, .3], [.13, .3]]) { const L = new X.Group(); L.position.set(x, .36, z); b.add(L); sh(add(L, G.cap(.065, .2), K, [0, -.16, 0])); sh(add(L, G.ball(.075, 8), K, [0, -.31, -.03])); g.legs.push(L) }
+  g.tail = new X.Group(); g.tail.position.set(0, .56, .46); b.add(g.tail); sh(add(g.tail, G.cone(.045, .3, 6), K, [0, .1, .08], [.9, 0, 0]));
+  return g;
+}
+function robotMesh() {   // Robo-Baller: a friendly robot on one wheel, in a red vest
+  const g = new X.Group(), b = new X.Group(); g.add(b); g.body = b; const P = (geo, col, pos, rot, sc) => sh(add(b, geo, col, pos, rot, sc));
+  g.wheel = P(G.tube(.26, .26, .16, 18), '#2b3045', [0, .26, 0], [0, 0, 1.5708]); P(G.tube(.1, .1, .2, 10), '#ffd21f', [0, .26, 0], [0, 0, 1.5708]); P(G.tube(.1, .2, .3, 12), '#aeb6c8', [0, .62, 0]);
+  P(G.cap(.3, .3), '#e6ebf5', [0, 1.05, 0]); P(G.tube(.315, .33, .36, 16), '#e6304b', [0, 1.02, 0]); P(G.box(.26, .2, .02), '#ffffff', [0, 1.06, -.325]); P(G.box(.05, .14, .025), '#12275a', [0, 1.06, -.33]);
+  P(G.tube(.09, .1, .1, 10), '#aeb6c8', [0, 1.42, 0]);
+  const h = new X.Group(); h.position.set(0, 1.66, 0); b.add(h); g.head = h; sh(add(h, G.box(.56, .4, .44), '#e6ebf5')); g.faceM = new X.MeshBasicMaterial({ color: '#19d3c5' }); add(h, G.box(.44, .24, .02), '#12275a', [0, 0, -.225]); g.eyes = [add(h, G.box(.09, .12, .02), g.faceM, [-.1, .01, -.24]), add(h, G.box(.09, .12, .02), g.faceM, [.1, .01, -.24])];
+  sh(add(h, G.tube(.02, .02, .22, 6), '#aeb6c8', [0, .3, 0])); g.bulb = add(h, G.ball(.06, 10), g.faceM, [0, .43, 0]); sh(add(h, G.tube(.06, .06, .1, 8), '#aeb6c8', [-.31, 0, 0], [0, 0, 1.5708])); sh(add(h, G.tube(.06, .06, .1, 8), '#aeb6c8', [.31, 0, 0], [0, 0, 1.5708]));
+  g.armL = new X.Group(); g.armR = new X.Group(); for (const [A, x] of [[g.armL, -.42], [g.armR, .42]]) { A.position.set(x, 1.24, 0); b.add(A); sh(add(A, G.ball(.1, 10), '#aeb6c8')); sh(add(A, G.cap(.06, .34), '#aeb6c8', [0, -.26, 0])); sh(add(A, G.ball(.1, 10), '#ffd21f', [0, -.52, 0])) }
+  return g;
+}
+let ST, leonM, noxM, roboM, palM, held, glow, net, sparks, ballM = [], racks = [], clouds = [], matBall, matGold, last = 0, nox = { x: -8.4, z: 6.5, face: 0, run: 0 };
+function world() {
+  ST = stage({ sky: '#bfe2ff', fogNear: 120, fogFar: 1500, fov: 52, far: 2600, ground: '#5aa84f', shadows: true }); const sc = ST.scene;
+  ST.sun.shadow.mapSize.set(2048, 2048); Object.assign(ST.sun.shadow.camera, { left: -17, right: 17, top: 17, bottom: -17, near: 1, far: 90 }); ST.sun.shadow.camera.updateProjectionMatrix(); ST.sun.position.set(13, 30, 19); ST.sun.target.position.set(0, 0, 5); ST.sun.intensity = 2.3; ST.hemi.intensity = 1.45;
+  const sky = add(sc, G.ball(2200, 24), new X.MeshBasicMaterial({ map: paint(8, 256, (g, w, h) => { const k = g.createLinearGradient(0, 0, 0, h); k.addColorStop(0, '#2b7be0'); k.addColorStop(.4, '#86c4f7'); k.addColorStop(.5, '#e3f3ff'); k.addColorStop(1, '#e3f3ff'); g.fillStyle = k; g.fillRect(0, 0, w, h) }), side: X.BackSide, fog: false })); sky.frustumCulled = false; ST.sky = sky;
+  add(sc, G.ball(46, 16), new X.MeshBasicMaterial({ color: '#fff6c8', fog: false }), [520, 640, -1300]);
+  for (let i = 0; i < 12; i++) { const c = new X.Group(); c.position.set(-900 + i * 160 + Math.random() * 60, 170 + Math.random() * 90, -1000 + Math.random() * 1300); for (let j = 0; j < 4; j++) add(c, G.ball(18 + Math.random() * 14, 10), new X.MeshBasicMaterial({ color: '#ffffff', fog: false }), [j * 24 - 36, Math.random() * 8, Math.random() * 14], null, [1.3, .55, 1]); sc.add(c); clouds.push(c) }
+  // the meadow, the lake behind the hoop, and the mountains
+  const grassT = paint(256, 256, (g, w) => { g.fillStyle = '#62b84c'; g.fillRect(0, 0, w, w); for (let i = 0; i < 900; i++) { g.fillStyle = ['#57ab43', '#6fc658', '#68bd50', '#4f9f3d'][i % 4]; g.fillRect(Math.random() * w, Math.random() * w, 2 + Math.random() * 3, 2 + Math.random() * 3) } }); grassT.wrapS = grassT.wrapT = 1000; grassT.repeat.set(90, 90);
+  const grass = add(sc, G.flat(900, 900), new X.MeshLambertMaterial({ map: grassT }), [0, -.03, 200], [-1.5708, 0, 0]); grass.receiveShadow = true;
+  add(sc, G.flat(3000, 1400), '#2f86c9', [0, -.02, -760], [-1.5708, 0, 0]); add(sc, G.flat(900, 14), '#f0dca0', [0, -.015, -56], [-1.5708, 0, 0]);
+  for (let i = 0; i < 26; i++) add(sc, G.box(3 + Math.random() * 5, .04, .4), new X.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: .55 }), [(Math.random() - .5) * 500, 0, -80 - Math.random() * 300]);
+  const boat = new X.Group(); boat.position.set(-60, 0, -150); add(boat, G.box(1.6, .8, 5), '#c2182b', [0, .3, 0]); add(boat, G.cone(2.2, 7, 3), '#ffffff', [0, 4.4, 0], [0, .5, 0], [.2, 1, 1]); sc.add(boat); ST.boat = boat;
+  peaks(sc, [[-700, -900, 420, 560, -10], [-250, -1150, 520, 720, -10], [260, -1100, 460, 640, -10], [760, -950, 440, 560, -10], [1150, -500, 400, 500, -10], [-1150, -450, 400, 520, -10], [-1000, 300, 380, 460, -10], [1000, 350, 380, 480, -10], [-500, 900, 420, 500, -10], [400, 950, 440, 520, -10], [0, -1500, 600, 800, -10]], '#8aa3cf');
+  const hills = []; for (let i = 0; i < 18; i++) { const a = i / 18 * 6.2832, r = 240 + Math.random() * 80, z = Math.cos(a) * r + 40; if (z < -30 && Math.abs(Math.sin(a) * r) < 200) continue; hills.push([Math.sin(a) * r, -12, z, 70 + Math.random() * 50, 0, .35 + Math.random() * .2]) } many(sc, G.ball(1, 14), '#58b35a', hills);
+  const trees = []; for (let i = 0; i < 90; i++) { const x = (Math.random() - .5) * 240, z = -40 + Math.random() * 200; if (Math.abs(x) < 19 && z < 34) continue; tree(trees, x, 0, z, 1.6 + Math.random() * 1.6) } forest(sc, trees);
+  for (const [x, z, r, col] of [[-30, -16, .5, '#c8102e'], [33, -22, -.4, '#8a3d0a'], [-40, 14, 1.2, '#c8102e'], [36, 22, -1.1, '#1f6fb5']]) { const h = new X.Group(); h.position.set(x, 0, z); h.rotation.y = r; sh(add(h, G.box(9, 4.6, 7), '#fff3dc', [0, 2.3, 0])); sh(add(h, G.box(9.2, 1.6, 7.2), '#8a5a2e', [0, .8, 0])); sh(add(h, G.cone(7.4, 3.6, 4), col, [0, 6.4, 0], [0, .7854, 0])); add(h, G.box(1.4, 2.4, .2), '#6b4426', [0, 1.6, 3.55]); add(h, G.box(1.4, 1.2, .2), '#8fd6ff', [2.6, 3, 3.55]); add(h, G.box(1.4, 1.2, .2), '#8fd6ff', [-2.6, 3, 3.55]); sc.add(h) }
+  // the court
+  const W = 1024, sx = W / 15, sz = W / 14, cX = x => (x + 7.5) * sx, cZ = z => (z + 1.6) * sz;
+  const courtDraw = g => { g.fillStyle = '#2f8fd8'; g.fillRect(0, 0, W, W); for (let i = 0; i < 2600; i++) { g.fillStyle = i % 2 ? 'rgba(255,255,255,.05)' : 'rgba(0,30,80,.06)'; g.fillRect(Math.random() * W, Math.random() * W, 3, 3) }
+    g.fillStyle = '#1f74c0'; g.beginPath(); g.moveTo(cX(-ARC), cZ(Z0)); g.lineTo(cX(-ARC), cZ(0)); g.ellipse(cX(0), cZ(0), ARC * sx, ARC * sz, 0, Math.PI, 0, true); g.lineTo(cX(ARC), cZ(Z0)); g.closePath(); g.fill();
+    g.fillStyle = '#e0601a'; g.fillRect(cX(-1.8), cZ(Z0), 3.6 * sx, 5.8 * sz); g.beginPath(); g.ellipse(cX(0), cZ(Z1), 1.8 * sx, 1.8 * sz, 0, 0, 6.2832); g.fill();
+    g.strokeStyle = '#ffffff'; g.lineWidth = 7; g.lineJoin = 'round'; g.strokeRect(5, 5, W - 10, W - 10); g.strokeRect(cX(-1.8), cZ(Z0), 3.6 * sx, 5.8 * sz);
+    g.beginPath(); g.ellipse(cX(0), cZ(4.2), 1.8 * sx, 1.8 * sz, 0, 0, 6.2832); g.stroke(); g.beginPath(); g.moveTo(cX(-ARC), cZ(Z0)); g.lineTo(cX(-ARC), cZ(0)); g.ellipse(cX(0), cZ(0), ARC * sx, ARC * sz, 0, Math.PI, 0, true); g.lineTo(cX(ARC), cZ(Z0)); g.stroke();
+    g.beginPath(); g.ellipse(cX(0), cZ(0), 1.25 * sx, 1.25 * sz, 0, 0, Math.PI); g.stroke(); g.beginPath(); g.ellipse(cX(0), cZ(Z1), 1.8 * sx, 1.8 * sz, 0, 0, 6.2832); g.stroke();
+    g.fillStyle = 'rgba(255,255,255,.92)'; g.textAlign = 'center'; g.font = '400 ' + Math.round(.95 * sz) + 'px "Lilita One",Impact,sans-serif'; g.fillText(T.court, cX(0), cZ(9.4)) };
+  const courtT = paint(W, W, courtDraw); if (document.fonts && document.fonts.load) document.fonts.load('60px "Lilita One"').then(() => { courtDraw(courtT.image.getContext('2d')); courtT.needsUpdate = true }).catch(() => {});
+  const apron = add(sc, G.flat(21, 20), '#1a8558', [0, -.01, 5.4], [-1.5708, 0, 0]); apron.receiveShadow = true; const court = add(sc, G.flat(15, 14), new X.MeshLambertMaterial({ map: courtT }), [0, .005, 5.4], [-1.5708, 0, 0]); court.receiveShadow = true;
+  // the hoop: post, arm, glass board, rim and net
+  sh(add(sc, G.tube(.1, .13, 3.5, 12), '#3b4256', [0, 1.75, -2.1])); sh(add(sc, G.tube(.2, .2, 1.5, 12), '#1769e0', [0, .8, -2.1])); sh(add(sc, G.box(.14, .14, 1.75), '#3b4256', [0, 3.42, -1.3], [.12, 0, 0]));
+  const boardT = paint(256, 150, (g, w, h) => { g.fillStyle = '#f7fbff'; g.fillRect(0, 0, w, h); g.strokeStyle = '#12275a'; g.lineWidth = 10; g.strokeRect(5, 5, w - 10, h - 10); g.strokeStyle = '#e6304b'; g.lineWidth = 8; g.strokeRect(w / 2 - 42, h - 84, 84, 62) });
+  sh(add(sc, G.box(BW * 2, BY1 - BY0, .05), new X.MeshLambertMaterial({ map: boardT }), [0, (BY0 + BY1) / 2, -.425])); add(sc, G.box(.12, .04, .16), '#e0601a', [0, HY, -.33]);
+  sh(add(sc, G.ring(RIM, TUBE + .006, 28), '#ff6a1a', [0, HY, 0], [1.5708, 0, 0]));
+  const netT_ = paint(128, 64, (g, w, h) => { g.clearRect(0, 0, w, h); g.strokeStyle = '#ffffff'; g.lineWidth = 3; for (let i = -4; i < 12; i++) { g.beginPath(); g.moveTo(i * 16, 0); g.lineTo(i * 16 + 40, h); g.stroke(); g.beginPath(); g.moveTo(i * 16 + 40, 0); g.lineTo(i * 16, h); g.stroke() } });
+  net = add(sc, new X.CylinderGeometry(RIM, RIM * .62, .44, 18, 1, true), new X.MeshBasicMaterial({ map: netT_, transparent: true, side: X.DoubleSide, alphaTest: .25 }), [0, HY - .23, 0]);
+  // behind the hoop: a fence, lights, and a bench each side
+  const posts = []; for (let x = -10; x <= 10; x += 2.5) posts.push([x, 1.6, -3.4, 1]); many(sc, G.tube(.06, .06, 3.2, 6), '#5b6b8c', posts, true); for (const y of [.25, 1.6, 3.15]) add(sc, G.box(20, .07, .07), '#5b6b8c', [0, y, -3.4]);
+  for (const x of [-10.4, 10.4]) { sh(add(sc, G.tube(.1, .14, 8, 8), '#5b6b8c', [x, 4, -3.4])); add(sc, G.box(1.5, .5, .4), '#fff6c8', [x * .96, 8, -3.2], [.5, 0, 0]) }
+  for (const x of [-9, 9]) { sh(add(sc, G.box(.5, .08, 2.6), '#d9a05a', [x, .5, 9.8])); sh(add(sc, G.box(.08, .5, 2.6), '#d9a05a', [x + Math.sign(x) * .25, .85, 9.8])); for (const z of [8.8, 10.8]) sh(add(sc, G.box(.4, .5, .08), '#3b4256', [x, .25, z])) }
+  sh(add(sc, G.tube(.09, .07, .26, 8), '#1769e0', [-8.9, .66, 9.2])); sh(add(sc, G.box(.5, .3, .34), '#e6304b', [9, .68, 10.3]));
+  // the balls
+  const ballT = col => paint(256, 128, (g, w, h) => { g.fillStyle = col; g.fillRect(0, 0, w, h); for (let i = 0; i < 500; i++) { g.fillStyle = 'rgba(0,0,0,.06)'; g.fillRect(Math.random() * w, Math.random() * h, 2, 2) } g.strokeStyle = '#2a1608'; g.lineWidth = 5; g.beginPath(); g.moveTo(0, h / 2); g.lineTo(w, h / 2); g.moveTo(w / 4, 0); g.lineTo(w / 4, h); g.moveTo(w * .75, 0); g.lineTo(w * .75, h); g.stroke(); for (const x of [0, w / 2, w]) { g.beginPath(); g.ellipse(x, h / 2, w * .13, h * .42, 0, 0, 6.2832); g.stroke() } });
+  matBall = new X.MeshLambertMaterial({ map: ballT('#f0701c') }); matGold = new X.MeshLambertMaterial({ map: ballT('#ffd21f') });
+  for (let i = 0; i < 8; i++) { const m = sh(add(sc, G.ball(BR, 18), matBall)); m.visible = false; ballM.push(m) } held = sh(add(sc, G.ball(BR, 18), matBall)); held.visible = false;
+  glow = add(sc, G.ball(BR * 1.7, 14), new X.MeshBasicMaterial({ color: '#ffe23a', transparent: true, opacity: .55 })); glow.visible = false;
+  SPOTS.forEach((p, r) => { const g = new X.Group(), d = Math.hypot(p.x, p.z), rx = p.z / d, rz = -p.x / d; g.position.set(p.x + rx * .95, 0, p.z + rz * .95); g.rotation.y = Math.atan2(p.x, p.z); g.balls = [];   // a rack stands to the right of each spot
+    for (const x of [-.55, .55]) { sh(add(g, G.tube(.03, .03, 1.1, 6), '#aeb6c8', [x, .55, 0])); sh(add(g, G.ball(.06, 8), '#2b3045', [x, .06, 0])) } sh(add(g, G.box(1.3, .04, .3), '#aeb6c8', [0, 1.02, 0])); sh(add(g, G.box(1.3, .04, .3), '#aeb6c8', [0, .5, 0]));
+    for (let k = 0; k < RULES.perRack; k++) g.balls.push(sh(add(g, G.ball(BR, 14), k === RULES.perRack - 1 ? matGold : matBall, [-.52 + k * (1.04 / Math.max(1, RULES.perRack - 1)), 1.17, 0]))); g.visible = false; sc.add(g); racks.push(g) });
+  leonM = person({ leon: true, top: '#ff7a1a', s: LEON }); sc.add(leonM); palM = person({ top: '#8a3fd1', hat: '#1a8558', hair: '#6b4426', s: LEON }); palM.visible = false; sc.add(palM); roboM = robotMesh(); roboM.visible = false; sc.add(roboM);
+  noxM = dogMesh(); noxM.scale.setScalar(.9); sc.add(noxM); sparks = sprinkle(sc, 240, '#ffffff', .16);
+}
+function pose(m, p, t, ball) {   // stand a player in the picture: running legs, arms up to shoot
+  m.visible = true; m.position.set(p.x, p.h, p.z); m.rotation.y = p.face; const s = Math.sin(t * 13) * p.run, up = p.air === 1 ? 2.75 : p.air === 2 ? 2.25 : 0;
+  if (m.legL) { m.legL.rotation.x = s * .9; m.legR.rotation.x = -s * .9 } m.body.rotation.x = p.stun > 0 ? .35 : -.12 * p.run; m.body.rotation.z = p.stun > 0 ? Math.sin(t * 20) * .12 : 0;
+  m.armL.rotation.x = up || -s * .7; m.armR.rotation.x = up || (ball ? .55 + Math.abs(Math.sin(t * 9)) * .3 : s * .7);
+}
+const fwd = p => [-Math.sin(p.face), -Math.cos(p.face)], right = p => [Math.cos(p.face), -Math.sin(p.face)];
+const camP = new X.Vector3(), camL = new X.Vector3(), lookNow = new X.Vector3(0, 2, 0), v3 = new X.Vector3(); let camReady = false;
+function at(el, x, y, z) { v3.set(x, y, z).project(ST.cam); el.style.transform = 'translate(' + ((v3.x * .5 + .5) * innerWidth).toFixed(1) + 'px,' + ((-v3.y * .5 + .5) * innerHeight).toFixed(1) + 'px)' }
+function draw(dt) {
+  const t = performance.now() / 1000, tall = innerWidth / innerHeight < .8;
+  clouds.forEach((c, i) => { c.position.x += dt * (3 + i * .2); if (c.position.x > 1100) c.position.x = -1100 }); ST.boat.position.x += dt * 2.2; if (ST.boat.position.x > 260) ST.boat.position.x = -260; ST.boat.rotation.z = Math.sin(t * .8) * .05;
+  const sw = netT > 0 ? Math.sin((1 - netT / .5) * Math.PI) : 0; net.scale.set(1 - sw * .22, 1 + sw * .45, 1 - sw * .22); net.position.y = HY - .23 - sw * .1;
+  // who has the ball in their hands?
+  const idle = !S, L = me || IDLE; let holder = null, drib = false;
+  if (idle) { holder = L; drib = true } else if (S.mode === 'shoot') { if (S.rack < RULES.racks && S.time > 0 && me.air !== 2) holder = me } else if (S.mode === 'streak') { if (!S.wait && me.air !== 2) holder = me; drib = !me.air }
+  else if (S.mode === 'match') { if (S.phase === 'live' || S.phase === 'check' || S.dunkT >= 0) { holder = S.poss ? ro : me; drib = !holder.air } }
+  else if (S.kind === 'set' || S.kind === 'answer') { if (!S.flying) { holder = me; drib = !me.air } } else if (S.kind === 'watch' && !S.wRel) { holder = pal; drib = !pal.air }
+  pose(leonM, L, t, holder === L && drib); if (S && S.mode === 'vs' && S.kind === 'watch') leonM.visible = false;
+  if (ro) { pose(roboM, ro, t, holder === ro && drib); roboM.wheel.rotation.x += dt * ro.run * 14; roboM.body.position.y = Math.sin(t * 5) * .02; const red = ro.lunge > 0 || ro.red > 0; roboM.faceM.color.set(red ? '#ff3b30' : ro.stun > 0 ? '#8a93a8' : '#19d3c5'); roboM.head.rotation.z = ro.stun > 0 ? Math.sin(t * 9) * .3 : 0; if (ro.lunge > 0) roboM.armL.rotation.x = roboM.armR.rotation.x = 1.5 } else roboM.visible = false;
+  if (pal && !pal.off) pose(palM, pal, t, holder === pal && drib); else palM.visible = false;
+  held.visible = glow.visible = false;
+  if (holder) { const [fx_, fz_] = fwd(holder), [rx, rz] = right(holder), k = holder === ro ? 1 : LEON; held.visible = true; held.material = S && S.mode === 'shoot' && S.ball === RULES.perRack - 1 ? matGold : matBall;
+    if (holder.air || !drib) held.position.set(holder.x + fx_ * .24, holder.h + (holder.air ? 2.02 : 1.2) * k + (holder.air ? 0 : 0), holder.z + fz_ * .24);
+    else { const side = holder === ro && ro.open ? 0 : 1, y = BR + Math.abs(Math.sin(t * 9)) * .78 * k; held.position.set(holder.x + rx * .34 * side + fx_ * (.22 + (side ? 0 : .3)), y, holder.z + rz * .34 * side + fz_ * (.22 + (side ? 0 : .3))) }
+    held.rotation.x += dt * 6; if (holder === ro && ro.open && !ro.wind) { glow.visible = true; glow.position.copy(held.position); glow.scale.setScalar(1 + Math.sin(t * 30) * .15) } }
+  balls.forEach((B, i) => { const m = ballM[i]; if (!m) return; m.visible = true; m.material = B.o.gold ? matGold : matBall; m.position.set(B.b.x, B.b.y, B.b.z); m.rotation.x -= dt * 9; m.rotation.z = B.spin; if (B.o.fire && !B.b.floor && Math.random() < dt * 60) sparks.burst(B.b.x, B.b.y, B.b.z, 1, 1.2, Math.random() < .5 ? '#ff7a1a' : '#ffd21f', .3) }); for (let i = balls.length; i < ballM.length; i++) ballM[i].visible = false;
+  if (netT > .46 || fire > .5) sparks.burst(0, HY - .2, 0, 14, 3.2, ['#ffd21f', '#ffffff', '#ff7a1a', '#3fdc6a'][Math.floor(Math.random() * 4)]); sparks.step(dt, 7);
+  racks.forEach((g, r) => { g.visible = !!S && S.mode === 'shoot'; if (g.visible) g.balls.forEach((b, k) => { b.visible = r > S.rack || (r === S.rack && k >= S.ball + (me.air !== 2 ? 1 : 0)) }) });
+  // Nox trots along beside Léon when he is shooting, and watches from the side in a match
+  const follow = S && S.cam === 'shoot' && S.mode !== 'vs' ? me : null; let nx = -8.5, nz = 6.5; if (follow) { const d = Math.hypot(follow.x, follow.z) || 1; nx = follow.x - follow.z / d * 1.15 + follow.x / d * .5; nz = follow.z + follow.x / d * 1.15 + follow.z / d * .5 }
+  const nd = Math.hypot(nx - nox.x, nz - nox.z); if (nd > .15) { const s = Math.min(nd, dt * 6.5); nox.x += (nx - nox.x) / nd * s; nox.z += (nz - nox.z) / nd * s; nox.face = Math.atan2(-(nx - nox.x), -(nz - nox.z)); nox.run = 1 } else { nox.run = 0; nox.face = Math.atan2(nox.x, nox.z) }
+  noxM.position.set(nox.x, cheer > 0 ? Math.abs(Math.sin(cheer * 14)) * .35 : 0, nox.z); noxM.rotation.y = nox.face; noxM.tail.rotation.z = Math.sin(t * (cheer > 0 ? 22 : 8)) * .6; noxM.head.rotation.z = nox.run ? 0 : Math.sin(t * 1.1) * .2; { const a = nox.run ? Math.sin(t * 18) * .9 : 0; noxM.legs[0].rotation.x = noxM.legs[3].rotation.x = a; noxM.legs[1].rotation.x = noxM.legs[2].rotation.x = -a }
+  // the camera: behind the shooter, or high up over the court
+  const f = S && S.kind === 'watch' ? pal : me;
+  if (!S || (S.mode === 'vs' && (S.kind === 'wait' || S.kind === 'idle'))) { const a = Math.sin(t * .12) * 1.05; camP.set(Math.sin(a) * 15, 6.5, 5 + Math.cos(a) * 14); camL.set(0, 2, 2) }   // nobody is playing: drift from side to side in front of the hoop
+  else if (S.cam === 'shoot') { const d = Math.hypot(f.x, f.z) || 1, ux = f.x / d, uz = f.z / d, back = tall ? 6.4 : 4.7; camP.set(f.x + ux * back + uz * 1, tall ? 3.5 : 2.7, f.z + uz * back - ux * 1); if (camP.z < -2.6) camP.z = -2.6; camL.set(f.x * .25, 2.7, f.z * .25) }
+  else { const zc = clamp(me.z, 1, 10); camP.set(me.x * .7, tall ? 9.5 : 6.4, zc + (tall ? 12.5 : 8.6)); camL.set(me.x * .6, 1.5, zc - 3.4) }   // it follows Léon up and down the court
+  if (!camReady) { ST.cam.position.copy(camP); lookNow.copy(camL); camReady = true } else { const k = clamp(dt * (S && S.cam === 'shoot' ? 3.2 : 4), 0, 1); ST.cam.position.lerp(camP, k); lookNow.lerp(camL, k) } ST.cam.lookAt(lookNow); ST.sky.position.copy(ST.cam.position);
+}
+const IDLE = mkP(0, 4.4);
+
+// ----- the numbers, the meter and the little signs on top of the picture -----
+let hudWas = ''; const dotsEl = $('dots');
+function hud() {
+  if (!S) return; const m = S.mode, d = dHoop(me), showM = me.air === 1 && shooting() && !(m === 'match' && S.dunkT >= 0);
+  $('meter').hidden = !showM; if (showM) { const g = green(d, m === 'match' ? contest() : 0), now = clamp(me.jt / RULES.jump, 0, 1.5); $('mGreen').style.cssText = 'bottom:' + ((1 - g) / 1.5 * 100).toFixed(1) + '%;height:' + (g * 2 / 1.5 * 100).toFixed(1) + '%'; $('mRed').style.height = ((.5 - g) / 1.5 * 100).toFixed(1) + '%'; $('mNow').style.bottom = (now / 1.5 * 100).toFixed(1) + '%'; at($('meter'), me.x, 1.1 + me.h, me.z) }
+  const warn = m === 'match' && ro.lunge > 0; $('tagR').hidden = !warn; if (warn) at($('tagR'), ro.x, 2.5, ro.z);
+  const tag = m === 'vs' && S.kind === 'watch'; $('tagP').hidden = !tag; if (tag) at($('tagP'), pal.x, 2 + pal.h, pal.z);
+  const mv = canMove(), act = m !== 'match' ? T.aShoot : S.poss === 0 ? (S.phase === 'live' && canDunk() ? T.aDunk : T.aShoot) : ro.wind > 0 || dist(me, ro) > 1.25 ? T.aJump : T.aGrab;
+  const hint = m === 'shoot' ? (S.on ? '' : T.hShoot) : m === 'streak' ? (S.n ? '' : T.hShoot + '. ' + T.hStreak) : m === 'match' ? (S.tips > 26 ? '' : S.poss ? T.hDef : T.hAtt) : S.note || V.say();
+  const clock = m === 'shoot' ? Math.ceil(S.time) : m === 'match' && S.phase === 'live' ? Math.ceil(Math.max(0, S.clock)) : '';
+  const s = [m, mv, act, hint, clock, m === 'shoot' ? S.score + '|' + S.rack + '|' + S.ball : m === 'streak' ? S.n + '|' + S.lives : m === 'match' ? S.sc.join(':') : vs.letters.join(':') + S.kind + V.status].join('~'); if (s === hudWas) return; hudWas = s;
+  $('act').textContent = act; $('hint').textContent = hint; $('hint').hidden = !hint; $('move').hidden = !(mv && touchy && joy.id < 0); $('clock').hidden = clock === ''; $('clock').textContent = clock; $('clock').classList.toggle('low', clock !== '' && clock <= (m === 'shoot' ? 10 : 4));
+  $('c1').hidden = $('c2').hidden = m === 'vs'; $('letters').hidden = m !== 'vs'; dotsEl.hidden = m !== 'shoot'; $('pad').hidden = m === 'vs' && !(S.kind === 'set' || S.kind === 'answer');
+  if (m === 'shoot') { $('s1L').textContent = T.score; $('s1').textContent = S.score; $('c2').hidden = true; dotsEl.textContent = ''; for (let k = 0; k < RULES.perRack; k++) { const i = document.createElement('i'); i.className = (k === RULES.perRack - 1 ? 'gold' : '') + (S.rack >= RULES.racks || k < S.ball ? ' off' : ''); dotsEl.append(i) } }
+  else if (m === 'streak') { $('s1L').textContent = T.baskets; $('s1').textContent = S.n; $('s2L').textContent = T.balls; $('s2').textContent = '●'.repeat(Math.max(0, S.lives)) + '○'.repeat(RULES.lives - Math.max(0, S.lives)) }
+  else if (m === 'match') { $('s1L').textContent = T.you; $('s1').textContent = S.sc[0]; $('s2L').textContent = T.robo; $('s2').textContent = S.sc[1] }
+  else { const row = (n, k) => '<div><span></span><b>' + RULES.word.split('').map((c, i) => i < k ? '<u>' + c + '</u>' : c).join('') + '</b></div>', el = $('letters'); el.innerHTML = row(0, vs.letters[V.me]) + row(0, vs.letters[1 - V.me]); el.querySelectorAll('span')[0].textContent = T.you; el.querySelectorAll('span')[1].textContent = V.opponent || '…'; $('tagP').firstChild.textContent = V.opponent || '' }
+}
+function frame(now) { const ms = now - last, dt = Math.min(.05, ms / 1000 || 0); last = now; ST.pace(ms); if (S && S.mode === 'match' && S.phase === 'live') S.tips += dt; step(dt); draw(dt); hud(); ST.R.render(ST.scene, ST.cam); requestAnimationFrame(frame) }
+
+// ================= MENUS AND BUTTONS =================
+const touchy = matchMedia('(pointer:coarse)').matches; let lastGo = null;
+function showOnly(id) { for (const p of ['menu', 'end', 'friends']) $(p).hidden = p !== id; const play = !id; $('hud').hidden = $('quit').hidden = $('pad').hidden = !play; if (!play) $('move').hidden = true; hudWas = '' }
+function menu() { S = null; me = ro = pal = null; balls.length = 0; camReady = false; const a = +get(BEST.shoot) || 0, b = +get(BEST.streak) || 0, c = +get(BEST.match) || 0; $('mBest').textContent = a || b || c ? T.best(a, b, c ? T.lv[c - 1] : '') : T.none; [...$('lv').children].forEach((el, i) => el.classList.toggle('won', c > i)); showOnly('menu') }
+function go(make) { wake(); lastGo = make; isDown = false; soon = 0; $('words').textContent = ''; balls.length = 0; key.l = key.r = key.u = key.d = 0; joy.x = joy.y = 0; joy.id = -1; cheer = netT = fire = 0; make(); camReady = false; showOnly('') }
+const two = (id, a, b) => { $(id).textContent = a; const s = document.createElement('small'); s.textContent = b; $(id).append(s) };
+for (const [id, k] of [['top', 'title'], ['mText', 'text'], ['mHow', 'how'], ['mMatch', 'match'], ['home', 'home'], ['quit', 'quit'], ['again', 'again'], ['toMenu', 'menu'], ['fTitle', 'fTitle'], ['fHow', 'fHow'], ['fBack', 'back'], ['move', 'move']]) $(id).textContent = T[k];
+two('goShoot', T.shoot, T.shootS); two('goStreak', T.streak, T.streakS); two('goVs', T.vs, T.vsS);
+T.lv.forEach((w, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = w; b.onclick = () => go(() => newMatch(i)); $('lv').append(b) });
+$('goShoot').onclick = () => go(newShoot); $('goStreak').onclick = () => go(newStreak); $('again').onclick = () => lastGo && go(lastGo);
+const leave = where => { try { if (parent !== window) { parent.location.hash = where; return } } catch {} location.href = './#' + where };
+$('toMenu').onclick = $('quit').onclick = () => V.on ? leave('arcade') : menu();
+$('home').onclick = () => { location.href = parent !== window ? 'leons-resort.html#summer' : './#summer' };
+$('act').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); wake(); $('act').classList.add('on'); try { $('act').setPointerCapture(e.pointerId) } catch {} press() });
+for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) $('act').addEventListener(ev, e => { e.stopPropagation(); if ($('act').classList.contains('on')) { $('act').classList.remove('on'); release() } });
+// anywhere else on the picture: a stick to move with when Léon can run about, and otherwise the same as the SHOOT button
+addEventListener('pointerdown', e => { if (!S || e.target.closest('button,.panel,#vsBar,#vsTray,#vsBubble')) return; if (canMove()) { if (joy.id < 0) { joy.id = e.pointerId; joy.ox = e.clientX; joy.oy = e.clientY; joy.x = joy.y = 0; $('stick').hidden = false; $('stick').style.transform = 'translate(' + e.clientX + 'px,' + e.clientY + 'px)'; $('stick').firstChild.style.transform = ''; hudWas = '' } } else if (S.mode !== 'match') { joy.tap = e.pointerId; press() } });
+addEventListener('pointermove', e => { if (e.pointerId !== joy.id) return; const dx = e.clientX - joy.ox, dy = e.clientY - joy.oy, n = Math.hypot(dx, dy), k = n > 48 ? 48 / n : 1; joy.x = dx * k / 48; joy.y = dy * k / 48; $('stick').firstChild.style.transform = 'translate(' + dx * k + 'px,' + dy * k + 'px)' });
+const lift = e => { if (e.pointerId === joy.id) { joy.id = -1; joy.x = joy.y = 0; $('stick').hidden = true; hudWas = '' } if (e.pointerId === joy.tap) { joy.tap = -2; release() } }; addEventListener('pointerup', lift); addEventListener('pointercancel', lift);
+const KEY = { ArrowLeft: 'l', a: 'l', q: 'l', ArrowRight: 'r', d: 'r', ArrowUp: 'u', w: 'u', z: 'u', ArrowDown: 'd', s: 'd' };
+addEventListener('keydown', e => { const k = KEY[e.key] || KEY[e.key.toLowerCase()]; if (k) { key[k] = 1; if (S) e.preventDefault() } if ((e.key === ' ' || e.key === 'Enter') && S && !e.target.closest('button')) { e.preventDefault(); if (!e.repeat) press() } });
+addEventListener('keyup', e => { const k = KEY[e.key] || KEY[e.key.toLowerCase()]; if (k) key[k] = 0; if (e.key === ' ' || e.key === 'Enter') release() }); addEventListener('blur', () => { key.l = key.r = key.u = key.d = 0 });
+
+// ----- choosing a friend for Copy my shot -----
+let token = ''; try { token = JSON.parse(localStorage.getItem('leons-world-player')).token } catch {}
+async function api(path, body) { const r = await fetch(path, { method: body ? 'POST' : 'GET', headers: { authorization: 'Bearer ' + token, ...(body ? { 'content-type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined }); const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || 'server'); return d }
+const goMatch = id => { try { if (parent !== window) { parent.location.hash = 'hoops=m' + id; return } } catch {} location.href = 'hoops.html?m=' + id };
+$('goVs').onclick = async () => { showOnly('friends'); const list = $('fList'); list.textContent = ''; $('fErr').textContent = ''; $('fText').textContent = token ? '' : T.fJoin; if (!token) return;
+  let mates = []; try { mates = (await api('/api/classmates')).players } catch { $('fText').textContent = T.fJoin; return } $('fText').textContent = mates.length ? T.fPick : T.fAlone;
+  for (const p of mates) { const b = document.createElement('button'); b.type = 'button'; b.textContent = p.nickname; b.onclick = async () => { b.disabled = true; try { goMatch((await api('/api/match/new', { game: 'hoops', opponent: p.id })).id) } catch (e) { b.disabled = false; $('fErr').textContent = T.errs[e.message] || T.errs.server } }; list.append(b) } };
+$('fBack').onclick = menu;
+
+// ----- for testing: hoops.html#test. Pretend players. sd is how far off their timing is (0.1 = a tenth of the jump) -----
+if (location.hash === '#test') { const gauss = () => (rnd() + rnd() + rnd() + rnd() - 2) * 1.732, seed = n => { let q = n; rnd = () => { q = (q * 1664525 + 1013904223) % 4294967296; return q / 4294967296 } }, quiet = on => { quietFx = on; hush(on); if (!on) rnd = Math.random };
+  const timed = (sd, bias = 0) => { let want = null; return () => { if (me.air === 1) { if (want === null) want = RULES.jump * (1 + bias + gauss() * sd); if (me.jt >= want) { want = null; release() } } else { want = null; press() } } };
+  window.__hoops = { same: [], V, get S() { return S }, get me() { return me }, get ro() { return ro }, balls, key, joy, vs, RULES, ROBO, aimAt, foresee, shotFrom, green, press, release, step, enc, dec, ballFrom, simStep, go, newShoot, newStreak, newMatch, menu,
+    rate(d, sd, n = 500, c = 0) { seed(7); let made = 0, sw = 0; for (let i = 0; i < n; i++) { const a = (rnd() - .5) * 2.4, r = foresee(shotFrom(Math.sin(a) * d, Math.cos(a) * d, gauss() * sd, c).q); made += r.made; sw += r.swish } rnd = Math.random; return { made: +(made / n).toFixed(3), swish: +(sw / n).toFixed(3) } },
+    shootout(sd, s = 1) { quiet(true); seed(s); newShoot(); const play = timed(sd); let n = 0; while (!S.over && n++ < 60 * 200) { play(); step(1 / 60) } const out = { score: S.score, made: S.made, left: +S.time.toFixed(1), rack: S.rack }; S = null; balls.length = 0; quiet(false); return out },
+    streak(sd, s = 1) { quiet(true); seed(s); newStreak(); const play = timed(sd); let n = 0; while (!(S.lives <= 0 && S.overT <= 0) && n++ < 60 * 600) { play(); step(1 / 60) } const out = { n: S.n }; S = null; balls.length = 0; quiet(false); return out },
+    match(level, sd = .1, react = .3, s = 1) {   // a pretend player: shakes Robo off, shoots when there is room, dodges the grab after "react" seconds, guards the line to the hoop and jumps at shots
+      quiet(true); seed(s); newMatch(level); let n = 0, seen = 0, wseen = 0, oseen = 0, want = null, dir = 1, turn = 0, rt = react; const again = () => { rt = react * Math.max(.5, 1 + gauss() * .25) }; const st = { steals: 0, dodges: 0 };
+      while (n++ < 60 * 900 && Math.max(S.sc[0], S.sc[1]) < RULES.winAt) { key.l = key.r = key.u = key.d = 0;
+        if (S.phase === 'live' && S.poss === 0) { if (ro.lunge > 0) { if (!seen) again(); seen += 1 / 60; if (seen > rt) { key[dir > 0 ? 'r' : 'l'] = 1; key.d = 1 } } else { seen = 0; turn -= 1 / 60; if (turn <= 0) { dir = rnd() < .5 ? -1 : 1; turn = .5 + rnd() } const c = contest(), d = dHoop(me);
+            if (me.air === 1) { if (want === null) want = RULES.jump * (1 + gauss() * sd); if (me.jt >= want) { want = null; release() } } else if (canDunk()) press(); else if ((c < .25 && d < 6.2) || S.clock < 2) press(); else { key[dir > 0 ? 'r' : 'l'] = 1; if (d > 2.5) key.u = 1 } } }
+        else if (S.phase === 'live') { const dh = dHoop(ro) || 1, gx = ro.x * (1 - 1.2 / dh), gz = ro.z * (1 - 1.2 / dh); if (me.x < gx - .15) key.r = 1; else if (me.x > gx + .15) key.l = 1; if (me.z < gz - .15) key.d = 1; else if (me.z > gz + .15) key.u = 1; if (ro.wind > 0) { if (!wseen) again(); wseen += 1 / 60; if (wseen > rt && !me.air) press() } else { wseen = 0; if (ro.open) { if (!oseen) again(); oseen += 1 / 60; if (oseen > rt && dist(me, ro) < 1.2 && !(me.stun > 0)) press() } else oseen = 0 } }
+        step(1 / 60) }
+      const out = { me: S.sc[0], robo: S.sc[1], seconds: Math.round(n / 60) }; S = null; balls.length = 0; key.l = key.r = key.u = key.d = 0; quiet(false); return out } } }
+
+try { world(); if (V.on) { showOnly(''); $('pad').hidden = true } else menu(); requestAnimationFrame(frame) }
+catch (e) { console.error(e); no3d(T.noGl, T.old, './#summer') }
+</script>
+<script src="pad.js"></script>
+</body></html>

@@ -16,6 +16,7 @@ A little planet of games that Léon and his dad make together.
 - `public/bench.js`: the boxes on Léon's Workbench: what to build, in words and drawings
 - `public/chain.html`, `public/shout.html`, `public/bars.html`: the pages that go with three of the boxes (the Chain Reaction Cannon, the Shout-o-Meter, the Handlebars)
 - `public/tilt.js`: turns a phone's tilt into arrow keys, so homemade handlebars can steer a game
+- `public/friends.js`: the "play a friend" list a game shows on its own menu (Basketball, Lake Sailing): games that are going, and friends to invite
 - `public/pad.js`: game controller support for every page. Loaded by a script tag at the bottom of each page; it turns sticks and buttons into arrow keys, Space, clicks and a pointing hand, so games need no controller code of their own. Settings are in `PAD_RULES` at the top
 - `public/hero.html`: Ricochet Rescue, a 3D platform game in the Arcade. Léon climbs a snow mountain and frees three friends by skimming stones. The mountain is the `BLOCKS` list near the top; `hero.html#test` has a robot that plays it
 - `public/cafe.html`: the Lakeside Café in the Summer Resort. Customers order in English or French; you fill the tray, cook, add up the bill and give change. The menu and prices are the `MENU` list at the top, the customers are `PEOPLE`; `cafe.html#test` has a robot waiter

@@ -13,6 +13,10 @@
 .chip.two{top:62px}
 @media (max-aspect-ratio:3/4){#leg{left:8px;transform:none;max-width:calc(100vw - 96px);text-align:left}#hud .chip{top:78px}#hud .chip.two{top:130px}#chart{top:78px}#fix{top:calc(78px + clamp(110px,22vh,180px) + 14px)}}
 .skies{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#rBig{font:400 clamp(40px,12vw,64px)/1 "Lilita One",Impact,sans-serif;color:#c8102e}
+#gTag{position:fixed;left:0;top:0;margin:-30px 0 0 0;z-index:3;pointer-events:none;white-space:nowrap;font:400 clamp(15px,3.4vw,21px) "Lilita One",Impact,sans-serif;color:#ffd21f;-webkit-text-stroke:5px #12275a;paint-order:stroke fill}#gTag span{display:inline-block;transform:translateX(-50%)}
+#vsBar{position:fixed;left:50%;bottom:max(12px,2vh);transform:translateX(-50%);z-index:6;width:max-content;max-width:96vw}#vsTray{position:fixed;left:8px;right:8px;bottom:70px;z-index:7;width:auto;background:#12275ae6}
+body.sailing #vsBar,body.sailing #vsTray{display:none}
 </style>
 </head><body>
 <canvas id="c"></canvas>
@@ -32,13 +36,19 @@
   <p class="small" id="mHow"></p>
   <p class="pill small" id="mBest"></p>
   <div class="skies"><button class="go" id="start"></button><button class="go" id="startFog" style="background:#5b6b8c;box-shadow:0 5px 0 #38445e"></button><button class="go" id="startUp" style="background:#1769e0;box-shadow:0 5px 0 #0b3f8a;grid-column:1/-1"></button></div>
+  <button class="alt" id="goRace" style="background:#ffd21f"></button>
   <button class="alt" id="home"></button>
 </div></div>
+<div class="panel mid" id="race" hidden><div class="card"><h1 id="rTitle"></h1><div id="rBig"></div><p id="rText"></p><button class="go" id="rGo"></button><button class="alt" id="rBack"></button></div></div>
+<div class="panel mid" id="friends" hidden><div class="card"><h1 id="fTitle"></h1><p class="small" id="fHow"></p><div id="fBox"></div><button class="alt" id="fBack"></button></div></div>
+<div id="bar" hidden></div><div id="gTag" hidden><span></span></div>
 <div class="panel mid" id="end" hidden><div class="card">
   <h1 id="eTitle"></h1><div id="eBig"></div><p id="eText"></p>
   <button class="go" id="again"></button><button class="alt" id="toMenu"></button>
 </div></div>
 <div class="panel mid" id="no3d" hidden><div class="card"><h1 id="nT"></h1><button class="go" id="nGo"></button></div></div>
+<script src="versus.js"></script>
+<script src="friends.js"></script>
 <script type="module">
 import { X, $, clamp, get, put, lang, stage, add, G, many, ribbon, sprinkle, peaks, popWord, dress, no3d, tone, noise, jingle, wake, hush } from './g3.js';
 dress();
@@ -85,14 +95,18 @@ const WORDS = {
     leg: (i, n, port) => 'Leg ' + i + ' of ' + n + ': ' + port, course: (word, deg) => 'Steer <b>' + deg + '°</b>, ' + word, far: m => m + ' m away', fix: 'Where am I? (-' + RULES.fix + ')', m: n => n + ' m',
     pts: ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'], letters: ['N', 'E', 'S', 'W'],
     arrived: port => port + '!', legPts: n => '+' + n, irons: 'Too close to the wind! Turn away from the blue arrow', rock: 'Crunch! A rock', shore: 'Too shallow! Turn back', passed: 'You have sailed far enough: the port must be near',
-    done: 'Voyage complete!', eText: (legs, m) => 'Legs: ' + legs + '. ' + m, beat: 'You beat Robo-Skipper!', record: 'A new best score!', notyet: 'Robo-Skipper made ' + RULES.robot + '.', again: 'Sail again', menu: 'Menu', noGl: 'This device cannot show the 3D game.', old: 'Back to the resort' },
+    done: 'Voyage complete!', eText: (legs, m) => 'Legs: ' + legs + '. ' + m, beat: 'You beat Robo-Skipper!', record: 'A new best score!', notyet: 'Robo-Skipper made ' + RULES.robot + '.', again: 'Sail again', menu: 'Menu', race: 'Race a friend', fHow: 'You both sail the same voyage, with the same wind, each in your own time. The fastest wins. Whoever sails second sees the other boat as a ghost.', back: 'Back', arcade: 'Back to the Arcade', hT: 'Time', raceGo: 'Start the race',
+    raceT: n => 'Race against ' + n, raceFirst: n => 'Sail the voyage as fast as you can. ' + n + ' gets the same ports and the same wind, and will race your ghost boat.', raceBeat: (n, t) => n + ' finished in ' + t + '. Their ghost boat sails with you. Beat it!', raceWait: 'Your time is in.', raceBoth: (a, n, b) => 'You: ' + a + '.  ' + n + ': ' + b + '.', ghostIn: n => n + '\'s ghost has arrived!',
+    noGl: 'This device cannot show the 3D game.', old: 'Back to the resort' },
   fr: { title: 'Voile sur le lac', text: 'Navigue de port en port sur le lac. Le journal de bord t\'indique dans quelle direction se trouve chaque port : tourne le bateau jusqu\'à ce que la boussole affiche ce nombre, puis garde le cap.', how: 'Barre avec ◀ et ▶. Le nord, c\'est 0, l\'est 90, le sud 180, l\'ouest 270. Les flèches bleues sur l\'eau et sur la boussole montrent où souffle le vent. Un voilier ne peut pas avancer droit dedans.', upHow: 'Un des ports est en plein dans le vent. Impossible d\'y aller tout droit : fais des zigzags, d\'un côté du vent puis de l\'autre. Les marins disent : tirer des bords.', startUp: 'Contre le vent',
     windFrom: w => 'Vent ' + (/^[eo]/.test(w) ? 'd\'' : 'du ') + w, sails: ['Bloqué : face au vent', 'Au près', 'Vent de travers : le plus rapide !', 'Grand largue', 'Vent arrière'], kn: n => n + ' nœuds', zig: 'Ce port est dans le vent. Tire des bords !', fogHow: 'Dans le brouillard, tu ne vois pas le port et la carte ne montre pas ton bateau. Fais confiance à la boussole et compte les mètres.',
     none: 'Bats Robo-Skipper : ' + RULES.robot, best: (a, f, u) => 'Ton record : ' + (a || '–') + '   Brouillard : ' + (f || '–') + '   Contre le vent : ' + (u || '–') + '   Robo-Skipper : ' + RULES.robot, start: 'Beau temps', startFog: 'Brouillard', home: 'Retour à la station', quit: 'Stop', hS: 'Score', hD: 'Reste', hLog: 'Parcouru',
     leg: (i, n, port) => 'Étape ' + i + ' sur ' + n + ' : ' + port, course: (word, deg) => 'Cap au <b>' + deg + '°</b>, ' + word, far: m => 'à ' + m + ' m', fix: 'Où suis-je ? (-' + RULES.fix + ')', m: n => n + ' m',
     pts: ['nord', 'nord-est', 'est', 'sud-est', 'sud', 'sud-ouest', 'ouest', 'nord-ouest'], letters: ['N', 'E', 'S', 'O'],
     arrived: port => port + ' !', legPts: n => '+' + n, irons: 'Trop près du vent ! Écarte-toi de la flèche bleue', rock: 'Crac ! Un rocher', shore: 'Pas assez d\'eau ! Fais demi-tour', passed: 'Tu as assez navigué : le port doit être tout près',
-    done: 'Voyage terminé !', eText: (legs, m) => 'Étapes : ' + legs + '. ' + m, beat: 'Tu as battu Robo-Skipper !', record: 'Nouveau record !', notyet: 'Robo-Skipper a fait ' + RULES.robot + '.', again: 'Repartir', menu: 'Menu', noGl: 'Cet appareil ne peut pas afficher le jeu en 3D.', old: 'Retour à la station' }
+    done: 'Voyage terminé !', eText: (legs, m) => 'Étapes : ' + legs + '. ' + m, beat: 'Tu as battu Robo-Skipper !', record: 'Nouveau record !', notyet: 'Robo-Skipper a fait ' + RULES.robot + '.', again: 'Repartir', menu: 'Menu', race: 'Course contre un copain', fHow: 'Vous faites le même voyage, avec le même vent, chacun quand il veut. Le plus rapide gagne. Celui qui navigue en second voit l\'autre bateau en fantôme.', back: 'Retour', arcade: 'Retour à la Salle de jeux', hT: 'Temps', raceGo: 'Départ !',
+    raceT: n => 'Course contre ' + n, raceFirst: n => 'Fais le voyage le plus vite possible. ' + n + ' aura les mêmes ports et le même vent, et fera la course contre ton bateau fantôme.', raceBeat: (n, t) => n + ' a fini en ' + t + '. Son bateau fantôme navigue avec toi. Bats-le !', raceWait: 'Ton temps est enregistré.', raceBoth: (a, n, b) => 'Toi : ' + a + '.  ' + n + ' : ' + b + '.', ghostIn: n => 'Le fantôme de ' + n + ' est arrivé !',
+    noGl: 'Cet appareil ne peut pas afficher le jeu en 3D.', old: 'Retour à la station' }
 };
 /* =============================================== */
 const T = WORDS[lang] || WORDS.en; document.documentElement.lang = lang; document.title = T.title;
@@ -115,6 +129,7 @@ function startLeg() { const from = S.route[S.leg], to = S.route[S.leg + 1]; S.fr
   const rel = Math.abs(off(S.course, S.wind)); S.up = rel < RULES.tack; S.ideal = S.up ? S.straight * Math.cos(rel * RAD) / Math.cos(RULES.tack * RAD) : S.straight; S.parT = S.ideal / (RULES.par * (S.up ? polar(RULES.tack) : 1)); if (S.up) setTimeout(() => S && say(T.zig, '#8fe8ff', 30), 900) }   /* into the wind the shortest way is a zigzag, so that is what the points are measured against */
 function step(dt) {
   if (!S || S.phase !== 'sail') return; S.t += dt; S.legT += dt; S.fixT -= dt; S.bumpT -= dt; const b = S.b;
+  if (S.vs) while (S.t >= S.track.length * 2) S.track.push([Math.round(b.x), Math.round(b.y)]);   // a race: remember where the boat is every two seconds. That is your ghost
   const rel = Math.abs(off(b.hd, S.wind)), power = polar(rel);   // how well the sail pulls at this angle to the wind
   b.hd = norm(b.hd + (key.r - key.l) * RULES.turn * dt * (.45 + .55 * b.sp / RULES.speed)); b.sp += (RULES.speed * power - b.sp) * Math.min(1, dt * (power < .2 ? 1.6 : .7));
   b.x += Math.sin(b.hd * RAD) * b.sp * dt; b.y += Math.cos(b.hd * RAD) * b.sp * dt; S.sailed += b.sp * dt; b.flap = rel < RULES.noGo ? 1 : 0;
@@ -166,7 +181,7 @@ function dogMesh() {
   g.tail = new X.Group(); g.tail.position.set(0, .56, .46); b.add(g.tail); sh(add(g.tail, G.cone(.045, .3, 6), K, [0, .1, .08], [.9, 0, 0]));
   return g;
 }
-let ST, boat, sparks, spray, portsM = [], arrow, crests = [], clouds = [], gusts = [], chevs = [], last = 0;
+let ST, ghostM, boat, sparks, spray, portsM = [], arrow, crests = [], clouds = [], gusts = [], chevs = [], last = 0;
 const W3 = (x, y) => [x, 0, -y];   // the lake's east/north to the picture's across/away
 function boatMesh() {
   const g = new X.Group(), b = new X.Group(); g.add(b); g.body = b; const P = (geo, col, pos, rot, sc) => sh(add(b, geo, col, pos, rot, sc));
@@ -208,16 +223,21 @@ function world() {
   // the wind you can see: streaks in the air that blow past the boat, and blue arrows that slide over the water the way the wind blows
   const gustM = new X.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: .5, fog: false }); for (let i = 0; i < 46; i++) { const m = add(sc, G.box(.07, .07, 3 + Math.random() * 5), gustM); m.at = [(Math.random() - .5) * 90, 1 + Math.random() * 7, Math.random() * 120 - 60]; m.sp = 16 + Math.random() * 10; gusts.push(m) }
   const chevM = new X.MeshBasicMaterial({ color: '#8fe8ff', transparent: true, opacity: .85 }); for (let i = 0; i < 5; i++) { const c = new X.Group(); add(c, G.box(.7, .06, 4.2), chevM, [-1.25, 0, -1.2], [0, .72, 0]); add(c, G.box(.7, .06, 4.2), chevM, [1.25, 0, -1.2], [0, -.72, 0]); add(c, G.box(.7, .06, 4), chevM, [0, 0, -3.2]); sc.add(c); chevs.push(c) }
+  ghostM = new X.Group(); { const gm = new X.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: .55 }), gs = new X.MeshBasicMaterial({ color: '#ffd21f', transparent: true, opacity: .6, side: X.DoubleSide }); add(ghostM, G.cap(.95, 3.2), gm, [0, .25, 0], [1.5708, 0, 0], [1, 1, .62]); add(ghostM, G.tube(.07, .07, 6.6, 6), gm, [0, 3.9, -.5]); add(ghostM, G.cone(2.4, 6, 3), gs, [0, 4.2, .7], null, [.06, 1, 1]) } ghostM.visible = false; sc.add(ghostM);
   arrow = new X.Group(); const am = new X.MeshBasicMaterial({ color: '#ffd21f', fog: false }); add(arrow, G.cone(3.2, 6, 4), am, [0, 0, 0], [3.1416, 0, 0]); add(arrow, G.tube(1.1, 1.1, 5, 8), am, [0, 5, 0]); sc.add(arrow);
   boat = boatMesh(); sc.add(boat); sparks = sprinkle(sc, 260, '#ffffff', .3); spray = sprinkle(sc, 160, '#ffffff', .5);
 }
-const camP = new X.Vector3(), look = new X.Vector3(); let camReady = false, camHd = 0;
+const camP = new X.Vector3(), look = new X.Vector3(), gv = new X.Vector3(); let camReady = false, camHd = 0;
 function draw(dt) {
   const t = performance.now() / 1000, wind = S ? S.wind : 40, wx = -Math.sin(wind * RAD), wz = Math.cos(wind * RAD);   // the way the wind blows across the picture
   for (const m of crests) { m.life += dt; m.position.x += wx * dt * 5; m.position.z += wz * dt * 5; m.rotation.y = -(wind + 90) * RAD; const k = Math.sin(m.life / 6 * Math.PI); m.scale.set(1, 1, Math.max(.01, k)); if (m.life > 6) { m.life = 0; const cx = S ? S.b.x : 0, cy = S ? S.b.y : 0; m.position.set(cx + (Math.random() - .5) * 420, .03, -cy + (Math.random() - .5) * 420) } }
   clouds.forEach((c, i) => { c.position.x += wx * dt * (3 + i * .2); c.position.z += wz * dt * (3 + i * .2); if (Math.abs(c.position.x) > 1100) c.position.x *= -.98; if (Math.abs(c.position.z) > 1100) c.position.z *= -.98 });
   PORTS.forEach((p, i) => { const g = portsM[i]; g.flag.rotation.y = Math.sin(t * 5 + i) * .3; g.buoys.forEach((bu, j) => { bu.position.y = Math.sin(t * 2 + i + j) * .12; bu.rotation.z = Math.sin(t * 1.7 + j) * .12 }) });
   ST.scene.fog.near = S && S.mode === 'fog' ? 12 : 160; ST.scene.fog.far = S && S.mode === 'fog' ? RULES.fogSees : 900; const fogCol = S && S.mode === 'fog' ? '#d5dde6' : '#bfe2ff'; ST.scene.fog.color.set(fogCol); ST.sky.visible = !(S && S.mode === 'fog'); ST.scene.background = ST.sky.visible ? null : ST.scene.fog.color;
+  ghostM.visible = false; $('gTag').hidden = true;
+  if (S && S.ghost) { const k = S.t / 2, i = Math.floor(k), gh = S.ghost; if (i < gh.length - 1) { const a = gh[i], c = gh[i + 1], x = a[0] + (c[0] - a[0]) * (k - i), y = a[1] + (c[1] - a[1]) * (k - i); S.gx = x; S.gy = y; ghostM.visible = true; ghostM.position.set(x, Math.sin(t * 1.8 + 2) * .12, -y); if (Math.hypot(c[0] - a[0], c[1] - a[1]) > .5) ghostM.rotation.y = -Math.atan2(c[0] - a[0], c[1] - a[1]);
+      gv.set(x, 8.5, -y).project(ST.cam); if (gv.z < 1) { $('gTag').hidden = false; $('gTag').style.transform = 'translate(' + ((gv.x * .5 + .5) * innerWidth).toFixed(1) + 'px,' + ((-gv.y * .5 + .5) * innerHeight).toFixed(1) + 'px)' } }
+    else if (!S.ghostIn) { S.ghostIn = true; S.gx = undefined; say(T.ghostIn(V.opponent), '#ffd21f', 30) } }
   for (const m of gusts) m.visible = !!S; for (const c of chevs) c.visible = !!S;
   if (!S) { boat.visible = false; arrow.visible = false; const a = t * .06; ST.cam.position.set(Math.cos(a) * 330, 70, Math.sin(a) * 300); ST.cam.lookAt(0, 0, 0); ST.sun.position.set(60, 90, 40); ST.sun.target.position.set(0, 0, 0); ST.sky.position.copy(ST.cam.position); camReady = false; return }
   const b = S.b, rel = off(b.hd, S.wind), side = rel >= 0 ? 1 : -1, relA = Math.abs(rel);   // side: which side the wind comes over
@@ -244,32 +264,54 @@ function buildHud() {
   $('rose').innerHTML = r; roseCard = $('rose').querySelector('#card'); roseNum = $('rose').querySelector('#rNum'); roseWind = $('rose').querySelector('#rWind'); roseMark = $('rose').querySelector('#rMark');
   let c = '<ellipse rx="' + LAKE[0] + '" ry="' + LAKE[1] + '" fill="#9fd4f5" stroke="#6aa8d0" stroke-width="6"/>'; for (const [x, y, rr] of ROCKS) c += '<circle cx="' + x + '" cy="' + -y + '" r="' + rr + '" fill="#8aa07a"/>';
   c += '<path id="cLine" stroke="#c8102e" stroke-width="7" stroke-dasharray="18 14" fill="none"/>'; for (const p of PORTS) c += '<circle cx="' + p.x + '" cy="' + -p.y + '" r="24" fill="' + p.col + '" stroke="#12275a" stroke-width="5"/><text x="' + p.x + '" y="' + (-p.y + 13) + '" text-anchor="middle" font-family="Lilita One,Impact,sans-serif" font-size="36" fill="#12275a">' + pname(p)[0] + '</text>';
-  c += '<circle id="cTo" r="36" fill="none" stroke="#c8102e" stroke-width="8"/><path id="cBoat" d="M0 -30l18 44h-36z" fill="#12275a" stroke="#fff" stroke-width="5"/><g transform="translate(-400 -345)"><path d="M0 26V-26M-12 -8L0 -26 12 -8" stroke="#12275a" stroke-width="7" fill="none"/><text y="64" text-anchor="middle" font-family="Lilita One,Impact,sans-serif" font-size="40" fill="#12275a">N</text></g>';
+  c += '<circle id="cGhost" r="22" fill="#ffd21f" stroke="#12275a" stroke-width="6" style="display:none"/><circle id="cTo" r="36" fill="none" stroke="#c8102e" stroke-width="8"/><path id="cBoat" d="M0 -30l18 44h-36z" fill="#12275a" stroke="#fff" stroke-width="5"/><g transform="translate(-400 -345)"><path d="M0 26V-26M-12 -8L0 -26 12 -8" stroke="#12275a" stroke-width="7" fill="none"/><text y="64" text-anchor="middle" font-family="Lilita One,Impact,sans-serif" font-size="40" fill="#12275a">N</text></g>';
   $('chart').innerHTML = c; chartBoat = $('chart').querySelector('#cBoat'); chartLine = $('chart').querySelector('#cLine'); chartTo = $('chart').querySelector('#cTo');
 }
 let hudWas = '';
 function hud() { if (!S) return; const b = S.b, togo = Math.round(Math.hypot(S.to.x - b.x, S.to.y - b.y)), fog = S.mode === 'fog', showBoat = !fog || S.fixT > 0, mark = fog ? S.course : bearing(b.x, b.y, S.to.x, S.to.y);
   roseCard.setAttribute('transform', 'rotate(' + -b.hd.toFixed(1) + ')'); roseNum.textContent = deg3(b.hd); roseWind.setAttribute('transform', 'rotate(' + S.wind + ')'); roseMark.setAttribute('transform', 'rotate(' + mark.toFixed(1) + ')');
+  { const cg = $('chart').querySelector('#cGhost'), on = S.ghost && S.gx !== undefined && !S.ghostIn; cg.style.display = on ? '' : 'none'; if (on) { cg.setAttribute('cx', S.gx.toFixed(0)); cg.setAttribute('cy', (-S.gy).toFixed(0)) } }
   chartBoat.setAttribute('transform', 'translate(' + b.x.toFixed(0) + ' ' + (-b.y).toFixed(0) + ') rotate(' + b.hd.toFixed(0) + ')'); chartBoat.style.display = showBoat ? '' : 'none';
   const rel = Math.abs(off(b.hd, S.wind)), sail = rel < RULES.noGo ? 0 : rel < 60 ? 1 : rel < 115 ? 2 : rel < 155 ? 3 : 4, kn = Math.round(b.sp * 1.94 / 2);
-  const s = [S.leg, S.score, fog ? Math.round(S.sailed / 5) : Math.round(togo / 5), Math.round(mark), showBoat, sail, kn].join('|'); if (s === hudWas) return; hudWas = s;
+  const s = [S.leg, S.score, fog ? Math.round(S.sailed / 5) : Math.round(togo / 5), Math.round(mark), showBoat, sail, kn, S.vs ? Math.floor(S.t) : 0].join('|'); if (s === hudWas) return; hudWas = s;
   chartLine.setAttribute('d', 'M' + S.from.x.toFixed(0) + ' ' + (-S.from.y).toFixed(0) + 'L' + S.to.x + ' ' + -S.to.y); chartTo.setAttribute('cx', S.to.x); chartTo.setAttribute('cy', -S.to.y);
-  $('score').textContent = S.score; $('hD').textContent = fog ? T.hLog : T.hD; $('dist').textContent = T.m(fog ? Math.round(S.sailed) : togo); $('fix').hidden = !fog || S.fixT > 0;
+  $('score').textContent = S.vs ? clock(S.t) : S.score; $('hS').textContent = S.vs ? T.hT : T.hS; $('hD').textContent = fog ? T.hLog : T.hD; $('dist').textContent = T.m(fog ? Math.round(S.sailed) : togo); $('fix').hidden = !fog || S.fixT > 0;
   $('leg').innerHTML = T.leg(S.leg + 1, RULES.legs, pname(S.to)) + '<small>' + T.course(word(mark), deg3(mark)) + (fog ? ' · ' + T.far(Math.round(S.straight)) : '') + '</small><small style="color:#8fe8ff">' + T.windFrom(word(S.wind)) + ' · ' + T.sails[sail] + ' · ' + T.kn(kn) + '</small>' }
 function frame(now) { const ms = now - last, dt = Math.min(.05, ms / 1000 || 0); last = now; ST.pace(ms); step(dt); draw(dt); hud(); ST.R.render(ST.scene, ST.cam); requestAnimationFrame(frame) }
 
 // ================= MENUS AND BUTTONS =================
-function showOnly(id) { for (const p of ['menu', 'end']) $(p).hidden = p !== id; const play = !id; $('hud').hidden = $('quit').hidden = $('pad').hidden = !play }
-function menu() { S = null; const a = +get(BEST.day) || 0, f = +get(BEST.fog) || 0, u = +get(BEST.up) || 0; $('mBest').textContent = a || f || u ? T.best(a, f, u) : T.none; showOnly('menu') }
+function showOnly(id) { for (const p of ['menu', 'end', 'race', 'friends']) $(p).hidden = p !== id; const play = !id; document.body.classList.toggle('sailing', play); $('hud').hidden = $('quit').hidden = $('pad').hidden = !play }
+function menu() { S = null; if (V.on) { showOnly('race'); return vsSync() } const a = +get(BEST.day) || 0, f = +get(BEST.fog) || 0, u = +get(BEST.up) || 0; $('mBest').textContent = a || f || u ? T.best(a, f, u) : T.none; showOnly('menu') }
 function start(mode) { wake(); $('words').textContent = ''; hudWas = ''; key.l = key.r = 0; camReady = false; newVoyage(mode); showOnly(''); if (mode === 'fog') setTimeout(() => S && say(T.fogHow, '#ffffff', 24), 400) }
 $('startUp').textContent = T.startUp; $('startUp').onclick = () => start(lastMode = 'up'); $('startUp').title = T.upHow;
-function finish() { if (quietFx) return; const k = BEST[S.mode], old = +get(k) || 0, rec = S.score > old, target = S.mode === 'fog' ? RULES.robotFog : S.mode === 'up' ? RULES.robotUp : RULES.robot; if (rec) put(k, S.score); jingle([523, 659, 784, 1047, 1319], .13);
+function finish() { if (quietFx) return; if (S.vs) return raceDone(); const k = BEST[S.mode], old = +get(k) || 0, rec = S.score > old, target = S.mode === 'fog' ? RULES.robotFog : S.mode === 'up' ? RULES.robotUp : RULES.robot; if (rec) put(k, S.score); jingle([523, 659, 784, 1047, 1319], .13);
   $('eTitle').textContent = T.done; $('eBig').textContent = S.score; $('eText').textContent = T.eText(S.legs.join(' + '), S.score > target ? T.beat : rec ? T.record : T.notyet.replace(RULES.robot, target)); showOnly('end') }
 for (const [id, k] of [['top', 'title'], ['mText', 'text'], ['start', 'start'], ['startFog', 'startFog'], ['home', 'home'], ['quit', 'quit'], ['hS', 'hS'], ['again', 'again'], ['toMenu', 'menu'], ['fix', 'fix']]) $(id).textContent = T[k];
 $('mHow').textContent = T.how + ' ' + T.upHow; let lastMode = 'day';
 $('start').onclick = () => start(lastMode = 'day'); $('startFog').onclick = () => start(lastMode = 'fog'); $('again').onclick = () => start(lastMode); $('toMenu').onclick = $('quit').onclick = menu;
 $('home').onclick = () => { location.href = parent !== window ? 'leons-resort.html#summer' : './#summer' };
 $('fix').onclick = () => { if (S && S.mode === 'fog' && S.fixT <= 0) { S.fixT = 4; S.legLost += RULES.fix; hudWas = ''; tone('sine', 900, 600, .2, .12) } };
+// ----- a race against a friend on another tablet: the same voyage and the same wind, each in their own time. One move is one whole voyage -----
+const clock = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0'), vs = { times: [], tracks: [] }, KEEP = () => 'leons-world-sail-m' + V.match.id;
+const V = window.Versus ? window.Versus({
+  start() { vs.times = []; vs.tracks = [] },
+  apply(move, quiet, i) { const p = move.split(';'); vs.times[i % 2] = +p[0].slice(1) / 10; vs.tracks[i % 2] = p.slice(1).map(s => s.split('.').map(Number)) },
+  finished: () => vs.times[0] !== undefined && vs.times[1] !== undefined, ended() {}, redraw() { vsSync() }
+}) : { on: false };
+function vsSync() {   // send my time as soon as it is my turn to (the one who invited goes first), and say where the race stands
+  if (!V.on) return; if (!V.match) { $('rTitle').textContent = T.race; $('rText').textContent = V.say(); $('rGo').hidden = true; return }
+  const kept = get(KEEP());
+  if (kept && vs.times[V.me] === undefined && V.mine()) { const first = V.count() === 0, mine = +kept.split(';')[0].slice(1) / 10, them = vs.times[1 - V.me]; vs.times[V.me] = mine; V.sent(kept, first ? '' : mine < them ? 'win' : mine > them ? 'lose' : 'draw') }
+  if (S) return; const mine = kept ? +kept.split(';')[0].slice(1) / 10 : vs.times[V.me], them = vs.times[1 - V.me], n = V.opponent, over = V.status === 'done';
+  $('rTitle').textContent = over ? V.endText() : T.raceT(n); $('rBig').textContent = mine !== undefined ? clock(mine) : ''; $('rGo').hidden = mine !== undefined || over || V.status === 'gone';
+  $('rText').textContent = over ? (mine !== undefined && them !== undefined ? T.raceBoth(clock(mine), n, clock(them)) : '') : mine !== undefined ? T.raceWait + ' ' + V.say() : them !== undefined ? T.raceBeat(n, clock(them)) : T.raceFirst(n);
+}
+function raceStart() { wake(); $('words').textContent = ''; hudWas = ''; key.l = key.r = 0; camReady = false; let q = (V.match.id * 7919 + 13) % 4294967296; rnd = () => { q = (q * 1664525 + 1013904223) % 4294967296; return q / 4294967296 }; newVoyage('day'); rnd = Math.random;
+  S.vs = true; S.track = []; S.ghost = vs.tracks[1 - V.me] || null; $('gTag').firstChild.textContent = V.opponent; showOnly('') }
+function raceDone() { const b = S.b; S.track.push([Math.round(b.x), Math.round(b.y)]); put(KEEP(), 't' + Math.max(10, Math.round(S.t * 10)) + S.track.slice(0, 400).map(p => ';' + p[0] + '.' + p[1]).join('')); jingle([523, 659, 784, 1047, 1319], .13); S = null; showOnly('race'); vsSync() }
+const leave = where => { try { if (parent !== window) { parent.location.hash = where; return } } catch {} location.href = './#' + where };
+$('rGo').textContent = T.raceGo; $('rGo').onclick = raceStart; $('rBack').textContent = T.arcade; $('rBack').onclick = () => leave('arcade');
+$('goRace').textContent = T.race; $('fTitle').textContent = T.race; $('fHow').textContent = T.fHow; $('fBack').textContent = T.back; $('fBack').onclick = () => menu(); $('goRace').onclick = () => { showOnly('friends'); Friends('sail', $('fBox')) };
 const hold = (id, k) => { const b = $(id), set = v => { key[k] = v; b.classList.toggle('on', !!v) }; b.addEventListener('pointerdown', e => { e.preventDefault(); set(1); try { b.setPointerCapture(e.pointerId) } catch {} }); for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(ev, () => set(0)) };
 hold('bL', 'l'); hold('bR', 'r');
 const KEY = { ArrowLeft: 'l', a: 'l', q: 'l', ArrowRight: 'r', d: 'r' };
@@ -277,7 +319,7 @@ addEventListener('keydown', e => { const k = KEY[e.key] || KEY[e.key.toLowerCase
 addEventListener('keyup', e => { const k = KEY[e.key] || KEY[e.key.toLowerCase()]; if (k) key[k] = 0 }); addEventListener('blur', () => { key.l = key.r = 0 });
 
 // ----- for testing: sail.html#test. A robot skipper. wobble: how many degrees it wanders off course. In fog it only knows its compass and how far it has sailed -----
-if (location.hash === '#test') window.__sail = { get S() { return S }, PORTS, ROCKS, bearing, start, key,
+if (location.hash === '#test') window.__sail = { get S() { return S }, PORTS, ROCKS, bearing, start, key, vs, V, raceRun(wobble = 0) { hush(true); let n = 0, drift = 0; while (S && S.phase === 'sail' && n++ < 60 * 900) { const b = S.b; if (n % 90 === 0) drift = (Math.random() - .5) * 2 * wobble; const d = off(bearing(b.x, b.y, S.to.x, S.to.y) + drift, b.hd); key.l = d < -1.5 ? 1 : 0; key.r = d > 1.5 ? 1 : 0; step(1 / 60) } key.l = key.r = 0; hush(false); return n },
   lines() { let worst = 1e9; for (const a of PORTS) for (const b of PORTS) if (a !== b) for (const [rx, ry, rr] of ROCKS) { const dx = b.x - a.x, dy = b.y - a.y, t = clamp(((rx - a.x) * dx + (ry - a.y) * dy) / (dx * dx + dy * dy), 0, 1), d = Math.hypot(a.x + dx * t - rx, a.y + dy * t - ry) - rr; worst = Math.min(worst, d) } return Math.round(worst) },
   sim(seed = 1, mode = 'day', wobble = 0) { quietFx = true; hush(true); let q = seed; rnd = () => { q = (q * 1664525 + 1013904223) % 4294967296; return q / 4294967296 }; newVoyage(mode); let n = 0, drift = 0, tk = 0;
     while (S.phase === 'sail' && n++ < 60 * 900) { const b = S.b; if (n % 90 === 0) drift = (rnd() - .5) * 2 * wobble; let aim = (mode === 'fog' ? S.course : bearing(b.x, b.y, S.to.x, S.to.y)) + drift; const rt = off(aim, S.wind), edge = (b.x / LAKE[0]) ** 2 + (b.y / LAKE[1]) ** 2;

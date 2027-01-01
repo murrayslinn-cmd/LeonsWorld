@@ -69,6 +69,7 @@ body #pad{justify-content:flex-end}body #pad button.act{width:clamp(120px,32vw,1
 </div></div>
 <div class="panel mid" id="no3d" hidden><div class="card"><h1 id="nT"></h1><button class="go" id="nGo"></button></div></div>
 <script src="versus.js"></script>
+<script src="friends.js"></script>
 <script type="module">
 import { X, $, clamp, mix, get, put, lang, stage, add, G, many, sprinkle, forest, tree, peaks, popWord, dress, no3d, tone, noise, jingle, wake, hush } from './g3.js';
 dress();
@@ -619,9 +620,7 @@ addEventListener('keyup', e => { const k = KEY[e.key] || KEY[e.key.toLowerCase()
 let token = ''; try { token = JSON.parse(localStorage.getItem('leons-world-player')).token } catch {}
 async function api(path, body) { const r = await fetch(path, { method: body ? 'POST' : 'GET', headers: { authorization: 'Bearer ' + token, ...(body ? { 'content-type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined }); const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || 'server'); return d }
 const goMatch = id => { try { if (parent !== window) { parent.location.hash = 'hoops=m' + id; return } } catch {} location.href = 'hoops.html?m=' + id };
-$('goVs').onclick = async () => { showOnly('friends'); const list = $('fList'); list.textContent = ''; $('fErr').textContent = ''; $('fText').textContent = token ? '' : T.fJoin; if (!token) return;
-  let mates = []; try { mates = (await api('/api/classmates')).players } catch { $('fText').textContent = T.fJoin; return } $('fText').textContent = mates.length ? T.fPick : T.fAlone;
-  for (const p of mates) { const b = document.createElement('button'); b.type = 'button'; b.textContent = p.nickname; b.onclick = async () => { b.disabled = true; try { goMatch((await api('/api/match/new', { game: 'hoops', opponent: p.id })).id) } catch (e) { b.disabled = false; $('fErr').textContent = T.errs[e.message] || T.errs.server } }; list.append(b) } };
+$('goVs').onclick = () => { showOnly('friends'); $('fText').textContent = ''; $('fErr').textContent = ''; Friends('hoops', $('fList')) };
 $('fBack').onclick = menu;
 
 // ----- for testing: hoops.html#test. Pretend players. sd is how far off their timing is (0.1 = a tenth of the jump) -----

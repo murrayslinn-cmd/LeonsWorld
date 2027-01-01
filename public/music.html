@@ -21,6 +21,8 @@ html,body{background:#120c2c!important}
 #style{background:var(--c,#e0162b)!important;color:#fff!important;font:400 21px var(--show)!important}
 #recb.on{background:#e0162b!important;color:#fff}#recb::before{content:"";display:inline-block;width:13px;height:13px;border-radius:50%;background:#e0162b;margin-right:7px}#recb.on::before{background:#fff;border-radius:3px}
 #keepb{background:var(--sun)!important}
+#loopb{background:#12a150!important;color:#fff}#loopb.wait{background:var(--sun)!important;color:var(--ink)}
+#loops{display:flex;flex-wrap:wrap;gap:5px;max-width:210px}#side #loops button{height:34px;font-size:13px;padding:0 9px;border-radius:11px}#loops .lay{background:var(--c);color:#fff}#loops .lay[aria-pressed="false"]{opacity:.5;text-decoration:line-through}
 #band{position:fixed;right:10px;top:calc(max(10px,env(safe-area-inset-top)) + 54px);display:grid;gap:6px;z-index:3}
 #band button{height:38px;font-size:14px;padding:0 10px;text-align:left}#band button::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:#c3c9d8;margin-right:7px}#band button[aria-pressed="true"]::before{background:#12a150}#band button[aria-pressed="false"]{opacity:.68}
 body.filming #c{visibility:hidden}#quit{z-index:4}#hud{z-index:3}
@@ -39,13 +41,13 @@ input[type=text]{font:900 20px Nunito,sans-serif;border:3px solid #b9c6e6;border
 #vid{width:100%;border-radius:14px;background:#000;max-height:44vh}
 #menu #goVideo{background:#8b2fc9;box-shadow:0 5px 0 #551a80}#menu #goPlug{background:#1769e0;box-shadow:0 5px 0 #0b3f8a;font-size:22px}
 @media (max-width:620px){.dev{flex-wrap:wrap}.dev>div{flex:1 1 100%}.dev button{flex:1}.row button{min-width:22%;font-size:13px;min-height:42px}#note{top:auto;bottom:calc(100% + 6px);display:none}.picks{grid-template-columns:1fr 1fr}#band button{font-size:13px}}
-@media (max-height:480px){#bars{height:72px}#band{grid-template-columns:1fr 1fr}.row button{min-height:36px}#band button,#side button{height:36px}}
+@media (max-height:480px){#side{grid-template-columns:auto auto;gap:5px}#loops{grid-column:1/3;max-width:340px}#side #loops button{height:28px;font-size:12px;padding:0 7px}#bars{height:72px}#band{grid-template-columns:1fr 1fr}.row button{min-height:36px}#band button,#side button{height:36px}}
 </style>
 </head><body>
 <canvas id="c"></canvas><canvas id="rec" width="1280" height="720" hidden></canvas>
 <div id="hud"><div id="words"></div><div id="say"></div></div>
 <div id="jam" hidden>
-  <div id="side"><button id="style" type="button"></button><button id="recb" type="button"></button><button id="keepb" type="button"></button></div>
+  <div id="side"><button id="style" type="button"></button><button id="recb" type="button"></button><button id="keepb" type="button"></button><button id="loopb" type="button"></button><div id="loops"></div></div>
   <div id="note" aria-live="polite"></div><div id="band"></div>
   <div id="deck"><div class="row" id="insts"></div><div class="row" id="sounds" hidden></div><div id="bars"></div><canvas id="kb" hidden></canvas></div>
 </div>
@@ -83,6 +85,10 @@ const RULES = {
   bars: 10,            // how many coloured bars there are to play
   leonPlays: 'drums',  // when the real piano and the real drums are both played, this one is Léon
   stays: 25,           // seconds a player stays on stage after their last real note
+  loopBars: 4,         // "Loop that!" repeats this many bars of what you have just played (the button beside it changes it)
+  loops: 6,            // how many loops can play on top of each other
+  loopOld: 3,          // "Loop that!" still works this many bars after your last note. The loop ends at the bar line after that note
+  loopPedal: 67,       // this piano pedal presses "Loop that!" for you. 67 is the left one, 66 the middle one, 0 none
   movieBits: 5e6       // how sharp a music video is. Bigger means a bigger file
 };
 const PLACES = { studio: ['The studio', 'Le studio'], mountain: ['Mountain top', 'Le sommet'], moon: ['The moon', 'La lune'], dome: ['Splash Dome', 'Le Splash Dome'] };
@@ -94,25 +100,27 @@ const PLAYERS = { drums: ['Yeti', 'Yéti'], bass: ['Croc', 'Croco'], guitar: ['G
 
 const fr = lang === 'fr', L = a => a[fr ? 1 : 0]; document.documentElement.lang = lang; document.title = NAME[lang];
 const T = fr ? {
-  text: 'Ton groupe t\'attend. Joue ce que tu veux : tout sonne bien.', jam: 'On joue !', video: 'Faire un clip', plug: 'Brancher un piano ou une batterie', home: 'Retour au globe', quit: 'Stop',
+  text: 'Ton groupe t\'attend. Joue ce que tu veux : tout sonne bien.', jam: 'On joue !', video: 'Faire un clip', plug: 'Brancher des instruments', home: 'Retour au globe', quit: 'Stop',
   rec: 'Enregistrer', recOn: s => 'Arrêter ' + s, recWait: 'Prêt…', keep: 'Garde ça !', hint: 'Touche un musicien pour l\'arrêter ou le relancer', following: 'Le groupe te suit !', nothing: 'Joue d\'abord quelque chose !', yetiRests: 'C\'est toi le batteur ! Le Yéti prend les maracas.',
-  insts: { piano: 'Piano', guitar: 'Guitare', synth: 'Synthé', trumpet: 'Trompette', marimba: 'Marimba', woof: 'Ouaf', drums: 'Batterie', real: 'Mon piano' }, pads: { kick: 'Grosse caisse', snare: 'Caisse claire', hat: 'Charleston', open: 'Charleston ouvert', tom1: 'Tom 1', tom2: 'Tom 2', tom3: 'Tom 3', crash: 'Crash', ride: 'Ride', bark: 'Ouaf' }, short: { kick: 'Boum', snare: 'Clac', hat: 'Tss', open: 'Tssss', tom1: 'Tom 1', tom2: 'Tom 2', tom3: 'Tom 3', crash: 'Crash', ride: 'Ding', bark: 'Ouaf !' },
-  pT: 'Branche ton instrument', steps: ['Relie la prise USB du piano ou de la batterie à cet ordinateur avec un câble USB. Les deux en même temps, c\'est possible.', 'Allume l\'instrument.', 'Appuie sur « Chercher », puis dis oui si le navigateur pose une question.', 'Joue : les touches et les pads s\'allument ici.'], go: 'Chercher', again: 'Chercher encore',
+  insts: { piano: 'Piano', guitar: 'Guitare', synth: 'Synthé', trumpet: 'Trompette', marimba: 'Marimba', woof: 'Ouaf', drums: 'Batterie', bass: 'Basse', real: 'Mon piano' }, pads: { kick: 'Grosse caisse', snare: 'Caisse claire', hat: 'Charleston', open: 'Charleston ouvert', tom1: 'Tom 1', tom2: 'Tom 2', tom3: 'Tom 3', crash: 'Crash', ride: 'Ride', bark: 'Ouaf' }, short: { kick: 'Boum', snare: 'Clac', hat: 'Tss', open: 'Tssss', tom1: 'Tom 1', tom2: 'Tom 2', tom3: 'Tom 3', crash: 'Crash', ride: 'Ding', bark: 'Ouaf !' },
+  pT: 'Branche ton instrument', steps: ['Relie la prise USB de chaque instrument à cet ordinateur avec un câble USB : piano, clavier, batterie, pads… Autant que tu veux.', 'Allume l\'instrument.', 'Appuie sur « Chercher », puis dis oui si le navigateur pose une question.', 'Joue : les touches et les pads s\'allument ici.'], go: 'Chercher', again: 'Chercher encore',
   sayNo: 'Ce navigateur ne sait pas écouter les instruments. Il faut Chrome ou Edge sur un ordinateur ou un Android. Tu peux quand même jouer avec les doigts.', sayRefused: 'Le navigateur a dit non. Appuie sur l\'icône à gauche de l\'adresse, autorise les appareils MIDI, puis recharge la page.', sayNone: 'Rien trouvé pour l\'instant. Vérifie le câble et que l\'instrument est allumé. S\'il apparaît, il s\'affichera tout seul.', sayPlay: 'Trouvé ! Joue quelque chose pour essayer.', sayHit: (k, n, c, f) => k + ', note ' + n + ', canal ' + c + ', force ' + f,
-  drumsK: 'Batterie', pianoK: 'Piano', unknown: 'Joue pour voir ce que c\'est', swap: 'Ce n\'est pas ça', works: 'Ça marche !', waiting: 'En attente d\'une note', teach: 'Apprendre ma batterie', teachStop: 'Arrêter', teachHit: p => 'Frappe : ' + p, teachDone: 'Batterie apprise !', skip: 'Je n\'ai pas ce pad',
-  thru: on => 'Son : ' + (on ? 'l\'ordinateur' : 'le sien'), soundP: 'Son du piano :', soundD: 'Son de la batterie :', own: 'Le sien', computer: 'L\'ordinateur', turnDown: 'Le son sort de l\'ordinateur ! Baisse le volume du piano.', turnDownD: 'Le son sort de l\'ordinateur ! Baisse le volume de la batterie.', who: w => 'Léon joue : ' + (w === 'drums' ? 'la batterie' : 'le piano'), back: 'Retour',
+  drumsK: 'Batterie', pianoK: 'Clavier', unknown: 'Joue pour voir ce que c\'est', swap: 'Ce n\'est pas ça', works: 'Ça marche !', waiting: 'En attente d\'une note', teach: 'Apprendre ma batterie', teachStop: 'Arrêter', teachHit: p => 'Frappe : ' + p, teachDone: 'Batterie apprise !', skip: 'Je n\'ai pas ce pad',
+  thru: w => 'Son : ' + w, sayPedal: n => 'Pédale ' + n + (n === 67 ? ' (gauche)' : n === 64 ? ' (droite)' : ' (milieu)'),
+  loop: 'Boucle ça !', bars: n => n + (n > 1 ? ' mesures' : ' mesure'), loopNone: 'Joue d\'abord, puis appuie sur « Boucle ça ! »', loopFull: 'C\'est plein : enlève une boucle d\'abord.', loopOn: 'Ça tourne en boucle ! Joue autre chose par-dessus.', loopPedal: ' La pédale de gauche du piano fait pareil.', loopUndo: 'Enlever la dernière boucle', loopsGone: 'Nouveau style : les boucles sont effacées.', soundP: 'Son du piano :', soundD: 'Son de la batterie :', own: 'Le sien', computer: 'L\'ordinateur', turnDown: 'Le son sort de l\'ordinateur ! Baisse le volume du piano.', turnDownD: 'Le son sort de l\'ordinateur ! Baisse le volume de la batterie.', who: w => 'Léon joue : ' + (w === 'drums' ? 'la batterie' : 'le piano'), back: 'Retour',
   kT: 'Bravo !', kText: s => s + ' secondes de musique. Comment s\'appelle ta chanson ?', film: 'Faire le clip', save: 'Garder la chanson', bin: 'Jeter', names: ['Boum la montagne', 'Le rock du Yéti', 'Nox en folie', 'Avalanche', 'La nuit du croco', 'Neige électrique', 'Marmotte Party', 'Trop fort'],
   sT: 'Tes chansons', sText: 'Choisis une chanson pour faire son clip.', sNone: 'Il n\'y a pas encore de chanson. Joue, puis appuie sur « Garde ça ! ».', make: 'Clip', secs: s => s + ' s', full: 'L\'étagère est pleine : jette une chanson d\'abord.', sure: 'Sûr ?', del: n => 'Jeter ' + n, noRoom: 'Il n\'y a plus de place sur cet appareil.',
   place: 'Où ?', outfit: 'Comment Léon est habillé ?', dir: 'Qui filme ?', me: 'Moi !', auto: 'La caméra toute seule', tidy: on => 'Bien en rythme : ' + (on ? 'oui' : 'non'), action: 'Action !', filming: 'Ça tourne !',
   eT: 'C\'est dans la boîte !', eText: 'Le clip reste sur cet appareil. Enregistre-le pour le garder.', eNo: 'Ce navigateur ne sait pas enregistrer de vidéo, mais la chanson est gardée.', eSave: 'Enregistrer le clip', eAgain: 'Refaire le clip', menu: 'Menu', by: n => 'par ' + n, no3d: 'Cet appareil ne fait pas de 3D. Essaie sur un autre !', left: 'Gauche'
 } : {
-  text: 'Your band is waiting. Play anything you like: it all sounds good.', jam: 'Play with the band!', video: 'Make a music video', plug: 'Plug in a piano or drums', home: 'Back to the globe', quit: 'Stop',
+  text: 'Your band is waiting. Play anything you like: it all sounds good.', jam: 'Play with the band!', video: 'Make a music video', plug: 'Plug in instruments', home: 'Back to the globe', quit: 'Stop',
   rec: 'Record', recOn: s => 'Stop ' + s, recWait: 'Ready…', keep: 'Keep that!', hint: 'Tap someone in the band to stop or start them', following: 'The band is following you!', nothing: 'Play something first!', yetiRests: 'You\'re the drummer! The Yeti takes the shaker.',
-  insts: { piano: 'Piano', guitar: 'Guitar', synth: 'Synth', trumpet: 'Trumpet', marimba: 'Marimba', woof: 'Woof', drums: 'Drums', real: 'My piano' }, pads: { kick: 'Kick drum', snare: 'Snare', hat: 'Hi-hat', open: 'Open hi-hat', tom1: 'Tom 1', tom2: 'Tom 2', tom3: 'Tom 3', crash: 'Crash', ride: 'Ride', bark: 'Woof' }, short: { kick: 'Boom', snare: 'Crack', hat: 'Tss', open: 'Tssss', tom1: 'Tom 1', tom2: 'Tom 2', tom3: 'Tom 3', crash: 'Crash', ride: 'Ding', bark: 'Woof!' },
-  pT: 'Plug in your instrument', steps: ['Run a USB cable from the piano or the drums to this computer. Both at once is fine.', 'Switch the instrument on.', 'Press "Look for it" and say yes if the browser asks.', 'Play: the keys and pads light up here.'], go: 'Look for it', again: 'Look again',
+  insts: { piano: 'Piano', guitar: 'Guitar', synth: 'Synth', trumpet: 'Trumpet', marimba: 'Marimba', woof: 'Woof', drums: 'Drums', bass: 'Bass', real: 'My piano' }, pads: { kick: 'Kick drum', snare: 'Snare', hat: 'Hi-hat', open: 'Open hi-hat', tom1: 'Tom 1', tom2: 'Tom 2', tom3: 'Tom 3', crash: 'Crash', ride: 'Ride', bark: 'Woof' }, short: { kick: 'Boom', snare: 'Crack', hat: 'Tss', open: 'Tssss', tom1: 'Tom 1', tom2: 'Tom 2', tom3: 'Tom 3', crash: 'Crash', ride: 'Ding', bark: 'Woof!' },
+  pT: 'Plug in your instrument', steps: ['Run a USB cable from each instrument to this computer: piano, keyboard, drums, pads… As many as you like.', 'Switch the instrument on.', 'Press "Look for it" and say yes if the browser asks.', 'Play: the keys and pads light up here.'], go: 'Look for it', again: 'Look again',
   sayNo: 'This browser can\'t listen to instruments. It needs Chrome or Edge on a computer or Android. You can still play with your fingers.', sayRefused: 'The browser said no. Tap the icon to the left of the address, allow MIDI devices, then reload the page.', sayNone: 'Nothing found yet. Check the cable and that the instrument is switched on. It will show up here by itself.', sayPlay: 'Found it! Play something to try it.', sayHit: (k, n, c, f) => k + ', note ' + n + ', channel ' + c + ', strength ' + f,
-  drumsK: 'Drums', pianoK: 'Piano', unknown: 'Play it to see what it is', swap: 'That\'s wrong', works: 'Working!', waiting: 'Waiting for a note', teach: 'Teach my drums', teachStop: 'Stop', teachHit: p => 'Hit: ' + p, teachDone: 'Drums learned!', skip: 'I don\'t have that one',
-  thru: on => 'Sound: ' + (on ? 'the computer' : 'its own'), soundP: 'Piano sound:', soundD: 'Drum sound:', own: 'Its own', computer: 'The computer', turnDown: 'The sound now comes from the computer! Turn the piano\'s own volume down.', turnDownD: 'The sound now comes from the computer! Turn the drum kit\'s own volume down.', who: w => 'Léon plays: ' + (w === 'drums' ? 'the drums' : 'the piano'), back: 'Back',
+  drumsK: 'Drums', pianoK: 'Keys', unknown: 'Play it to see what it is', swap: 'That\'s wrong', works: 'Working!', waiting: 'Waiting for a note', teach: 'Teach my drums', teachStop: 'Stop', teachHit: p => 'Hit: ' + p, teachDone: 'Drums learned!', skip: 'I don\'t have that one',
+  thru: w => 'Sound: ' + w, sayPedal: n => 'Pedal ' + n + (n === 67 ? ' (left)' : n === 64 ? ' (right)' : ' (middle)'),
+  loop: 'Loop that!', bars: n => n + (n > 1 ? ' bars' : ' bar'), loopNone: 'Play something first, then press "Loop that!"', loopFull: 'That\'s full: take a loop away first.', loopOn: 'Looping! Now play something else on top.', loopPedal: ' The piano\'s left pedal does this too.', loopUndo: 'Take away the last loop', loopsGone: 'New style: the loops are cleared.', soundP: 'Piano sound:', soundD: 'Drum sound:', own: 'Its own', computer: 'The computer', turnDown: 'The sound now comes from the computer! Turn the piano\'s own volume down.', turnDownD: 'The sound now comes from the computer! Turn the drum kit\'s own volume down.', who: w => 'Léon plays: ' + (w === 'drums' ? 'the drums' : 'the piano'), back: 'Back',
   kT: 'Nice one!', kText: s => s + ' seconds of music. What is your song called?', film: 'Make the video', save: 'Keep the song', bin: 'Throw away', names: ['Mountain Boom', 'Yeti Rock', 'Nox Goes Wild', 'Avalanche', 'Croc at Midnight', 'Electric Snow', 'Marmot Party', 'Too Loud'],
   sT: 'Your songs', sText: 'Pick a song and make its video.', sNone: 'No songs yet. Play something, then press "Keep that!".', make: 'Video', secs: s => s + ' s', full: 'The shelf is full: throw a song away first.', sure: 'Sure?', del: n => 'Throw away ' + n, noRoom: 'There is no room left on this device.',
   place: 'Where?', outfit: 'What is Léon wearing?', dir: 'Who is filming?', me: 'Me!', auto: 'The camera does it', tidy: on => 'Tidy the beat: ' + (on ? 'yes' : 'no'), action: 'Action!', filming: 'Rolling!',
@@ -124,6 +132,15 @@ const TOUCH_PADS = ['kick', 'snare', 'hat', 'open', 'tom1', 'tom2', 'tom3', 'cra
 // ================= WHAT IS HAPPENING =================
 let mode = 'menu', lead = 'piano', place = 'studio', outfit = 'leon', directing = true, tidy = get('leons-world-music-tidy') !== '0', thruD = (get('leons-world-music-thru-D') ?? get('leons-world-music-thru')) === '1', thruP = (v => v === '1' ? 'piano' : M.LEADS.includes(v) ? v : '')(get('leons-world-music-thru-P')),   // does the computer make the sound? thruP: '' the piano makes its own, or the name of the sound to use instead
   leonPlays = get('leons-world-music-leon') || RULES.leonPlays;
+/* Whose loudspeaker, for each plugged-in instrument: '' its own, or the computer's. For keys it is the name of the sound ('piano', 'trumpet'...), for drums '1'.
+   The first keys and the first drums keep what was chosen before; anything plugged in after those starts on the computer, because a pad box or a little keyboard often has no sound of its own. */
+const KEY_SOUNDS = [...M.LEADS.filter(k => k !== 'drums'), 'bass'], sndSave = (() => { try { return JSON.parse(get('leons-world-music-sounds')) || {} } catch { return {} } })();
+const snd = d => d ? sndSave[d.name] ?? (d.kind === 'drums' ? (thruD ? '1' : '') : thruP) : '';
+function setSnd(d, k) { if (k && !snd(d)) say(d.kind === 'drums' ? T.turnDownD : T.turnDown, 7); sndSave[d.name] = k; put('leons-world-music-sounds', JSON.stringify(sndSave)); if (d.kind !== 'drums') { lastP = k || 'piano'; if (actors.leon) actors.leon.jump = 1 } }
+function sndFirst() { let ch = false; for (const d of plug.devices) { if (!d.kind || d.name in sndSave) continue; const first = !plug.devices.some(o => o !== d && o.kind === d.kind && o.name in sndSave); sndSave[d.name] = d.kind === 'drums' ? (first ? (thruD ? '1' : '') : '1') : first ? thruP : 'piano'; ch = true } if (ch) put('leons-world-music-sounds', JSON.stringify(sndSave)) }
+const lowNote = (voice, n) => { if (voice === 'bass') while (n > 55) n -= 12; return n };   // a bass is low, whichever keys you play it on
+let curP = null, curD = null;   // the keys and the drums that were played last
+const keysDev = () => (curP && plug.devices.includes(curP) && curP.kind === 'piano' ? curP : plug.devices.find(d => d.kind === 'piano')) || null, drumsDev = () => (curD && plug.devices.includes(curD) && curD.kind === 'drums' ? curD : plug.devices.find(d => d.kind === 'drums')) || null;
 const now = () => M.ac ? M.ac.currentTime : performance.now() / 1000;
 const late = () => M.ac ? Math.min(.25, (M.ac.outputLatency || M.ac.baseLatency || 0)) : 0;   // you play along with what you hear, which is a moment after the computer plays it
 const seen = [], used = { T: -99, P: -99, D: -99 }; let tape = [], recFrom = null, draft = null;
@@ -137,24 +154,26 @@ function played(src, voice, note, v, d = .4, silent) {
 }
 const held = new Map();
 const plug = Plug({
-  hit(pad, v, note) { lightPad(pad); if (!pad) return; flash(pad); if (mode !== 'jam') { wake(); if (thruD) sound('drum', pad, v); show(now(), 'D', pad, v, 'drum'); used.D = now(); return } if (!hitOnce.D) { hitOnce.D = 1; setLead('drums') } played('D', 'drum', pad, v, .2, !thruD) },
-  key(note, v, down) {
-    keysDown[note] = down ? v : 0; const k = held.get(note); if (k) { if (k.s) k.s.stop(); if (k.e) k.e[5] = clamp(now() - late() - k.e[0], .08, 4); held.delete(note) }
-    if (down) { const voice = thruP || 'piano'; if (mode === 'jam' && !hitOnce.P) { hitOnce.P = 1; setLead('real') } wake(); const s = thruP ? sound(voice, note, v, 2.6) : null; let e = null; if (mode === 'jam') e = played('P', voice, note, v, 1.2, true); else { show(now(), 'P', note, v, voice); used.P = now() } held.set(note, { s, e }) }
+  hit(pad, v, note, d) { curD = d; const thru = !!snd(d); lightPad(pad); if (!pad) return; flash(pad); if (mode !== 'jam') { wake(); if (thru) sound('drum', pad, v); show(now(), 'D', pad, v, 'drum'); used.D = now(); return } if (!hitOnce.D) { hitOnce.D = 1; setLead('drums') } played('D', 'drum', pad, v, .2, !thru) },
+  key(note, v, down, d) {
+    const id = d.id + ':' + note, own = snd(d), voice = own || 'piano', n = lowNote(voice, note); if (curP !== d) { curP = d; if (lead === 'real') soundsDraw() }
+    keysDown[note] = down ? v : 0; const k = held.get(id); if (k) { if (k.s) k.s.stop(); if (k.e) k.e[5] = clamp(now() - late() - k.e[0], .08, 4); held.delete(id) }
+    if (down) { if (mode === 'jam' && !hitOnce.P) { hitOnce.P = 1; setLead('real') } wake(); const s = own ? sound(voice, n, v, 2.6) : null; let e = null; if (mode === 'jam') e = played('P', voice, n, v, 1.2, true); else { show(now(), 'P', n, v, voice); used.P = now() } held.set(id, { s, e }) }
     plugSay();
   },
-  changed() { plugDraw(); instsDraw() }
+  pedal(n, down) { plug.pedalSeen = true; plugSay(); if (down && n === RULES.loopPedal && mode === 'jam') loopThat() },
+  changed() { sndFirst(); plugDraw(); instsDraw() }
 });
 const hitOnce = {}, keysDown = new Float32Array(128);
 
 // ================= JAMMING =================
-function jam() { wake(); B.start(B.style); tape = []; recFrom = null; seen.length = 0; only(null); mode = 'jam'; cut('home'); $('jam').hidden = false; $('quit').hidden = false; jamDraw(); say(T.hint) }
+function jam() { wake(); B.start(B.style); tape = []; recFrom = null; loops = []; loopWait = null; seen.length = 0; only(null); mode = 'jam'; cut('home'); $('jam').hidden = false; $('quit').hidden = false; jamDraw(); say(T.hint) }
 function say(t, secs = 4) { $('note').textContent = t; $('note').style.opacity = 1; clearTimeout(say.t); say.t = setTimeout(() => { $('note').style.opacity = 0 }, secs * 1000); if (innerWidth <= 620 && t && mode === 'jam') { popWord(t.length > 26 ? t.replace(/[.!:] .*/, m => m[0] === '!' ? '!' : '') : t, '#ffd21f', 24, 50, 30) } }
 function jamDraw() { const s = STYLES[B.style]; $('style').textContent = '♫ ' + L(s.name); $('style').style.setProperty('--c', s.col); $('recb').classList.toggle('on', recFrom !== null); $('recb').lastChild && 0; recText();
-  $('band').replaceChildren(...Object.keys(PLAYERS).map(p => { const b = document.createElement('button'); b.type = 'button'; b.textContent = L(PLAYERS[p]); b.setAttribute('aria-pressed', B.who[p]); b.onclick = () => { toggle(p); b.blur() }; return b })); instsDraw(); barsDraw() }
+  $('band').replaceChildren(...Object.keys(PLAYERS).map(p => { const b = document.createElement('button'); b.type = 'button'; b.textContent = L(PLAYERS[p]); b.setAttribute('aria-pressed', B.who[p]); b.onclick = () => { toggle(p); b.blur() }; return b })); instsDraw(); barsDraw(); loopsDraw() }
 function recText() { $('recb').textContent = recFrom === null ? T.rec : now() < recFrom ? T.recWait : T.recOn(Math.floor(now() - recFrom) + 's'); $('keepb').textContent = T.keep; $('keepb').hidden = recFrom !== null }
 function toggle(p) { B.who[p] = !B.who[p]; if (B.who[p]) { const a = actors[p]; if (a) a.jump = 1 } [...$('band').children].forEach((b, i) => b.setAttribute('aria-pressed', B.who[Object.keys(PLAYERS)[i]])) }
-$('style').onclick = e => { const k = Object.keys(STYLES), n = k[(k.indexOf(B.style) + 1) % k.length]; if (recFrom !== null) return say(T.recOn('')); B.start(n); tape = []; jamDraw(); popWord(L(STYLES[n].name) + '!', STYLES[n].col, 54, 50, 34); e.target.blur() };
+$('style').onclick = e => { const k = Object.keys(STYLES), n = k[(k.indexOf(B.style) + 1) % k.length]; if (recFrom !== null) return say(T.recOn('')); const had = loops.length; loops = []; loopWait = null; B.start(n); tape = []; jamDraw(); popWord(L(STYLES[n].name) + '!', STYLES[n].col, 54, 50, 34); if (had) say(T.loopsGone); e.target.blur() };
 const barLen = () => B.six() * 16;
 $('recb').onclick = e => { e.target.blur(); if (recFrom === null) { recFrom = B.t0 + Math.ceil((now() - B.t0 + .15) / barLen()) * barLen(); jamDraw() } else if (now() < recFrom) { recFrom = null; jamDraw() } else finishSong(recFrom, now()) };
 $('keepb').onclick = e => { e.target.blur(); const end = now(), from = B.t0 + Math.max(0, Math.ceil((end - RULES.keepThat - B.t0) / barLen())) * barLen(); finishSong(from, end) };
@@ -164,6 +183,40 @@ function finishSong(a, b) {
   B.stop(); recFrom = null; draft = { name: T.names[Math.random() * T.names.length | 0], style: B.style, bpm: STYLES[B.style].bpm, len: +(b - a).toFixed(2), made: Date.now(), human: mine.length, ev: list.map(e => [Math.max(0, Math.round((e[0] - a) * 1000)), e[1], e[2], e[3], Math.round(e[4] * 100), Math.round(e[5] * 100)]).sort((p, q) => p[0] - q[0]) };
   only('keep'); mode = 'menu'; $('kText').textContent = T.kText(Math.round(draft.len)); $('kName').value = draft.name; burstFx('confetti');
 }
+// ================= THE LOOP MACHINE =================
+/* Play something, press "Loop that!", and the last few bars you played go round and round while you play something else on top.
+   The loop ends at the first bar line after your last note: press in the middle of a bar and it waits for the bar to finish.
+   A loop is only the notes you played (with fingers, the real piano or the real drums), never the band's. Loops always sound from the computer. */
+let loops = [], loopWait = null, loopBars = [1, 2, 4, 8].includes(+get('leons-world-music-loopbars')) ? +get('leons-world-music-loopbars') : RULES.loopBars, loopN = 0;
+function loopThat() {
+  if (mode !== 'jam' || !B.on) return; if (loopWait !== null) { loopWait = null; return loopsDraw() }
+  const bar = barLen(), mine = tape.filter(e => !e[6] && /^[TPD]$/.test(e[1])), lastOne = mine.length ? mine[mine.length - 1][0] : -99; if (now() - lastOne > RULES.loopOld * bar) { say(T.loopNone); return loopsDraw() }
+  const end = B.t0 + Math.max(1, Math.ceil((lastOne + B.six() * .5 - B.t0) / bar)) * bar;   /* the bar line after your last note */
+  if (end > now()) { loopWait = end; loopsDraw() } else loopGrab(end);
+}
+function loopGrab(end) {   // end: the bar line the loop stops at
+  loopWait = null; const six = B.six(), len = loopBars * barLen(), a = end - len, list = tape.filter(e => !e[6] && /^[TPD]$/.test(e[1]) && e[0] >= a - six * .5 && e[0] < end - six * .5).slice(-400);
+  if (!list.length) { say(T.loopNone); return loopsDraw() } if (loops.length >= RULES.loops) { say(T.loopFull); return loopsDraw() }
+  const tune = list.filter(e => e[2] !== 'drum'), what = tune.length >= list.length / 2 ? tune[tune.length - 1][2] : 'drums';
+  loops.push({ id: ++loopN, a, len, what, on: true, done: now(), ev: list.map(e => [Math.max(0, e[0] - a), e[1], e[2], e[3], e[4], e[5]]) });
+  say(T.loopOn + (plug.pedalSeen ? T.loopPedal : '')); popWord('∞', HUES[loopN % 10], 70, 50, 30); loopsDraw();
+}
+function loopPlan() {   // a moment before each looped note is due, play it
+  if (mode !== 'jam' || !B.on || !M.ac) return; const t = now(), to = t + M.BAND_RULES.ahead; if (loopWait !== null && t >= loopWait + .03) loopGrab(loopWait);
+  for (const l of loops) { const from = Math.max(l.done, t - .4); l.done = to;   /* a slow tablet may be a moment late: play the note late, do not drop it */ if (!l.on) continue;
+    for (let k = Math.max(0, Math.floor((from - l.a) / l.len)); l.a + k * l.len < to; k++) for (const e of l.ev) { const at = l.a + k * l.len + e[0]; if (at <= from || at > to) continue;
+      sound(e[2], e[3], e[4], e[5], at); tape.push([at, e[1], e[2], e[3], e[4], e[5], 1]); show(at, e[1], e[3], e[4], e[2]); used[e[1]] = t; if (e[2] === 'drum') B.drummed(t); else B.hear(e[3], t) } }
+}
+setInterval(loopPlan, 30);
+function loopsDraw() {
+  const lb = $('loopb'); lb.textContent = loopWait !== null ? T.recWait : T.loop; lb.classList.toggle('wait', loopWait !== null);
+  const mk = (t, fn, cls) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; if (cls) b.className = cls; b.onclick = () => { fn(); b.blur(); loopsDraw() }; return b };
+  const n = mk(T.bars(loopBars), () => { loopBars = { 1: 2, 2: 4, 4: 8, 8: 1 }[loopBars]; put('leons-world-music-loopbars', loopBars) });
+  const chips = loops.map((l, i) => { const b = mk((i + 1) + ' ' + (T.insts[l.what] || l.what), () => { l.on = !l.on; l.done = now() }, 'lay'); b.style.setProperty('--c', HUES[l.id % 10]); b.setAttribute('aria-pressed', l.on); return b });
+  const back = loops.length ? [mk('↩', () => { loops.pop() })] : []; if (back[0]) back[0].setAttribute('aria-label', T.loopUndo);
+  $('loops').replaceChildren(n, ...chips, ...back);
+}
+$('loopb').onclick = e => { e.target.blur(); loopThat() };
 // ----- the shelf of songs, kept on this device -----
 const songs = () => { try { return JSON.parse(get('leons-world-songs')) || [] } catch { return [] } };
 function keepSongs(l) { try { localStorage.setItem('leons-world-songs', JSON.stringify(l)); return true } catch { return false } }
@@ -280,7 +333,7 @@ const actors = {}; let ST, sc, leonG, palG, looks = {}, tiles, wall, beams = [],
 const KX = 24, tileX = 16, tileZ = 8, glow = new Float32Array(KX), tcol = new Float32Array(tileX * tileZ * 3), C = new X.Color(), D = new X.Object3D(), ripples = [];
 function actor(id, mesh, x, z, kind, y = 0, k = 1) { mesh.position.set(x, y, z); mesh.rotation.y = Math.PI + clamp(x * .07, -.35, .35); mesh.scale.setScalar(k); sc.add(mesh); return actors[id] = { id, m: mesh, x, y, z, kind, hitL: 0, hitR: 0, side: 0, jump: 0, lively: 0 } }
 function human(g, src) {   // a person on the stage, with every instrument ready to appear
-  const a = { kit: kitMesh('#e0162b', .92), piano: pianoMesh('#20222e'), synth: pianoMesh('#8b2fc9', '#aeb6c8'), marimba: marimbaMesh(), guitar: guitarMesh('#1769e0'), trumpet: trumpetMesh(), woof: pianoMesh('#ff7a1a', '#aeb6c8') }; for (const k in a) { a[k].visible = false; g.add(a[k]) } a.guitar.position.set(0, .92, -.36); a.trumpet.position.set(0, 1.47, -.27); return a }
+  const a = { kit: kitMesh('#e0162b', .92), piano: pianoMesh('#20222e'), synth: pianoMesh('#8b2fc9', '#aeb6c8'), marimba: marimbaMesh(), guitar: guitarMesh('#1769e0'), trumpet: trumpetMesh(), woof: pianoMesh('#ff7a1a', '#aeb6c8'), bass: guitarMesh('#e0162b', true) }; for (const k in a) { a[k].visible = false; g.add(a[k]) } a.guitar.position.set(0, .92, -.36); a.bass.position.set(0, .92, -.36); a.trumpet.position.set(0, 1.47, -.27); return a }
 function world() {
   ST = stage({ sky: '#171040', fogNear: 60, fogFar: 260, fov: 48, far: 900, ground: '#57408f', shadows: true }); sc = ST.scene; ST.tallFov = 58; ST.sun.position.set(7, 15, 12); Object.assign(ST.sun.shadow.camera, { left: -11, right: 11, top: 9, bottom: -9, near: 1, far: 45 }); ST.sun.shadow.camera.updateProjectionMatrix();
   // the stage itself: a floor of lights that ripple with every note, and a wall of light bars behind
@@ -319,7 +372,7 @@ function setPlace() { for (const k in places) places[k].visible = k === place; c
 function dressLeon() { for (const k in looks) looks[k].visible = k === outfit; leonG.me = looks[outfit] }
 // ----- who stands where -----
 function cast() {
-  const t = now(), on = k => movie ? movie.cast[k] : t - used[k] < RULES.stays, real = ['D', 'P'].filter(on), instT = lead === 'real' ? thruP || 'piano' : lead; let list = real.map(k => k === 'D' ? 'drums' : lastP);
+  const t = now(), on = k => movie ? movie.cast[k] : t - used[k] < RULES.stays, real = ['D', 'P'].filter(on), instT = lead === 'real' ? snd(keysDev()) || 'piano' : lead; let list = real.map(k => k === 'D' ? 'drums' : lastP);
   if (movie) { const e = lastT; if (on('T')) list.push(e || 'piano') } else if (on('T') || !list.length) list.push(instT);
   if (list.length > 1 && real.length > 1 && leonPlays === 'piano') [list[0], list[1]] = [list[1], list[0]]; list = list.slice(0, 2); const two = list.length > 1;
   const put2 = (g, a, inst, x) => { g.visible = !!inst; if (!inst) return; a.inst = inst; a.x = x; a.z = 1.05; for (const k in g.tools) g.tools[k].visible = k === (inst === 'drums' ? 'kit' : inst) }; put2(leonG, actors.leon, list[0] || 'piano', two ? -1.05 : 0); put2(palG, actors.pal, two ? list[1] : null, two ? 1.25 : 0); actors.bell.x = two ? 2.75 : 1.95;
@@ -339,7 +392,7 @@ let heat = .2; const beatNow = () => movie ? (now() - movie.t0) * STYLES[movie.s
 function moveActor(a, dt, beat) {
   const g = a.m, me = a.human ? g.me : g, on = a.human || movie || !B.on || B.who[a.id], bob = Math.abs(Math.sin(beat * Math.PI)) * (on ? .06 + a.lively * .07 : 0); a.hitL = Math.max(0, a.hitL - dt * 7); a.hitR = Math.max(0, a.hitR - dt * 7); a.kick = Math.max(0, (a.kick || 0) - dt * 7); a.lively = Math.max(0, a.lively - dt * .35); a.jump = Math.max(0, a.jump - dt * 2.4);
   const ease = Math.min(1, dt * 6); g.position.x = mix(g.position.x, a.x, ease); g.position.z = mix(g.position.z, a.z, ease); g.position.y = a.y + Math.sin(a.jump * Math.PI) * .5; if (!me) return; me.body.position.y = bob; me.body.rotation.z = Math.sin(beat * Math.PI * .5) * (on ? .035 + a.lively * .05 : 0); me.body.rotation.x = on ? 0 : .12; if (me.head) { me.head.rotation.x = on ? Math.sin(beat * Math.PI) * (.1 + a.lively * .14) : .35; me.head.rotation.y = Math.sin(beat * .7 + a.x) * .22 }
-  const kind = a.human ? ({ drums: 'sit', guitar: 'strum', trumpet: 'blow' }[a.inst] || 'keys') : a.kind, l = me.armL, r = me.armR;
+  const kind = a.human ? ({ drums: 'sit', guitar: 'strum', bass: 'strum', trumpet: 'blow' }[a.inst] || 'keys') : a.kind, l = me.armL, r = me.armR;
   if (kind === 'dog') { g.tail.rotation.z = Math.sin(clock * (on ? 14 : 3)) * .6; g.head.rotation.x = -a.hitL * .5 + (on ? Math.sin(beat * Math.PI) * .12 : .3); g.body.position.y = bob + a.hitL * .09 }
   else if (kind === 'sit') { l.rotation.x = 1.1 + (on ? .5 : 0) * (1 - a.hitL) - (on ? 0 : .7); r.rotation.x = 1.1 + (on ? .5 : 0) * (1 - a.hitR) - (on ? 0 : .7); l.rotation.z = .25; r.rotation.z = -.25 }
   else if (kind === 'strum') { l.rotation.x = .75; l.rotation.z = .35; r.rotation.x = 1.15; r.rotation.z = .2; const s = Math.max(a.hitL, a.hitR); l.rotation.x += Math.sin(s * 3.1) * .42 }
@@ -380,12 +433,10 @@ function frame(n) {
 const barCount = () => lead === 'drums' ? TOUCH_PADS.length : innerWidth < 480 ? 8 : RULES.bars;
 function instsDraw() { const list = [...LEADS]; if (plug.devices.some(d => d.kind === 'piano')) list.unshift('real'); else if (lead === 'real') lead = 'piano'; $('insts').replaceChildren(...list.map(k => { const b = document.createElement('button'); b.type = 'button'; b.textContent = T.insts[k]; b.dataset.k = k; b.setAttribute('aria-pressed', k === lead); b.onclick = () => { setLead(k); b.blur() }; return b })) }
 function soundsDraw() {   // whose loudspeaker? The instrument's own, or the computer's
-  const P = lead === 'real', DR = lead === 'drums' && plug.devices.some(d => d.kind === 'drums'), box = $('sounds'); box.hidden = !P && !DR; if (box.hidden) return; const label = document.createElement('b'); label.textContent = P ? T.soundP : T.soundD;
-  const opts = P ? [['', T.own], ...LEADS.filter(k => k !== 'drums').map(k => [k, T.insts[k]])] : [['', T.own], ['1', T.computer]];
-  box.replaceChildren(label, ...opts.map(([k, t]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.setAttribute('aria-pressed', (P ? thruP : thruD ? '1' : '') === k); b.onclick = () => { P ? setThruP(k) : setThruD(!!k); soundsDraw(); b.blur() }; return b }));
+  const kd = keysDev(), dd = drumsDev(), P = lead === 'real' && !!kd, DR = lead === 'drums' && !!dd, box = $('sounds'); box.hidden = !P && !DR; if (box.hidden) return; const d = P ? kd : dd, many = plug.devices.filter(o => o.kind === d.kind).length > 1, label = document.createElement('b'); label.textContent = many ? d.name + ' :' : P ? T.soundP : T.soundD;
+  const opts = P ? [['', T.own], ...KEY_SOUNDS.map(k => [k, T.insts[k]])] : [['', T.own], ['1', T.computer]];
+  box.replaceChildren(label, ...opts.map(([k, t]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.setAttribute('aria-pressed', snd(d) === k); b.onclick = () => { setSnd(d, k); soundsDraw(); b.blur() }; return b }));
 }
-function setThruP(k) { if (k && !thruP) say(T.turnDown, 7); thruP = k; put('leons-world-music-thru-P', k); if (actors.leon) actors.leon.jump = 1; lastP = k || 'piano' }
-function setThruD(on) { if (on && !thruD) say(T.turnDownD, 7); thruD = on; put('leons-world-music-thru-D', on ? '1' : '0') }
 function setLead(k) { lead = k; if (k !== 'real') { used.T = now(); lastT = k } for (const b of $('insts').children) b.setAttribute('aria-pressed', b.dataset.k === k); barsDraw(); actors.leon && (actors.leon.jump = 1) }
 function barsDraw() { soundsDraw(); const real = lead === 'real'; $('bars').hidden = real; $('bars').style.display = real ? 'none' : ''; $('kb').hidden = !real; if (real) return; $('bars').replaceChildren(...Array.from({ length: barCount() }, (_, i) => { const e = document.createElement('i'); e.dataset.i = i; e.style.setProperty('--c', HUES[i % (lead === 'drums' ? 10 : 5) + (lead === 'drums' ? 0 : i % 10 >= 5 ? 5 : 0)]); if (lead === 'drums') { e.dataset.pad = TOUCH_PADS[i]; e.textContent = T.short[TOUCH_PADS[i]]; if (innerWidth < 620) e.style.fontSize = '11px' } return e })) }
 addEventListener('resize', () => { if (mode === 'jam') barsDraw() });
@@ -405,9 +456,9 @@ let teachPad = null;
 function plugOpen() { mode = 'plug'; only('plug'); cut('home'); plugDraw() }
 function plugDraw() { if (!$('pPads')) return; $('pGo').textContent = plug.on ? T.again : T.go; $('pSteps').hidden = plug.devices.length > 0; $('pGo').hidden = plug.devices.length > 0 || !!plug.teaching || plug.error === 'no'; $('pTeach').textContent = plug.teaching ? T.skip : T.teach; $('pTeach').hidden = !plug.devices.some(d => d.kind === 'drums'); $('pWho').textContent = T.who(leonPlays); $('pWho').hidden = plug.devices.length < 2;
   $('pPads').replaceChildren(...PAD_NAMES.map(p => { const i = document.createElement('i'); i.textContent = T.pads[p]; i.dataset.p = p; i.classList.toggle('ask', p === teachPad); return i }));
-  $('pDevs').replaceChildren(...plug.devices.map(d => { const r = document.createElement('div'), s = document.createElement('div'), b = document.createElement('b'), m = document.createElement('div'); r.className = 'dev'; b.textContent = d.name; m.textContent = (d.kind ? (d.kind === 'drums' ? T.drumsK : T.pianoK) + ' · ' : '') + (d.used ? T.works : d.kind ? T.waiting : T.unknown); s.append(b, m); r.append(s); if (d.kind) { const w = document.createElement('button'); w.type = 'button'; w.textContent = T.swap; w.onclick = () => plug.swap(d); const q = document.createElement('button'), on = d.kind === 'drums' ? thruD : !!thruP; q.type = 'button'; q.textContent = T.thru(on); q.setAttribute('aria-pressed', on); q.onclick = () => { d.kind === 'drums' ? setThruD(!thruD) : setThruP(thruP ? '' : 'piano'); plugDraw(); if (!on) $('pSay').textContent = d.kind === 'drums' ? T.turnDownD : T.turnDown }; r.append(q, w) } return r }));
+  $('pDevs').replaceChildren(...plug.devices.map(d => { const r = document.createElement('div'), s = document.createElement('div'), b = document.createElement('b'), m = document.createElement('div'); r.className = 'dev'; b.textContent = d.name; m.textContent = (d.kind ? (d.kind === 'drums' ? T.drumsK : T.pianoK) + ' · ' : '') + (d.used ? T.works : d.kind ? T.waiting : T.unknown); s.append(b, m); r.append(s); if (d.kind) { const w = document.createElement('button'); w.type = 'button'; w.textContent = T.swap; w.onclick = () => { delete sndSave[d.name]; plug.swap(d) }; const q = document.createElement('button'), on = snd(d), drum = d.kind === 'drums', next = drum ? (on ? '' : '1') : on ? KEY_SOUNDS[KEY_SOUNDS.indexOf(on) + 1] || '' : KEY_SOUNDS[0]; q.type = 'button'; q.textContent = T.thru(!on ? T.own : drum ? T.computer : T.insts[on]); q.setAttribute('aria-pressed', !!on); q.onclick = () => { setSnd(d, next); plugDraw(); if (!on) $('pSay').textContent = drum ? T.turnDownD : T.turnDown }; r.append(q, w) } return r }));
   if (!plug.teaching && !(plug.last && plug.devices.length)) $('pSay').textContent = plug.error === 'no' || !plug.can ? T.sayNo : plug.error === 'refused' ? T.sayRefused : plug.on ? (plug.devices.length ? T.sayPlay : T.sayNone) : '' }
-function plugSay() { const l = plug.last; if (mode === 'plug' && l && l.down && !plug.teaching) $('pSay').textContent = T.sayHit(l.kind === 'drums' ? T.drumsK : T.pianoK, l.note, l.channel, l.force) }
+function plugSay() { const l = plug.last; if (mode === 'plug' && l && l.pedal && !plug.teaching) $('pSay').textContent = T.sayPedal(l.pedal); else if (mode === 'plug' && l && l.down && !plug.teaching) $('pSay').textContent = T.sayHit(l.kind === 'drums' ? T.drumsK : T.pianoK, l.note, l.channel, l.force) }
 function lightPad(pad) { plugSay(); const i = pad && $('pPads').querySelector('[data-p="' + pad + '"]'); if (i) { i.classList.add('on'); setTimeout(() => i.classList.remove('on'), 220) } }
 $('pGo').onclick = async () => { wake(); await plug.connect(); plugDraw() };
 $('pTeach').onclick = () => { if (plug.teaching) return plug.skip(); plug.teach(PAD_NAMES, (p, n) => { teachPad = p; plugDraw(); $('pSay').textContent = p ? T.teachHit(T.pads[p]) : T.teachDone }) };
@@ -426,7 +477,7 @@ $('pSteps').replaceChildren(...T.steps.map(s => { const l = document.createEleme
 try { if (document.fonts) await Promise.race([document.fonts.load('40px "Lilita One"'), new Promise(r => setTimeout(r, 1500))]) } catch {}
 try { world() } catch (e) { console.error(e); only('no3d'); throw e }
 plug.auto(); requestAnimationFrame(frame);
-if (location.hash === '#test') window.__music = { M, B, plug, songs, ST, get mode() { return mode }, get tape() { return tape }, get movie() { return movie }, get draft() { return draft }, get last() { return lastMovie }, cut, bar, actors, cast, used };
+if (location.hash === '#test') window.__music = { M, B, plug, songs, ST, get mode() { return mode }, get tape() { return tape }, get movie() { return movie }, get draft() { return draft }, get loops() { return loops }, loopThat, loopGrab, snd, get last() { return lastMovie }, cut, bar, actors, cast, used };
 </script>
 <script src="pad.js"></script>
 </body></html>

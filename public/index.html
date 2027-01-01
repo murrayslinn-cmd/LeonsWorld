@@ -1108,11 +1108,11 @@ const TV_ROWS = [
   ['tvBoard', [['#chess', '♟️', '#6b3f1d', 'chess'], ['#draughts', '⚫', '#8a2be2', 'draughts'], ['#four', '🔴', '#1757c2', 'four'], ['#ships', '🚢', '#0f6c8c', 'ships'], ['#cards', '🃏', '#a3195b', 'cards'], ['#sudoku', '🔢', '#455a9c', 'sudoku'], ['#times', '✖️', '#d2691e', 'times'], ['#target', '🧮', '#7a4ad8', 'target']]],
   ['tvMore', [['#stars', '🏆', '#8b4be8', 'trophies'], ['#workbench', '🔨', '#e0601a', 'tvBench'], ['#library', '📚', '#a23b2a', 'library']]]
 ];
-Object.assign(WORDS.en, { hero: 'Léon to the Rescue', arHero: 'Free your friends from the yetis', tvMx: 'Dirt Bikes', tvRing: 'Boxing', tvBow: 'Archery', tvJump: 'Skydiving', tvGolf: 'Mini Golf', tvBench: 'Workbench', tvSport: 'Resorts and sport', tvArcade: 'Arcade', tvBoard: 'Board games and puzzles', tvMore: 'More',
+Object.assign(WORDS.en, { hero: 'Ricochet Rescue', arHero: 'Free your friends from the yetis', tvMx: 'Dirt Bikes', tvRing: 'Boxing', tvBow: 'Archery', tvJump: 'Skydiving', tvGolf: 'Mini Golf', tvBench: 'Workbench', tvSport: 'Resorts and sport', tvArcade: 'Arcade', tvBoard: 'Board games and puzzles', tvMore: 'More',
   tvOff: 'Leave TV mode', tvHelp: 'Stick: move.  A: play.  Start: stop a game.  B: back.', tvHi: n => 'Hi ' + n + '!', tvOther: 'Français' });
-Object.assign(WORDS.fr, { hero: 'Léon à la rescousse', arHero: 'Libère tes amis des yétis', tvMx: 'Motocross', tvRing: 'Boxe', tvBow: 'Tir à l\'arc', tvJump: 'Parachutisme', tvGolf: 'Mini-golf', tvBench: 'L\'établi', tvSport: 'Stations et sport', tvArcade: 'Salle de jeux', tvBoard: 'Jeux de société et casse-têtes', tvMore: 'Encore',
+Object.assign(WORDS.fr, { hero: 'Opération Ricochet', arHero: 'Libère tes amis des yétis', tvMx: 'Motocross', tvRing: 'Boxe', tvBow: 'Tir à l\'arc', tvJump: 'Parachutisme', tvGolf: 'Mini-golf', tvBench: 'L\'établi', tvSport: 'Stations et sport', tvArcade: 'Salle de jeux', tvBoard: 'Jeux de société et casse-têtes', tvMore: 'Encore',
   tvOff: 'Quitter le mode télé', tvHelp: 'Stick : bouger.  A : jouer.  Start : arrêter un jeu.  B : retour.', tvHi: n => 'Salut ' + n + ' !', tvOther: 'English' });
-WORDS.en.areas['rescue-leon'] = 'Léon to the Rescue'; WORDS.fr.areas['rescue-leon'] = 'Léon à la rescousse';
+WORDS.en.areas['rescue-leon'] = 'Ricochet Rescue'; WORDS.fr.areas['rescue-leon'] = 'Opération Ricochet';
 let tvLast = '';
 const tvOn = () => get('tv') === '1';
 function tvSet() {   // called when TV mode is switched on or off, and when the window changes size
@@ -1280,7 +1280,7 @@ async function meOpen() {
   if (!online || !player) return;
   await sync();
   try { board = await call('/api/board') } catch { board = board || { games: {}, lowerIsBetter: [] } }
-  try { put('crew', JSON.stringify([...new Set(Object.values(board.games).flat().filter(r => !r.me).map(r => r.nickname))].slice(0, 40))) } catch {}   // Léon to the Rescue freezes friends from the crew: it reads their nicknames from here
+  try { put('crew', JSON.stringify([...new Set(Object.values(board.games).flat().filter(r => !r.me).map(r => r.nickname))].slice(0, 40))) } catch {}   // Ricochet Rescue freezes friends from the crew: it reads their nicknames from here
   boardDraw();
 }
 $('swap').onclick = () => { comeback = !comeback; $('joinerr').textContent = ''; meDraw() };

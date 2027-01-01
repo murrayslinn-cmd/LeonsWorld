@@ -116,7 +116,7 @@ let rnd = Math.random; const pick = a => a[Math.floor(rnd() * a.length)];
 const NUM = { en: ['', 'a', 'two', 'three', 'four'], fr: ['', 'un', 'deux', 'trois', 'quatre'] };
 function phrase(id, n, l) { const m = by(id); if (l === 'fr') return (n === 1 ? (m.f ? 'une' : 'un') : NUM.fr[n]) + ' ' + m.fr[n > 1 ? 1 : 0]; return (n === 1 ? (m.an ? 'an' : 'a') : NUM.en[n]) + ' ' + m.en[n > 1 ? 1 : 0] }
 function say(order, l) { const bits = Object.entries(order).map(([id, n]) => phrase(id, n, l)), list = bits.length > 1 ? bits.slice(0, -1).join(', ') + (l === 'fr' ? ' et ' : ' and ') + bits[bits.length - 1] : bits[0];
-  const s = l === 'fr' ? pick(['Bonjour ! Je voudrais ', 'Salut ! Pour moi, ', 'Bonjour, ']) + list + ', s\'il vous plaît.' : pick(['Hello! Can I have ', 'Hi! I would like ', 'Hello, ']) + list + ', please.'; return s }
+  const s = l === 'fr' ? pick(['Bonjour ! Je voudrais ', 'Salut ! Pour moi, ', 'Bonjour, ']) + list + ', s\'il vous plaît.' : (o => o[0] + list + o[1])(pick([['Hello! Can I have ', ', please?'], ['Hi! I would like ', ', please.'], ['Hello, ', ', please.']])); return s }
 const LINES = { en: { wrong: 'That is not what I ordered!', pay: n => 'Here is ' + n + '.', thanks: 'Thank you! Lovely.', bye: 'I cannot wait any longer!' }, fr: { wrong: 'Ce n\'est pas ce que j\'ai commandé !', pay: n => 'Voilà ' + n + '.', thanks: 'Merci ! C\'était parfait.', bye: 'Je ne peux plus attendre !' } };
 
 // ----- one shift (no drawing in here, so a robot can work the café too) -----

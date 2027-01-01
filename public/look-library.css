@@ -9,3 +9,33 @@ html{background:
 body{background:transparent !important}
 body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(120% 95% at 50% 40%,transparent 50%,#1a0c04c4)}
 #say{box-shadow:0 4px 0 #0005,inset 0 2px 0 #ffffff1f}
+
+/* ----- the boards and the pieces ----- */
+/* a carved wooden frame round every board, with a soft shadow on the table */
+#wrap:has(#board), #wrap:has(.col), #board, #grid, .sea{box-shadow:0 0 0 6px #6b4020,0 0 0 10px #3f2812,0 0 0 11px #ffffff22,0 16px 26px 8px #00000080 !important}
+#wrap:has(#board) #board{box-shadow:none !important}
+/* squares catch the lamp: a little light at the top left, a little shade at the bottom right */
+#board button{background-image:linear-gradient(135deg,#ffffff26,transparent 45%,#0000001f)}
+/* chess pieces stand on the board instead of lying in it */
+#board svg{filter:drop-shadow(0 3px 1px #00000073)}
+/* draughts: shiny counters with a ridge, like real ones */
+.pc{background:radial-gradient(circle at 34% 26%,#ffc08a,var(--orange) 46%,#c25600) !important;box-shadow:inset 0 0 0 4px #ffffff59,inset 0 0 0 9px #00000024,inset 0 -6px 0 #00000040,0 5px 0 #00000066 !important}
+.pc.b{background:radial-gradient(circle at 34% 26%,#5b7dd6,#12275a 50%,#091433) !important}
+/* four in a row: a glossy rack, deep holes and shiny discs */
+#wrap:has(.col){background:linear-gradient(160deg,#4a96ff,#1757c2 55%,#0b3f96) !important}
+.col span{background:radial-gradient(circle at 50% 28%,#04122f,#0b2a66) !important;box-shadow:inset 0 6px 8px #000000b3,0 1px 0 #ffffff40 !important}
+.col span::after{background-image:radial-gradient(circle at 34% 26%,#ffffff8c,transparent 42%),radial-gradient(circle at 50% 50%,transparent 58%,#0000002e 60%)}
+/* battleships: deep water and steel ships */
+.sea{background:linear-gradient(#0d4fb3,#072a63) !important}
+.sea .ship{background:linear-gradient(#aab3c2,#5d6573) !important;box-shadow:inset 0 2px 0 #ffffff59}
+/* sudoku and times-table four: tiles with a bevel */
+#grid button{box-shadow:inset 0 -3px 0 #0000001a,inset 0 2px 0 #ffffff99}
+#grid button.given{background:linear-gradient(#f9ebc9,#ead2a0) !important}
+#board div{background-image:linear-gradient(#ffffff4d,transparent 42%);box-shadow:inset 0 -4px 0 #00000026}
+/* number target: the target glows like a lit sign, the tiles are glossy */
+#tgt{box-shadow:inset 0 4px 12px #000000b3,0 0 0 5px #6b4020,0 10px 18px #00000066;text-shadow:0 0 20px #ffd21f99}
+#tiles button{background-image:linear-gradient(#fff,#e6ecf8)}
+#ops button{background-image:radial-gradient(circle at 34% 26%,#ffffff40,transparent 50%)}
+/* cards: the pile and the other player's hand */
+#pile{background:repeating-linear-gradient(45deg,#1b3a86 0 6px,#12275a 6px 12px) !important}
+#them span{background:repeating-linear-gradient(45deg,#1b3a86 0 4px,#12275a 4px 8px) !important}

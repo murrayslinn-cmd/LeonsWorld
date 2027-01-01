@@ -38,6 +38,7 @@ button:focus-visible{outline:4px solid var(--sun);outline-offset:2px}
 @keyframes pulse{to{transform:scale(.86)}}
 #pick{width:min(100%,520px);display:grid;gap:6px}
 .nums{display:grid;grid-template-columns:auto repeat(9,1fr);gap:4px;align-items:center}.nums b{font-size:14px;padding-right:4px;white-space:nowrap}
+@media (max-width:480px){.nums{gap:2px}.nums b{font-size:12px;padding-right:2px}}   /* on a phone the nine number buttons need every pixel to stay easy to tap */
 .nums button{min-height:44px;border-radius:10px;background:#fff;color:var(--ink);font:400 20px "Lilita One",Impact,sans-serif;padding:0}
 .nums button.on{background:var(--sun);box-shadow:inset 0 0 0 3px var(--ink)}.nums button:disabled{opacity:.35;cursor:default}.nums button.on:disabled{opacity:1}
 #sum{text-align:center;font:400 24px "Lilita One",Impact,sans-serif;color:var(--sun);min-height:30px}

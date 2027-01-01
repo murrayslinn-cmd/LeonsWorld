@@ -38,6 +38,11 @@ input[type=text]{font:900 20px Nunito,sans-serif;border:3px solid #b9c6e6;border
 .lights{display:flex;flex-wrap:wrap;gap:5px;justify-content:center}.lights i{font-style:normal;font-weight:900;font-size:13px;padding:7px 9px;border-radius:11px;background:#dfe6f5}.lights i.on{background:#12a150;color:#fff}.lights i.ask{background:var(--sun);outline:3px solid var(--ink)}
 .dev{background:#eef3ff;border-radius:14px;padding:8px 10px;display:flex;gap:8px;align-items:center;justify-content:space-between;text-align:left;font-size:15px}.dev>div{flex:1}.dev button[aria-pressed="true"]{background:var(--sun)!important}.dev button{min-height:40px;border-radius:11px;background:#fff;font-weight:900;padding:0 10px}
 #gBar{height:14px;border-radius:8px;background:#dfe6f5;overflow:hidden}#gBar i{display:block;height:100%;width:0;background:#12a150}#gSay{font-weight:900;min-height:1.2em}#menu #goDj{background:#ff7a1a;box-shadow:0 5px 0 #a34706}
+#says{position:fixed;inset:auto 0 0;z-index:2;padding:8px 8px max(8px,env(safe-area-inset-bottom));display:grid;gap:7px;background:linear-gradient(#120c2c00,#120c2ce6 25%)}
+#yTop{display:flex;justify-content:center;gap:14px;align-items:center;color:#fff;font:400 clamp(20px,4.5vw,30px) var(--show);-webkit-text-stroke:4px #12275a;paint-order:stroke fill}
+#yLane{display:grid;grid-template-columns:repeat(8,1fr);gap:5px;max-width:720px;width:100%;justify-self:center}#yLane i{height:34px;border-radius:10px;background:#ffffff26;border:3px solid transparent;display:grid;place-items:center;font:900 12px Nunito,sans-serif;font-style:normal;color:#fff}#yLane i:nth-child(odd){background:#ffffff3d}#yLane i.y{background:var(--c)}#yLane i.ok{border-color:#3fdc5a}#yLane i.no{border-color:#e0162b}
+#yPads{display:flex;gap:6px;height:clamp(70px,16vh,130px);touch-action:none}#yPads button{flex:1;border-radius:16px;background:var(--c);box-shadow:inset 0 -9px 0 #0003,inset 0 3px 0 #fff6;font:400 clamp(15px,3.4vw,24px) var(--show);color:#fff;-webkit-text-stroke:4px #12275a99;paint-order:stroke fill}#yPads button.on{filter:brightness(1.45);transform:translateY(5px)}
+#menu #goSays{background:#12a150;box-shadow:0 5px 0 #0b6a35;font-size:22px}
 #pSay{font-weight:900;min-height:1.4em}.steps{margin:0;padding-left:22px;text-align:left;font-size:15px}
 #vid{width:100%;border-radius:14px;background:#000;max-height:44vh}
 #menu #goVideo{background:#8b2fc9;box-shadow:0 5px 0 #551a80}#menu #goPlug{background:#1769e0;box-shadow:0 5px 0 #0b3f8a;font-size:22px}
@@ -52,10 +57,11 @@ input[type=text]{font:900 20px Nunito,sans-serif;border:3px solid #b9c6e6;border
   <div id="note" aria-live="polite"></div><div id="band"></div>
   <div id="deck"><div class="row" id="insts"></div><div class="row" id="sounds" hidden></div><div id="bars"></div><canvas id="kb" hidden></canvas></div>
 </div>
+<div id="says" hidden><div id="yTop"><span id="yWho"></span><span id="yLives"></span><span id="yScore"></span></div><div id="yLane"></div><div id="yPads"></div></div>
 <div id="film" hidden><div id="prog"><i></i></div><div class="row cams" id="cams"></div><div class="row fx" id="fx"></div></div>
 <button id="quit" type="button" hidden></button>
 <div class="panel" id="menu"><div class="card">
-  <h1 id="mT"></h1><p id="mText"></p><button class="go" id="goJam" type="button"></button><button class="go" id="goDj" type="button"></button><button class="go" id="goVideo" type="button"></button><button class="go" id="goPlug" type="button"></button><button class="alt" id="home" type="button"></button>
+  <h1 id="mT"></h1><p id="mText"></p><button class="go" id="goJam" type="button"></button><button class="go" id="goDj" type="button"></button><button class="go" id="goVideo" type="button"></button><button class="go" id="goSays" type="button"></button><button class="go" id="goPlug" type="button"></button><button class="alt" id="home" type="button"></button>
 </div></div>
 <div class="panel mid" id="plug" hidden><div class="card">
   <h1 id="pT"></h1><ol class="steps" id="pSteps"></ol><button class="go" id="pGo" type="button"></button><p id="pSay" aria-live="polite"></p><div id="pDevs" style="display:grid;gap:6px"></div>
@@ -70,6 +76,7 @@ input[type=text]{font:900 20px Nunito,sans-serif;border:3px solid #b9c6e6;border
 <div class="panel mid" id="end" hidden><div class="card"><h1 id="eT"></h1><video id="vid" controls playsinline></video><p id="eText"></p><button class="go" id="eSave" type="button"></button><div class="two"><button class="alt" id="eAgain" type="button"></button><button class="alt" id="toMenu" type="button"></button></div></div></div>
 <div class="panel mid" id="sing" hidden><div class="card"><h1 id="gT"></h1><p id="gText"></p><div class="picks" id="gMics" style="grid-template-columns:1fr 1fr"></div><div id="gBar"><i></i></div><p id="gSay" aria-live="polite"></p><button class="go" id="gGo" type="button"></button><div class="two"><button class="alt" id="gBack" type="button"></button><button class="alt" id="gOff" type="button"></button></div></div></div>
 <div class="panel mid" id="sung" hidden><div class="card"><h1 id="uT"></h1><p id="uText"></p><button class="go" id="uKeep" type="button"></button><div class="two"><button class="alt" id="uListen" type="button"></button><button class="alt" id="uAgain" type="button"></button></div><button class="alt" id="uNo" type="button"></button></div></div>
+<div class="panel mid" id="yEnd" hidden><div class="card"><h1 id="yT"></h1><p id="yText"></p><button class="go" id="yAgain" type="button"></button><button class="alt" id="yMenu" type="button"></button></div></div>
 <div class="panel mid" id="no3d" hidden><div class="card"><h1 id="nT"></h1><button class="go" id="nGo" type="button"></button></div></div>
 <script type="module">
 import { X, $, clamp, mix, get, put, lang, stage, add, G, many, sprinkle, forest, popWord, dress } from './g3.js';
@@ -98,6 +105,14 @@ const RULES = {
   loopPedal: 67,       // this piano pedal presses "Loop that!" for you. 67 is the left one, 66 the middle one, 0 none
   movieBits: 5e6       // how sharp a music video is. Bigger means a bigger file
 };
+const SAYS = {           // Yeti Says: the Yeti plays a rhythm, you play it back
+  bpm: 92,              // how fast. Slower is easier
+  lives: 3,             // how many rhythms you may get wrong
+  window: 0.17,         // seconds early or late that still counts as in time
+  extra: 1,             // this many hits too many are forgiven
+  pads: ['kick', 'snare', 'hat', 'tom2', 'crash'],   // the drums, in the order they join in: two at first, then one more every few rhythms
+  most: 7               // the most hits in one rhythm
+};
 const PLACES = { studio: ['The studio', 'Le studio'], mountain: ['Mountain top', 'Le sommet'], moon: ['The moon', 'La lune'], dome: ['Splash Dome', 'Le Splash Dome'] };
 const OUTFITS = { leon: ['Just Léon', 'Léon normal'], rock: ['Rock star', 'Rock star'], gold: ['All gold', 'Tout en or'], space: ['Astronaut', 'Astronaute'] };
 const CAMS = { wide: ['Everybody', 'Tout le monde'], close: ['Close-up', 'Gros plan'], drums: ['Yeti', 'Yéti'], crane: ['Flying', 'En vol'], crowd: ['Crowd', 'Public'], nox: ['Nox', 'Nox'] };
@@ -107,7 +122,7 @@ const PLAYERS = { drums: ['Yeti', 'Yéti'], bass: ['Croc', 'Croco'], guitar: ['G
 
 const fr = lang === 'fr', L = a => a[fr ? 1 : 0]; document.documentElement.lang = lang; document.title = NAME[lang];
 const T = fr ? {
-  text: 'Ton groupe t\'attend. Joue ce que tu veux : tout sonne bien.', jam: 'On joue !', dj: 'Platines DJ', video: 'Faire un clip', plug: 'Brancher des instruments', home: 'Retour au globe', quit: 'Stop',
+  text: 'Ton groupe t\'attend. Joue ce que tu veux : tout sonne bien.', jam: 'On joue !', says: 'Le Yéti a dit', saysListen: 'Écoute…', saysYou: 'À toi !', saysYes: ['Oui !', 'Bien joué !', 'Ça groove !'], saysNo: 'Presque !', saysEnd: n => n + (n > 1 ? ' rythmes copiés !' : ' rythme copié !'), saysBest: n => 'Ton record : ' + n, saysNew: 'Nouveau record !', saysAgain: 'Rejouer', saysHow: 'Le Yéti joue un rythme. Rejoue-le sur les mêmes tambours, bien en rythme.', dj: 'Platines DJ', video: 'Faire un clip', plug: 'Brancher des instruments', home: 'Retour au globe', quit: 'Stop',
   rec: 'Enregistrer', recOn: s => 'Arrêter ' + s, recWait: 'Prêt…', keep: 'Garde ça !', hint: 'Touche un musicien pour l\'arrêter ou le relancer', following: 'Le groupe te suit !', nothing: 'Joue d\'abord quelque chose !', yetiRests: 'C\'est toi le batteur ! Le Yéti prend les maracas.',
   insts: { piano: 'Piano', guitar: 'Guitare', synth: 'Synthé', trumpet: 'Trompette', marimba: 'Marimba', woof: 'Ouaf', drums: 'Batterie', bass: 'Basse', real: 'Mon piano' }, pads: { kick: 'Grosse caisse', snare: 'Caisse claire', hat: 'Charleston', open: 'Charleston ouvert', tom1: 'Tom 1', tom2: 'Tom 2', tom3: 'Tom 3', crash: 'Crash', ride: 'Ride', bark: 'Ouaf' }, short: { kick: 'Boum', snare: 'Clac', hat: 'Tss', open: 'Tssss', tom1: 'Tom 1', tom2: 'Tom 2', tom3: 'Tom 3', crash: 'Crash', ride: 'Ding', bark: 'Ouaf !' },
   pT: 'Branche ton instrument', steps: ['Relie la prise USB de chaque instrument à cet ordinateur avec un câble USB : piano, clavier, batterie, pads… Autant que tu veux.', 'Allume l\'instrument.', 'Appuie sur « Chercher », puis dis oui si le navigateur pose une question.', 'Joue : les touches et les pads s\'allument ici.'], go: 'Chercher', again: 'Chercher encore',
@@ -122,7 +137,7 @@ const T = fr ? {
   place: 'Où ?', outfit: 'Comment Léon est habillé ?', dir: 'Qui filme ?', me: 'Moi !', auto: 'La caméra toute seule', tidy: on => 'Bien en rythme : ' + (on ? 'oui' : 'non'), action: 'Action !', filming: 'Ça tourne !',
   eT: 'C\'est dans la boîte !', eText: 'Le clip reste sur cet appareil. Enregistre-le pour le garder.', eNo: 'Ce navigateur ne sait pas enregistrer de vidéo, mais la chanson est gardée.', eSave: 'Enregistrer le clip', eAgain: 'Refaire le clip', menu: 'Menu', by: n => 'par ' + n, no3d: 'Cet appareil ne fait pas de 3D. Essaie sur un autre !', left: 'Gauche'
 } : {
-  text: 'Your band is waiting. Play anything you like: it all sounds good.', jam: 'Play with the band!', dj: 'DJ decks', video: 'Make a music video', plug: 'Plug in instruments', home: 'Back to the globe', quit: 'Stop',
+  text: 'Your band is waiting. Play anything you like: it all sounds good.', jam: 'Play with the band!', says: 'Yeti Says', saysListen: 'Listen…', saysYou: 'Your turn!', saysYes: ['Yes!', 'Nailed it!', 'Groovy!'], saysNo: 'Not quite!', saysEnd: n => n + (n === 1 ? ' rhythm copied!' : ' rhythms copied!'), saysBest: n => 'Your best: ' + n, saysNew: 'New record!', saysAgain: 'Play again', saysHow: 'The Yeti plays a rhythm. Play it back on the same drums, in time.', dj: 'DJ decks', video: 'Make a music video', plug: 'Plug in instruments', home: 'Back to the globe', quit: 'Stop',
   rec: 'Record', recOn: s => 'Stop ' + s, recWait: 'Ready…', keep: 'Keep that!', hint: 'Tap someone in the band to stop or start them', following: 'The band is following you!', nothing: 'Play something first!', yetiRests: 'You\'re the drummer! The Yeti takes the shaker.',
   insts: { piano: 'Piano', guitar: 'Guitar', synth: 'Synth', trumpet: 'Trumpet', marimba: 'Marimba', woof: 'Woof', drums: 'Drums', bass: 'Bass', real: 'My piano' }, pads: { kick: 'Kick drum', snare: 'Snare', hat: 'Hi-hat', open: 'Open hi-hat', tom1: 'Tom 1', tom2: 'Tom 2', tom3: 'Tom 3', crash: 'Crash', ride: 'Ride', bark: 'Woof' }, short: { kick: 'Boom', snare: 'Crack', hat: 'Tss', open: 'Tssss', tom1: 'Tom 1', tom2: 'Tom 2', tom3: 'Tom 3', crash: 'Crash', ride: 'Ding', bark: 'Woof!' },
   pT: 'Plug in your instrument', steps: ['Run a USB cable from each instrument to this computer: piano, keyboard, drums, pads… As many as you like.', 'Switch the instrument on.', 'Press "Look for it" and say yes if the browser asks.', 'Play: the keys and pads light up here.'], go: 'Look for it', again: 'Look again',
@@ -165,7 +180,7 @@ function played(src, voice, note, v, d = .4, silent) {
 }
 const held = new Map();
 const plug = Plug({
-  hit(pad, v, note, d) { curD = d; const thru = !!snd(d); lightPad(pad); if (!pad) return; flash(pad); if (mode !== 'jam') { wake(); if (thru) sound('drum', pad, v); show(now(), 'D', pad, v, 'drum'); used.D = now(); return } if (!hitOnce.D) { hitOnce.D = 1; setLead('drums') } played('D', 'drum', pad, v, .2, !thru) },
+  hit(pad, v, note, d) { curD = d; const thru = !!snd(d); lightPad(pad); if (!pad) return; flash(pad); if (mode === 'says') return saysHit(pad, v, !thru, late()); if (mode !== 'jam') { wake(); if (thru) sound('drum', pad, v); show(now(), 'D', pad, v, 'drum'); used.D = now(); return } if (!hitOnce.D) { hitOnce.D = 1; setLead('drums') } played('D', 'drum', pad, v, .2, !thru) },
   key(note, v, down, d) {
     const id = d.id + ':' + note, own = snd(d), voice = own || 'piano', n = lowNote(voice, note); if (curP !== d) { curP = d; if (lead === 'real') soundsDraw() }
     keysDown[note] = down ? v : 0; const k = held.get(id); if (k) { if (k.s) k.s.stop(); if (k.e) k.e[5] = clamp(now() - late() - k.e[0], .08, 4); held.delete(id) }
@@ -276,6 +291,36 @@ function paint(force) { const m = movie, n = performance.now(); if (!m || (!forc
   words(song.name, (nick ? T.by(nick) + '  ·  ' : '') + NAME[lang], clamp(Math.min(t + .9, 4 - t) * 2, 0, 1)); const end = m.len - t; if (end < 1) { x.fillStyle = 'rgba(0,0,0,' + clamp(1 - end, 0, 1) + ')'; x.fillRect(0, 0, 1280, 720) } if (t < -.5) { x.fillStyle = 'rgba(0,0,0,' + clamp((-.5 - t) * 2.5, 0, 1) + ')'; x.fillRect(0, 0, 1280, 720) }
   if (m.cam) m.cam.requestFrame(); $('prog').firstChild.style.width = clamp(t / m.len * 100, 0, 100) + '%' }
 function camsDraw() { $('cams').replaceChildren(...Object.keys(CAMS).map(k => { const b = document.createElement('button'); b.type = 'button'; b.textContent = L(CAMS[k]); b.setAttribute('aria-pressed', shot === k); b.onclick = () => { cut(k); camsDraw() }; return b })); $('fx').replaceChildren(...Object.keys(FX).map(k => { const b = document.createElement('button'); b.type = 'button'; b.textContent = L(FX[k]); b.onclick = () => { burstFx(k); b.blur() }; return b })) }
+
+// ================= YETI SAYS: the Yeti plays a rhythm, you play it back =================
+/* Two bars go round and round over a click: in the first the Yeti plays, in the second you do. A bar has 8 places a hit can go.
+   Works with fingers, the keys A S D F G, or a real drum kit (any tom counts as the tom, the ride as the crash, the open hi-hat as the hi-hat). */
+let ys = null; const YBEST = 'leons-line-best-yeti-says';   // the crew podium reads this
+const ySame = p => p === 'open' ? 'hat' : /^tom/.test(p) ? 'tom2' : p === 'ride' ? 'crash' : p, yCol = p => HUES[[0, 5, 2, 3, 8][SAYS.pads.indexOf(p)] ?? 6];
+function saysPattern(round) { const pads = SAYS.pads.slice(0, clamp(2 + Math.floor(round / 3), 2, SAYS.pads.length)), n = clamp(2 + Math.floor((round + 1) / 2), 2, SAYS.most), slots = [0]; while (slots.length < n) { const q = 1 + Math.random() * 7 | 0; if (!slots.includes(q)) slots.push(q) }
+  return slots.sort((a, b) => a - b).map((q, i) => ({ s: q, p: i === 0 && Math.random() < .7 ? 'kick' : pads[Math.random() * pads.length | 0] })) }
+function saysOpen() { B.stop(); dj.close(); wake(); if (!M.ac) return; only(null); seen.length = 0; mode = 'says'; cut('home'); $('says').hidden = false; $('quit').hidden = false; const beat = 60 / SAYS.bpm;
+  ys = { t0: now() + 1.2, beat, bar: beat * 4, round: 0, lives: SAYS.lives, score: 0, c: 0, pat: saysPattern(0), hits: [], done: 0, pdone: 0, turn: '' };
+  $('yPads').replaceChildren(...SAYS.pads.map((p, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = T.short[p] || p; b.dataset.p = p; b.style.setProperty('--c', yCol(p)); b.addEventListener('pointerdown', e => { e.preventDefault(); saysHit(p, .9) }); return b }));
+  $('yLane').replaceChildren(...Array.from({ length: 8 }, () => document.createElement('i'))); saysDraw(); say(T.saysHow, 6); clearInterval(saysOpen.t); saysOpen.t = setInterval(saysPlan, 30) }
+function saysDraw() { if (!ys) return; $('yWho').textContent = ys.turn === 'you' ? T.saysYou : T.saysListen; $('yLives').textContent = '♥'.repeat(ys.lives); $('yScore').textContent = ys.score; const n = clamp(2 + Math.floor(ys.round / 3), 2, SAYS.pads.length); [...$('yPads').children].forEach((b, i) => { b.hidden = i >= n }) }
+function saysPlan() {
+  const y = ys; if (!y || mode !== 'says') return clearInterval(saysOpen.t); const t = now(), to = t + M.BAND_RULES.ahead, from = Math.max(y.done, t - .3); y.done = to; if (to < y.t0) return;
+  for (let n = Math.max(0, Math.ceil((from - y.t0) / y.beat)); y.t0 + n * y.beat <= to; n++) { const at = y.t0 + n * y.beat; if (at > from) sound('drum', 'stick', n % 4 ? .28 : .5, .05, at) }   /* the click */
+  const start = y.t0 + y.c * 2 * y.bar, pfrom = Math.max(y.pdone, t - .3); y.pdone = to; for (const h of y.pat) { const at = start + h.s * y.beat / 2; if (at > pfrom && at <= to) { sound('drum', h.p, .9, .1, at); show(at, 'drums', h.p, .9, 'drum'); setTimeout(() => { const e = $('yLane').children[h.s]; if (ys === y && e) { e.className = 'y'; e.style.setProperty('--c', yCol(h.p)); e.textContent = T.short[h.p] || '' } }, Math.max(0, (at - t) * 1000)) } }
+  const turn = t >= start + y.bar - SAYS.window ? 'you' : 'yeti'; if (turn !== y.turn) { y.turn = turn; saysDraw() }
+  if (t >= start + 2 * y.bar - .16) {   /* your bar is over: did you get it? */
+    const want = y.pat.map(h => ({ t: start + y.bar + h.s * y.beat / 2, p: h.p, s: h.s })), left = [...y.hits]; let got = 0;
+    for (const w of want) { const i = left.findIndex(h => h[1] === w.p && Math.abs(h[0] - w.t) <= SAYS.window); if (i >= 0) { left.splice(i, 1); got++ } }
+    const ok = got === want.length && left.length <= SAYS.extra; if (ok) { y.score++; y.round++; popWord(T.saysYes[Math.random() * T.saysYes.length | 0], '#3fdc5a', 60); burstFx('confetti', 1) } else { y.lives--; popWord(T.saysNo, '#ff7a1a', 50) }
+    if (y.lives <= 0) return saysEnd(); y.c++; y.pdone = Math.min(y.pdone, start + 2 * y.bar - .001); y.hits = [];   /* so the Yeti's first hit of the next rhythm is never skipped on a slow tablet */ y.pat = saysPattern(y.round); y.turn = ''; for (const e of $('yLane').children) { e.className = ''; e.textContent = '' } saysDraw() }
+}
+function saysHit(pad, v = .9, silent, early = 0) { const y = ys; if (!y || mode !== 'says') return; wake(); const p = ySame(pad), t = now() - early; if (!silent) sound('drum', pad, v); show(now(), 'T', pad, v, 'drum'); used.T = now(); lastT = 'drums';
+  const b = $('yPads').querySelector('[data-p="' + p + '"]'); if (b) { b.classList.add('on'); setTimeout(() => b.classList.remove('on'), 120) }
+  const start = y.t0 + y.c * 2 * y.bar + y.bar; if (t < start - SAYS.window || t > start + y.bar) return; y.hits.push([t, p]);
+  const q = Math.round((t - start) / (y.beat / 2)), w = y.pat.find(h => h.s === q), e = $('yLane').children[q]; if (e) e.classList.add(w && w.p === p && Math.abs(t - start - q * y.beat / 2) <= SAYS.window ? 'ok' : 'no') }
+function saysEnd() { const y = ys; ys = null; clearInterval(saysOpen.t); $('says').hidden = true; if (!y) return; const best = +get(YBEST) || 0, rec = y.score > best; if (rec) put(YBEST, y.score); mode = 'menu'; only('yEnd'); $('yT').textContent = T.saysEnd(y.score); $('yText').textContent = rec ? T.saysNew : T.saysBest(Math.max(best, y.score)); if (rec) burstFx('fireworks') }
+$('goSays').onclick = saysOpen; $('yAgain').onclick = saysOpen; $('yMenu').onclick = () => menu();
 
 // ================= SINGING: your voice on a song =================
 /* The song plays, the microphone records, and the voice is kept with the song on this device, in the browser's own store. It is never sent anywhere. */
@@ -399,7 +444,7 @@ function world() {
   const gr = actor('guitar', yetiMesh(true), -2.5, -1.5, 'strum', 0, .74); const gg = guitarMesh('#ffd21f'); gg.scale.setScalar(1.5); gg.position.set(0, 1.05, -.86); gr.m.add(gg);
   const mk = actor('keys', marmotMesh(), 3.5, -1, 'keys'); const kp = pianoMesh('#0fa3a3', '#aeb6c8'); kp.position.set(0, -.12, 0); mk.m.add(kp); const nx = actor('bell', dogMesh(), 1.95, 1.3, 'dog', 0, 1.15);
   leonG = new X.Group(); sc.add(leonG); for (const k in OUTFITS) { const p = person({ leon: true, look: k === 'leon' ? '' : k, ...(k === 'rock' ? { top: '#1a1a22', legs: '#2d2d3a' } : k === 'gold' ? { top: '#ffc21f', legs: '#e0a010' } : k === 'space' ? { top: '#eef2fa', legs: '#e2e8f4' } : {}) }); looks[k] = p; leonG.add(p) } leonG.tools = human(leonG);
-  palG = new X.Group(); const pal = person({ top: '#12a150', s: 1.16, hat: '#12275a' }); palG.add(pal); palG.me = pal; palG.tools = human(palG); sc.add(palG); for (const [g, id] of [[leonG, 'leon'], [palG, 'pal']]) { g.rotation.y = Math.PI; actors[id] = { id, m: g, x: 0, y: 0, z: 1, hitL: 0, hitR: 0, side: 0, jump: 0, lively: 0, human: true, parts: g.tools.kit.parts } }
+  palG = new X.Group(); const pal = person({ top: '#12a150', s: 1.16, hat: '#12275a' }); palG.add(pal); palG.me = pal; palG.tools = human(palG); sc.add(palG); const pal3G = new X.Group(), pal3 = person({ top: '#8b2fc9', s: 1.08, hat: '#ff7a1a' }); pal3G.add(pal3); pal3G.me = pal3; pal3G.tools = human(pal3G); sc.add(pal3G); for (const [g, id] of [[leonG, 'leon'], [palG, 'pal'], [pal3G, 'pal3']]) { g.rotation.y = Math.PI; actors[id] = { id, m: g, x: 0, y: 0, z: 1, hitL: 0, hitR: 0, side: 0, jump: 0, lively: 0, human: true, parts: g.tools.kit.parts } }
   sparks = sprinkle(sc, 900, '#ffffff', .2); for (let i = 0; i < 18; i++) { const p = add(sc, G.ball(1, 10), new X.MeshBasicMaterial({ color: '#e9ecff', transparent: true, opacity: 0, depthWrite: false })); p.visible = false; p.life = 0; puffs.push(p) }
   crowdMake(); placesMake(); dressLeon(); setPlace();
 }
@@ -421,12 +466,13 @@ function placesMake() {
 function setPlace() { for (const k in places) places[k].visible = k === place; const s = places[place].set; sc.background = new X.Color(s.sky); sc.fog.color.set(s.sky); sc.fog.near = s.fog[0]; sc.fog.far = s.fog[1]; ST.hemi.intensity = s.hemi; ST.sun.intensity = s.sun; for (const b of beams) b.mm.opacity = place === 'studio' || place === 'moon' ? .14 : .07 }
 function dressLeon() { for (const k in looks) looks[k].visible = k === outfit; leonG.me = looks[outfit] }
 // ----- who stands where -----
-function cast() {
-  const t = now(), on = k => movie ? movie.cast[k] : t - used[k] < RULES.stays, real = ['D', 'P'].filter(on), instT = lead === 'real' ? snd(keysDev()) || 'piano' : lead; let list = real.map(k => k === 'D' ? 'drums' : lastP);
-  if (movie) { const e = lastT; if (on('T')) list.push(e || 'piano') } else if (on('T') || !list.length) list.push(instT);
-  if (list.length > 1 && real.length > 1 && leonPlays === 'piano') [list[0], list[1]] = [list[1], list[0]]; list = list.slice(0, 2); if (mode === 'dj') list = ['decks']; const two = list.length > 1;
-  const put2 = (g, a, inst, x) => { g.visible = !!inst; if (!inst) return; a.inst = inst; a.x = x; a.z = 1.05; for (const k in g.tools) g.tools[k].visible = k === (inst === 'drums' ? 'kit' : inst) }; put2(leonG, actors.leon, list[0] || 'piano', two ? -1.05 : 0); put2(palG, actors.pal, two ? list[1] : null, two ? 1.25 : 0); actors.bell.x = two ? 2.75 : 1.95;
-  cast.who = {}; if (real.length > 1) { cast.who[leonPlays === 'piano' ? 'P' : 'D'] = 'leon'; cast.who[leonPlays === 'piano' ? 'D' : 'P'] = 'pal' } else if (real.length) { cast.who[real[0]] = 'leon'; cast.who.T = two ? 'pal' : 'leon' } else cast.who.T = 'leon';
+function cast() {   // up to three people: Léon, a grown-up in green and a friend in purple, one for each of real drums, real keys and fingers
+  const t = now(), on = k => movie ? movie.cast[k] : t - used[k] < RULES.stays, real = ['D', 'P'].filter(on), instT = lead === 'real' ? snd(keysDev()) || 'piano' : lead; let list = real.map(k => [k, k === 'D' ? 'drums' : lastP]);
+  if (movie) { if (on('T')) list.push(['T', lastT || 'piano']) } else if (on('T') || !list.length) list.push(['T', instT]);
+  if (real.length > 1 && leonPlays === 'piano') [list[0], list[1]] = [list[1], list[0]]; if (mode === 'dj') list = [['T', 'decks']]; if (mode === 'says') list = [['T', 'drums']]; list = list.slice(0, 3);
+  const n = list.length, xs = [[0], [-1.05, 1.25], [-2.05, 0, 2.05]][n - 1]; cast.who = {};
+  ['leon', 'pal', 'pal3'].forEach((id, i) => { const a = actors[id], g = a.m, e = list[i]; g.visible = !!e; if (!e) return; a.inst = e[1]; a.x = xs[i]; a.z = 1.05; for (const k in g.tools) g.tools[k].visible = k === (e[1] === 'drums' ? 'kit' : e[1]); cast.who[e[0]] = id });
+  actors.bell.x = [1.95, 2.75, 3.35][n - 1]; if (!cast.who.T) cast.who.T = 'leon';
 }
 let lastT = 'piano', lastP = 'piano'; cast.who = {};
 function noteSeen(e) {   // something was played: move whoever played it, and light the stage
@@ -438,7 +484,7 @@ function noteSeen(e) {   // something was played: move whoever played it, and li
 }
 const popIf = (t, c) => { if (mode === 'jam') popWord(t, c, 34, 68, 46) };
 function burstFx(k, n = 3) { if (!sparks) return; if (k === 'fireworks') for (let i = 0; i < n; i++) setTimeout(() => sparks.burst((Math.random() - .5) * 11, 4.6 + Math.random() * 2.4, -2.5 + Math.random() * 2, 70, 9, HUES[Math.random() * 10 | 0], .6), i * 170); if (k === 'confetti') for (let i = 0; i < 24; i++) sparks.burst((Math.random() - .5) * 12, 5.6 + Math.random(), Math.random() * 3, 6, 3, HUES[i % 10], .2); if (k === 'smoke') puffs.forEach((p, i) => { p.life = 1 + i * .05; p.position.set((Math.random() - .5) * 11, .1, 1.6 + Math.random() * 1.6); p.scale.setScalar(.3); p.visible = true }); if (k === 'slow') slowT = 2.6 }
-let heat = .2; const beatNow = () => movie ? (now() - movie.t0) * STYLES[movie.style].bpm / 60 : dj.on ? dj.beat() : B.on ? B.beat() : clock * 1.6;
+let heat = .2; const beatNow = () => movie ? (now() - movie.t0) * STYLES[movie.style].bpm / 60 : ys ? (now() - ys.t0) / ys.beat : dj.on ? dj.beat() : B.on ? B.beat() : clock * 1.6;
 function moveActor(a, dt, beat) {
   const g = a.m, me = a.human ? g.me : g, on = a.human || movie || !B.on || B.who[a.id], bob = Math.abs(Math.sin(beat * Math.PI)) * (on ? .06 + a.lively * .07 : 0); a.hitL = Math.max(0, a.hitL - dt * 7); a.hitR = Math.max(0, a.hitR - dt * 7); a.kick = Math.max(0, (a.kick || 0) - dt * 7); a.lively = Math.max(0, a.lively - dt * .35); a.jump = Math.max(0, a.jump - dt * 2.4);
   const ease = Math.min(1, dt * 6); g.position.x = mix(g.position.x, a.x, ease); g.position.z = mix(g.position.z, a.z, ease); g.position.y = a.y + Math.sin(a.jump * Math.PI) * .5; if (!me) return; me.body.position.y = bob; me.body.rotation.z = Math.sin(beat * Math.PI * .5) * (on ? .035 + a.lively * .05 : 0); me.body.rotation.x = on ? 0 : .12; if (me.head) { me.head.rotation.x = on ? Math.sin(beat * Math.PI) * (.1 + a.lively * .14) : .35; me.head.rotation.y = Math.sin(beat * .7 + a.x) * .22 }
@@ -497,7 +543,8 @@ const fingers = new Map(), under = e => { const x = document.elementFromPoint(e.
 $('bars').addEventListener('pointerdown', e => { e.preventDefault(); const i = under(e); fingers.set(e.pointerId, i); if (i >= 0) bar(i) }); addEventListener('pointermove', e => { if (!fingers.has(e.pointerId)) return; const i = under(e); if (i >= 0 && i !== fingers.get(e.pointerId)) { fingers.set(e.pointerId, i); bar(i, .7) } }); for (const k of ['pointerup', 'pointercancel']) addEventListener(k, e => fingers.delete(e.pointerId));
 $('c').addEventListener('pointerdown', e => { if (mode !== 'jam') return; let hit = null, near = 90; for (const p of Object.keys(PLAYERS)) { const a = actors[p], v = new X.Vector3(a.m.position.x, a.y + 1.1, a.m.position.z).project(ST.cam), x = (v.x + 1) / 2 * innerWidth, y = (1 - v.y) / 2 * innerHeight, d = Math.hypot(x - e.clientX, y - e.clientY); if (d < near) { near = d; hit = p } } if (hit) toggle(hit) });
 const CODES = ['KeyA', 'KeyS', 'KeyD', 'KeyF', 'KeyG', 'KeyH', 'KeyJ', 'KeyK', 'KeyL', 'Semicolon'], PADKEYS = { ArrowLeft: 0, ArrowDown: 1, ArrowUp: 2, ArrowRight: 3, Space: 4, ShiftLeft: 5, Enter: 6 };   // the letters go by where they are on the keyboard, so a French one works too. The arrows, Space, Shift and Enter are what a game controller sends
-addEventListener('keydown', e => { if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || /INPUT/.test(document.activeElement?.tagName || '')) return; if (mode === 'jam') { let i = CODES.indexOf(e.code); if (i < 0 && /^Digit\d$/.test(e.code)) i = (+e.code[5] + 9) % 10; if (i < 0 && PADKEYS[e.code] !== undefined && !(document.activeElement?.tagName === 'BUTTON' && e.isTrusted)) i = PADKEYS[e.code]; if (i >= 0) { e.preventDefault(); bar(i) } if (e.code === 'Escape') menu() }
+addEventListener('keydown', e => { if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || /INPUT/.test(document.activeElement?.tagName || '')) return; if (mode === 'says') { const i = ['KeyA', 'KeyS', 'KeyD', 'KeyF', 'KeyG'].indexOf(e.code), j = i >= 0 ? i : ['ArrowLeft', 'ArrowDown', 'ArrowUp', 'ArrowRight', 'Space'].indexOf(e.code); if (j >= 0 && !$('yPads').children[j]?.hidden) { e.preventDefault(); saysHit(SAYS.pads[j]) } return }
+  if (mode === 'jam') { let i = CODES.indexOf(e.code); if (i < 0 && /^Digit\d$/.test(e.code)) i = (+e.code[5] + 9) % 10; if (i < 0 && PADKEYS[e.code] !== undefined && !(document.activeElement?.tagName === 'BUTTON' && e.isTrusted)) i = PADKEYS[e.code]; if (i >= 0) { e.preventDefault(); bar(i) } if (e.code === 'Escape') menu() }
   else if (mode === 'film' && directing) { const k = Object.keys(CAMS), at = k.indexOf(shot); if (/^Digit[1-6]$/.test(e.code)) cut(k[e.code[5] - 1]); else if (e.code === 'ArrowRight') cut(k[(at + 1) % 6]); else if (e.code === 'ArrowLeft') cut(k[(at + 5) % 6]); else if (e.code === 'Space') { e.preventDefault(); burstFx('fireworks') } else if (e.code === 'ShiftLeft') burstFx('smoke'); else if (e.code === 'Enter') burstFx('confetti'); else return; camsDraw() } });
 // ----- a little piano on the screen: the coloured keys always sound good with the band -----
 function kbDraw(cv) { const w = cv.clientWidth, h = cv.clientHeight, k = Math.min(2, devicePixelRatio || 1); if (!w) return; if (cv.width !== (w * k | 0)) { cv.width = w * k | 0; cv.height = h * k | 0 } const x = cv.getContext('2d'); x.setTransform(k, 0, 0, k, 0, 0); const st = STYLES[B.style], lo = 21, hi = 108, black = n => [1, 3, 6, 8, 10].includes(n % 12), W = w / 52; let i = 0; const spots = []; for (let n = lo; n <= hi; n++) spots.push([n, black(n) ? i * W - W * .3 : i++ * W]); for (const b of [false, true]) for (const [n, px] of spots) { if (black(n) !== b) continue; const good = cv.id === 'kb' && M.best(st, n); x.fillStyle = keysDown[n] ? '#ff4fa3' : good ? (b ? '#c99700' : '#ffe27a') : b ? '#14141c' : '#ffffff'; x.fillRect(px + (b ? 0 : .5), 0, b ? W * .6 : W - 1, b ? h * .6 : h) } }
@@ -517,18 +564,18 @@ $('pWho').onclick = () => { leonPlays = leonPlays === 'drums' ? 'piano' : 'drums
 const leavePlug = () => { if (plug.teaching) plug.stopTeach(); teachPad = null }; $('pBack').onclick = () => { leavePlug(); menu() }; $('pJam').onclick = () => { leavePlug(); jam() };
 
 // ----- moving between screens -----
-const PANELS = ['menu', 'plug', 'keep', 'shelf', 'set', 'end', 'sing', 'sung', 'no3d'];
+const PANELS = ['menu', 'plug', 'keep', 'shelf', 'set', 'end', 'sing', 'sung', 'yEnd', 'no3d'];
 function only(id) { for (const p of PANELS) $(p).hidden = p !== id; $('jam').hidden = $('film').hidden = $('quit').hidden = true; try { $('vid').pause() } catch {} }
-function menu() { B.stop(); dj.close(); recFrom = null; mode = 'menu'; only('menu'); cut('home') }
-$('goJam').onclick = jam; $('goDj').onclick = djOpen; $('goVideo').onclick = () => shelf(); $('goPlug').onclick = plugOpen; $('sBack').onclick = menu; $('fBack').onclick = shelf; $('fGo').onclick = action; $('eAgain').onclick = () => setup(song); $('toMenu').onclick = menu; $('quit').onclick = () => { if (mode === 'sing') singEnd(true); else if (mode === 'film') wrap(false); else menu() };
+function menu() { B.stop(); dj.close(); ys = null; $('says').hidden = true; recFrom = null; mode = 'menu'; only('menu'); cut('home') }
+$('goJam').onclick = jam; $('goDj').onclick = djOpen; $('goVideo').onclick = () => shelf(); $('goPlug').onclick = plugOpen; $('sBack').onclick = menu; $('fBack').onclick = shelf; $('fGo').onclick = action; $('eAgain').onclick = () => setup(song); $('toMenu').onclick = menu; $('quit').onclick = () => { if (mode === 'says') saysEnd(); else if (mode === 'sing') singEnd(true); else if (mode === 'film') wrap(false); else menu() };
 const leave = () => { B.stop(); if (parent !== window) parent.postMessage('leons-world-home', '*'); else location.href = './' }; $('home').onclick = leave; $('nGo').onclick = leave;
-const gone = () => document.hidden || (() => { try { return frameElement && !frameElement.getClientRects().length } catch { return false } })(); setInterval(() => { if (!gone()) return; if (mode === 'jam') { if (recFrom !== null && now() > recFrom + 2) finishSong(recFrom, now()); else menu() } else if (movie && movie.sing) singEnd(false); else if (movie) wrap(false); else if (mode === 'mic') { micClose(); menu() } else if (mode === 'dj') menu() }, 400);   // leaving the page stops the music
-for (const [id, t] of Object.entries({ mT: NAME[lang], mText: T.text, goJam: T.jam, goDj: T.dj, goVideo: T.video, goPlug: T.plug, home: T.home, quit: T.quit, pT: T.pT, pBack: T.back, pJam: T.jam, kT: T.kT, kFilm: T.film, kSave: T.save, kBin: T.bin, sT: T.sT, sBack: T.back, lPlace: T.place, lOutfit: T.outfit, lDir: T.dir, fGo: T.action, fBack: T.back, eT: T.eT, eSave: T.eSave, eAgain: T.eAgain, toMenu: T.menu, gText: T.singText, gGo: T.singGo, gBack: T.back, gOff: T.voiceOff, uT: T.uT, uText: T.uText, uKeep: T.keepVoice, uListen: T.listen, uAgain: T.again, uNo: T.noVoice, nT: T.no3d, nGo: T.home })) $(id).textContent = t;
+const gone = () => document.hidden || (() => { try { return frameElement && !frameElement.getClientRects().length } catch { return false } })(); setInterval(() => { if (!gone()) return; if (mode === 'jam') { if (recFrom !== null && now() > recFrom + 2) finishSong(recFrom, now()); else menu() } else if (movie && movie.sing) singEnd(false); else if (movie) wrap(false); else if (mode === 'mic') { micClose(); menu() } else if (mode === 'dj' || mode === 'says') menu() }, 400);   // leaving the page stops the music
+for (const [id, t] of Object.entries({ mT: NAME[lang], mText: T.text, goJam: T.jam, goSays: T.says, yAgain: T.saysAgain, yMenu: T.menu, goDj: T.dj, goVideo: T.video, goPlug: T.plug, home: T.home, quit: T.quit, pT: T.pT, pBack: T.back, pJam: T.jam, kT: T.kT, kFilm: T.film, kSave: T.save, kBin: T.bin, sT: T.sT, sBack: T.back, lPlace: T.place, lOutfit: T.outfit, lDir: T.dir, fGo: T.action, fBack: T.back, eT: T.eT, eSave: T.eSave, eAgain: T.eAgain, toMenu: T.menu, gText: T.singText, gGo: T.singGo, gBack: T.back, gOff: T.voiceOff, uT: T.uT, uText: T.uText, uKeep: T.keepVoice, uListen: T.listen, uAgain: T.again, uNo: T.noVoice, nT: T.no3d, nGo: T.home })) $(id).textContent = t;
 $('pSteps').replaceChildren(...T.steps.map(s => { const l = document.createElement('li'); l.textContent = s; return l }));
 try { if (document.fonts) await Promise.race([document.fonts.load('40px "Lilita One"'), new Promise(r => setTimeout(r, 1500))]) } catch {}
 try { world() } catch (e) { console.error(e); only('no3d'); throw e }
 plug.auto(); requestAnimationFrame(frame);
-if (location.hash === '#test') window.__music = { M, B, plug, songs, ST, get mode() { return mode }, get tape() { return tape }, get movie() { return movie }, get draft() { return draft }, get loops() { return loops }, get take() { return take }, dj, get mic() { return mic }, get song() { return song }, voiceGet, keepSongs, loopThat, loopGrab, snd, get last() { return lastMovie }, cut, bar, actors, cast, used };
+if (location.hash === '#test') window.__music = { M, B, plug, songs, ST, get mode() { return mode }, get tape() { return tape }, get movie() { return movie }, get draft() { return draft }, get loops() { return loops }, get take() { return take }, dj, get ys() { return ys }, saysHit, SAYS, get mic() { return mic }, get song() { return song }, voiceGet, keepSongs, loopThat, loopGrab, snd, get last() { return lastMovie }, cut, bar, actors, cast, used };
 </script>
 <script src="pad.js"></script>
 </body></html>

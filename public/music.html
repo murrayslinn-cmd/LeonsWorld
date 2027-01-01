@@ -55,7 +55,7 @@ input[type=text]{font:900 20px Nunito,sans-serif;border:3px solid #b9c6e6;border
 <div id="film" hidden><div id="prog"><i></i></div><div class="row cams" id="cams"></div><div class="row fx" id="fx"></div></div>
 <button id="quit" type="button" hidden></button>
 <div class="panel" id="menu"><div class="card">
-  <h1 id="mT"></h1><p id="mText"></p><button class="go" id="goJam" type="button"></button><button class="go" id="goVideo" type="button"></button><button class="go" id="goPlug" type="button"></button><button class="alt" id="home" type="button"></button>
+  <h1 id="mT"></h1><p id="mText"></p><button class="go" id="goJam" type="button"></button><button class="go" id="goDj" type="button"></button><button class="go" id="goVideo" type="button"></button><button class="go" id="goPlug" type="button"></button><button class="alt" id="home" type="button"></button>
 </div></div>
 <div class="panel mid" id="plug" hidden><div class="card">
   <h1 id="pT"></h1><ol class="steps" id="pSteps"></ol><button class="go" id="pGo" type="button"></button><p id="pSay" aria-live="polite"></p><div id="pDevs" style="display:grid;gap:6px"></div>
@@ -76,6 +76,7 @@ import { X, $, clamp, mix, get, put, lang, stage, add, G, many, sprinkle, forest
 import { Plug, PAD_NAMES } from './plug.js';
 import * as M from './band.js';
 import { STYLES, LEADS, Band, sound, wake } from './band.js';
+import { Decks } from './dj.js';
 dress();
 
 /* ===== THE MUSIC STUDIO: the rules. Change a number or a name, save, and the studio changes ===== */
@@ -106,7 +107,7 @@ const PLAYERS = { drums: ['Yeti', 'Yéti'], bass: ['Croc', 'Croco'], guitar: ['G
 
 const fr = lang === 'fr', L = a => a[fr ? 1 : 0]; document.documentElement.lang = lang; document.title = NAME[lang];
 const T = fr ? {
-  text: 'Ton groupe t\'attend. Joue ce que tu veux : tout sonne bien.', jam: 'On joue !', video: 'Faire un clip', plug: 'Brancher des instruments', home: 'Retour au globe', quit: 'Stop',
+  text: 'Ton groupe t\'attend. Joue ce que tu veux : tout sonne bien.', jam: 'On joue !', dj: 'Platines DJ', video: 'Faire un clip', plug: 'Brancher des instruments', home: 'Retour au globe', quit: 'Stop',
   rec: 'Enregistrer', recOn: s => 'Arrêter ' + s, recWait: 'Prêt…', keep: 'Garde ça !', hint: 'Touche un musicien pour l\'arrêter ou le relancer', following: 'Le groupe te suit !', nothing: 'Joue d\'abord quelque chose !', yetiRests: 'C\'est toi le batteur ! Le Yéti prend les maracas.',
   insts: { piano: 'Piano', guitar: 'Guitare', synth: 'Synthé', trumpet: 'Trompette', marimba: 'Marimba', woof: 'Ouaf', drums: 'Batterie', bass: 'Basse', real: 'Mon piano' }, pads: { kick: 'Grosse caisse', snare: 'Caisse claire', hat: 'Charleston', open: 'Charleston ouvert', tom1: 'Tom 1', tom2: 'Tom 2', tom3: 'Tom 3', crash: 'Crash', ride: 'Ride', bark: 'Ouaf' }, short: { kick: 'Boum', snare: 'Clac', hat: 'Tss', open: 'Tssss', tom1: 'Tom 1', tom2: 'Tom 2', tom3: 'Tom 3', crash: 'Crash', ride: 'Ding', bark: 'Ouaf !' },
   pT: 'Branche ton instrument', steps: ['Relie la prise USB de chaque instrument à cet ordinateur avec un câble USB : piano, clavier, batterie, pads… Autant que tu veux.', 'Allume l\'instrument.', 'Appuie sur « Chercher », puis dis oui si le navigateur pose une question.', 'Joue : les touches et les pads s\'allument ici.'], go: 'Chercher', again: 'Chercher encore',
@@ -121,7 +122,7 @@ const T = fr ? {
   place: 'Où ?', outfit: 'Comment Léon est habillé ?', dir: 'Qui filme ?', me: 'Moi !', auto: 'La caméra toute seule', tidy: on => 'Bien en rythme : ' + (on ? 'oui' : 'non'), action: 'Action !', filming: 'Ça tourne !',
   eT: 'C\'est dans la boîte !', eText: 'Le clip reste sur cet appareil. Enregistre-le pour le garder.', eNo: 'Ce navigateur ne sait pas enregistrer de vidéo, mais la chanson est gardée.', eSave: 'Enregistrer le clip', eAgain: 'Refaire le clip', menu: 'Menu', by: n => 'par ' + n, no3d: 'Cet appareil ne fait pas de 3D. Essaie sur un autre !', left: 'Gauche'
 } : {
-  text: 'Your band is waiting. Play anything you like: it all sounds good.', jam: 'Play with the band!', video: 'Make a music video', plug: 'Plug in instruments', home: 'Back to the globe', quit: 'Stop',
+  text: 'Your band is waiting. Play anything you like: it all sounds good.', jam: 'Play with the band!', dj: 'DJ decks', video: 'Make a music video', plug: 'Plug in instruments', home: 'Back to the globe', quit: 'Stop',
   rec: 'Record', recOn: s => 'Stop ' + s, recWait: 'Ready…', keep: 'Keep that!', hint: 'Tap someone in the band to stop or start them', following: 'The band is following you!', nothing: 'Play something first!', yetiRests: 'You\'re the drummer! The Yeti takes the shaker.',
   insts: { piano: 'Piano', guitar: 'Guitar', synth: 'Synth', trumpet: 'Trumpet', marimba: 'Marimba', woof: 'Woof', drums: 'Drums', bass: 'Bass', real: 'My piano' }, pads: { kick: 'Kick drum', snare: 'Snare', hat: 'Hi-hat', open: 'Open hi-hat', tom1: 'Tom 1', tom2: 'Tom 2', tom3: 'Tom 3', crash: 'Crash', ride: 'Ride', bark: 'Woof' }, short: { kick: 'Boom', snare: 'Crack', hat: 'Tss', open: 'Tssss', tom1: 'Tom 1', tom2: 'Tom 2', tom3: 'Tom 3', crash: 'Crash', ride: 'Ding', bark: 'Woof!' },
   pT: 'Plug in your instrument', steps: ['Run a USB cable from each instrument to this computer: piano, keyboard, drums, pads… As many as you like.', 'Switch the instrument on.', 'Press "Look for it" and say yes if the browser asks.', 'Play: the keys and pads light up here.'], go: 'Look for it', again: 'Look again',
@@ -175,6 +176,9 @@ const plug = Plug({
   changed() { sndFirst(); plugDraw(); instsDraw() }
 });
 const hitOnce = {}, keysDown = new Float32Array(128);
+// ----- the DJ decks (dj.js). A recorded mix comes back here as a song, to be named and kept like any other -----
+const dj = Decks({ lang, songs: () => songs(), show, note: t => popWord(t, '#ffd21f', 36), finish: s => { dj.close(); draft = s; only('keep'); mode = 'menu'; $('kText').textContent = T.kText(Math.round(s.len)); $('kName').value = s.name; burstFx('confetti') } });
+function djOpen() { B.stop(); recFrom = null; wake(); only(null); seen.length = 0; mode = 'dj'; $('quit').hidden = false; cut('home'); dj.open() }
 
 // ================= JAMMING =================
 function jam() { wake(); B.start(B.style); tape = []; recFrom = null; loops = []; loopWait = null; seen.length = 0; only(null); mode = 'jam'; cut('home'); $('jam').hidden = false; $('quit').hidden = false; jamDraw(); say(T.hint) }
@@ -231,7 +235,7 @@ $('loopb').onclick = e => { e.target.blur(); loopThat() };
 const songs = () => { try { return JSON.parse(get('leons-world-songs')) || [] } catch { return [] } };
 function keepSongs(l) { try { localStorage.setItem('leons-world-songs', JSON.stringify(l)); return true } catch { return false } }
 function keepDraft() { if (!draft) return false; draft.name = $('kName').value.trim().slice(0, 28) || draft.name; const l = songs(), i = l.findIndex(s => s.made === draft.made); if (i >= 0) l[i] = draft; else { if (l.length >= RULES.songs) { $('kText').textContent = T.full; return false } l.unshift(draft) } if (!keepSongs(l)) { $('kText').textContent = T.noRoom; return false } return true }
-$('kSave').onclick = () => { if (keepDraft()) { shelf() } }; $('kFilm').onclick = () => { keepDraft(); draft.name = $('kName').value.trim().slice(0, 28) || draft.name; setup(draft) }; $('kBin').onclick = () => { draft = null; jam() };
+$('kSave').onclick = () => { if (keepDraft()) { shelf() } }; $('kFilm').onclick = () => { keepDraft(); draft.name = $('kName').value.trim().slice(0, 28) || draft.name; setup(draft) }; $('kBin').onclick = () => { const mix = draft && draft.mix; draft = null; mix ? djOpen() : jam() };
 function shelf() { mode = 'menu'; only('shelf'); const l = songs(); $('sText').textContent = l.length ? T.sText : T.sNone;
   $('sList').replaceChildren(...l.map(s => { const d = document.createElement('div'), w = document.createElement('div'), b = document.createElement('b'), m = document.createElement('small'), v = document.createElement('button'), x = document.createElement('button'); d.className = 'song'; b.textContent = s.name; m.textContent = L(STYLES[s.style]?.name || ['', '']) + ' · ' + T.secs(Math.round(s.len)) + (s.voice ? ' · ' + T.withVoice : ''); w.append(b, m); v.type = x.type = 'button'; v.textContent = T.make; v.onclick = () => setup(s); x.className = 'x'; x.textContent = '✕'; x.setAttribute('aria-label', T.del(s.name)); let sure = false; x.onclick = () => { if (!sure) { sure = true; x.textContent = T.sure; setTimeout(() => { sure = false; x.textContent = '✕' }, 2500); return } keepSongs(songs().filter(o => o.made !== s.made)); voiceDel(s.made); shelf() }; d.append(w, v, x); return d })) }
 
@@ -371,6 +375,7 @@ function kitMesh(col, k = 1) { const g = new X.Group(), P = (geo, c, pos, rot, s
   const plate = (id, r, x, y, z, t) => { const d = new X.Group(); d.position.set(x, y, z); d.rotation.x = t; g.add(d); sh(add(d, G.tube(.03, r, .05, 24), '#f0b92e')); g.parts[id] = d; P(G.tube(.018, .018, y, 6), '#aeb6c8', [x, y / 2, z]) }; plate('hat', .25, -.92, .98, -.5, .05); g.parts.open = g.parts.hat; plate('crash', .33, -.74, 1.42, -.86, .3); plate('ride', .36, .88, 1.3, -.78, .3); g.parts.bark = g.parts.shake = g.parts.stick = null; P(G.tube(.2, .22, .1, 14), '#12275a', [0, .6, .06]); return g }
 function pianoMesh(body, legs) { const g = new X.Group(), P = (geo, c, pos, rot) => sh(add(g, geo, c, pos, rot)); P(G.box(1.7, .16, .46), body, [0, .84, -.62]); P(G.box(1.56, .03, .24), '#ffffff', [0, .935, -.52]); for (let i = 0; i < 14; i++) if (i % 7 !== 2 && i % 7 !== 6) P(G.box(.05, .035, .14), '#14141c', [-.68 + i * .11, .96, -.56]); P(G.box(1.7, .12, .1), body, [0, .96, -.8]); if (legs) for (const x of [-.7, .7]) P(G.box(.08, .8, .3), legs, [x, .4, -.62]); else { P(G.box(1.7, .84, .08), body, [0, .42, -.82]); for (const x of [-.82, .82]) P(G.box(.07, .84, .44), body, [x, .42, -.62]) } return g }
 function guitarMesh(col, long) { const g = new X.Group(), P = (geo, c, pos, rot, sc) => sh(add(g, geo, c, pos, rot, sc)); P(G.ball(.26, 14), col, [-.06, 0, 0], null, [1.05, 1, .26]); P(G.ball(.2, 14), col, [.2, .02, 0], null, [1, .95, .3]); P(G.tube(.08, .08, .03, 14), '#14141c', [.06, 0, -.065], [1.5708, 0, 0]); P(G.box(long ? 1.1 : .9, .07, .05), '#5a3518', [long ? .86 : .76, .03, -.02]); P(G.box(.2, .13, .05), col, [long ? 1.48 : 1.28, .04, -.02]); P(G.box(.1, .16, .03), '#f4f4f8', [-.14, 0, -.07]); g.rotation.z = .34; return g }
+function deckMesh() { const g = new X.Group(), P = (geo, c, pos, rot) => sh(add(g, geo, c, pos, rot)); P(G.box(2, .12, .72), '#20222e', [0, .86, -.62]); for (const x of [-.62, .62]) { P(G.tube(.3, .3, .04, 26), '#0c0c14', [x, .94, -.62]); P(G.tube(.11, .11, .05, 18), x < 0 ? '#e0162b' : '#1769e0', [x, .95, -.62]); P(G.box(.08, .8, .5), '#aeb6c8', [x * 1.4, .4, -.62]) } P(G.box(.34, .06, .5), '#8b2fc9', [0, .95, -.62]); for (const x of [-.09, 0, .09]) P(G.tube(.03, .03, .05, 8), '#ffd21f', [x, 1, -.72]); return g }
 function trumpetMesh() { const g = new X.Group(), P = (geo, pos, rot) => sh(add(g, geo, '#f0b92e', pos, rot)); P(G.tube(.022, .022, .7, 8), [0, 0, -.35], [1.5708, 0, 0]); P(G.cone(.14, .24, 16), [0, 0, -.76], [1.5708, 0, 0]); P(G.ring(.09, .02), [0, -.06, -.34], [0, 1.5708, 0]); for (let i = 0; i < 3; i++) P(G.tube(.025, .025, .18, 8), [0, .04, -.26 - i * .07]); return g }
 function marimbaMesh() { const g = new X.Group(); for (let i = 0; i < 12; i++) sh(add(g, G.box(.13, .04, .62 - i * .024), HUES[i % 10], [-.82 + i * .15, .92, -.62])); for (let i = 0; i < 12; i++) sh(add(g, G.tube(.045, .045, .5 - i * .03, 8), '#d6b04a', [-.82 + i * .15, .64, -.62])); for (const x of [-.95, .95]) sh(add(g, G.box(.07, .9, .5), '#5a3518', [x, .45, -.62])); return g }
 
@@ -378,7 +383,7 @@ const actors = {}; let ST, sc, leonG, palG, looks = {}, tiles, wall, beams = [],
 const KX = 24, tileX = 16, tileZ = 8, glow = new Float32Array(KX), tcol = new Float32Array(tileX * tileZ * 3), C = new X.Color(), D = new X.Object3D(), ripples = [];
 function actor(id, mesh, x, z, kind, y = 0, k = 1) { mesh.position.set(x, y, z); mesh.rotation.y = Math.PI + clamp(x * .07, -.35, .35); mesh.scale.setScalar(k); sc.add(mesh); return actors[id] = { id, m: mesh, x, y, z, kind, hitL: 0, hitR: 0, side: 0, jump: 0, lively: 0 } }
 function human(g, src) {   // a person on the stage, with every instrument ready to appear
-  const a = { kit: kitMesh('#e0162b', .92), piano: pianoMesh('#20222e'), synth: pianoMesh('#8b2fc9', '#aeb6c8'), marimba: marimbaMesh(), guitar: guitarMesh('#1769e0'), trumpet: trumpetMesh(), woof: pianoMesh('#ff7a1a', '#aeb6c8'), bass: guitarMesh('#e0162b', true) }; for (const k in a) { a[k].visible = false; g.add(a[k]) } a.guitar.position.set(0, .92, -.36); a.bass.position.set(0, .92, -.36); a.trumpet.position.set(0, 1.47, -.27); return a }
+  const a = { kit: kitMesh('#e0162b', .92), piano: pianoMesh('#20222e'), synth: pianoMesh('#8b2fc9', '#aeb6c8'), marimba: marimbaMesh(), guitar: guitarMesh('#1769e0'), trumpet: trumpetMesh(), woof: pianoMesh('#ff7a1a', '#aeb6c8'), bass: guitarMesh('#e0162b', true), decks: deckMesh() }; for (const k in a) { a[k].visible = false; g.add(a[k]) } a.guitar.position.set(0, .92, -.36); a.bass.position.set(0, .92, -.36); a.trumpet.position.set(0, 1.47, -.27); return a }
 function world() {
   ST = stage({ sky: '#171040', fogNear: 60, fogFar: 260, fov: 48, far: 900, ground: '#57408f', shadows: true }); sc = ST.scene; ST.tallFov = 58; ST.sun.position.set(7, 15, 12); Object.assign(ST.sun.shadow.camera, { left: -11, right: 11, top: 9, bottom: -9, near: 1, far: 45 }); ST.sun.shadow.camera.updateProjectionMatrix();
   // the stage itself: a floor of lights that ripple with every note, and a wall of light bars behind
@@ -419,7 +424,7 @@ function dressLeon() { for (const k in looks) looks[k].visible = k === outfit; l
 function cast() {
   const t = now(), on = k => movie ? movie.cast[k] : t - used[k] < RULES.stays, real = ['D', 'P'].filter(on), instT = lead === 'real' ? snd(keysDev()) || 'piano' : lead; let list = real.map(k => k === 'D' ? 'drums' : lastP);
   if (movie) { const e = lastT; if (on('T')) list.push(e || 'piano') } else if (on('T') || !list.length) list.push(instT);
-  if (list.length > 1 && real.length > 1 && leonPlays === 'piano') [list[0], list[1]] = [list[1], list[0]]; list = list.slice(0, 2); const two = list.length > 1;
+  if (list.length > 1 && real.length > 1 && leonPlays === 'piano') [list[0], list[1]] = [list[1], list[0]]; list = list.slice(0, 2); if (mode === 'dj') list = ['decks']; const two = list.length > 1;
   const put2 = (g, a, inst, x) => { g.visible = !!inst; if (!inst) return; a.inst = inst; a.x = x; a.z = 1.05; for (const k in g.tools) g.tools[k].visible = k === (inst === 'drums' ? 'kit' : inst) }; put2(leonG, actors.leon, list[0] || 'piano', two ? -1.05 : 0); put2(palG, actors.pal, two ? list[1] : null, two ? 1.25 : 0); actors.bell.x = two ? 2.75 : 1.95;
   cast.who = {}; if (real.length > 1) { cast.who[leonPlays === 'piano' ? 'P' : 'D'] = 'leon'; cast.who[leonPlays === 'piano' ? 'D' : 'P'] = 'pal' } else if (real.length) { cast.who[real[0]] = 'leon'; cast.who.T = two ? 'pal' : 'leon' } else cast.who.T = 'leon';
 }
@@ -433,7 +438,7 @@ function noteSeen(e) {   // something was played: move whoever played it, and li
 }
 const popIf = (t, c) => { if (mode === 'jam') popWord(t, c, 34, 68, 46) };
 function burstFx(k, n = 3) { if (!sparks) return; if (k === 'fireworks') for (let i = 0; i < n; i++) setTimeout(() => sparks.burst((Math.random() - .5) * 11, 4.6 + Math.random() * 2.4, -2.5 + Math.random() * 2, 70, 9, HUES[Math.random() * 10 | 0], .6), i * 170); if (k === 'confetti') for (let i = 0; i < 24; i++) sparks.burst((Math.random() - .5) * 12, 5.6 + Math.random(), Math.random() * 3, 6, 3, HUES[i % 10], .2); if (k === 'smoke') puffs.forEach((p, i) => { p.life = 1 + i * .05; p.position.set((Math.random() - .5) * 11, .1, 1.6 + Math.random() * 1.6); p.scale.setScalar(.3); p.visible = true }); if (k === 'slow') slowT = 2.6 }
-let heat = .2; const beatNow = () => movie ? (now() - movie.t0) * STYLES[movie.style].bpm / 60 : B.on ? B.beat() : clock * 1.6;
+let heat = .2; const beatNow = () => movie ? (now() - movie.t0) * STYLES[movie.style].bpm / 60 : dj.on ? dj.beat() : B.on ? B.beat() : clock * 1.6;
 function moveActor(a, dt, beat) {
   const g = a.m, me = a.human ? g.me : g, on = a.human || movie || !B.on || B.who[a.id], bob = Math.abs(Math.sin(beat * Math.PI)) * (on ? .06 + a.lively * .07 : 0); a.hitL = Math.max(0, a.hitL - dt * 7); a.hitR = Math.max(0, a.hitR - dt * 7); a.kick = Math.max(0, (a.kick || 0) - dt * 7); a.lively = Math.max(0, a.lively - dt * .35); a.jump = Math.max(0, a.jump - dt * 2.4);
   const ease = Math.min(1, dt * 6); g.position.x = mix(g.position.x, a.x, ease); g.position.z = mix(g.position.z, a.z, ease); g.position.y = a.y + Math.sin(a.jump * Math.PI) * .5; if (!me) return; me.body.position.y = bob; me.body.rotation.z = Math.sin(beat * Math.PI * .5) * (on ? .035 + a.lively * .05 : 0); me.body.rotation.x = on ? 0 : .12; if (me.head) { me.head.rotation.x = on ? Math.sin(beat * Math.PI) * (.1 + a.lively * .14) : .35; me.head.rotation.y = Math.sin(beat * .7 + a.x) * .22 }
@@ -473,7 +478,7 @@ function frame(n) {
   if (movie && movie.sing) { if (now() - movie.t0 > movie.len) singEnd() } else if (movie) { paint(); if (!directing) autoDirect(); if (now() - movie.t0 > movie.len) wrap(true) }
   if (mode === 'mic') $('gBar').firstChild.style.width = Math.min(100, micLevel() * 170) + '%';
   if (mode === 'jam') { if (!B.on) menu(); else { const s = Math.floor(t * 4); if (s !== frame.s) { frame.s = s; recText(); if (B.followed && !frame.f) { frame.f = true; say(T.following) } if (recFrom !== null && t - recFrom > RULES.longest) finishSong(recFrom, t); if (recFrom === null && tape.length > 500) tape = tape.filter(e => e[0] > t - RULES.keepThat - 8) } if (lead === 'real') kbDraw($('kb')) } }
-  if (mode === 'plug') kbDraw($('pkb')); requestAnimationFrame(frame);
+  if (mode === 'plug') kbDraw($('pkb')); if (mode === 'dj') dj.step(dt); requestAnimationFrame(frame);
 }
 // ================= FINGERS, KEYS AND BUTTONS =================
 const barCount = () => lead === 'drums' ? TOUCH_PADS.length : innerWidth < 480 ? 8 : RULES.bars;
@@ -514,16 +519,16 @@ const leavePlug = () => { if (plug.teaching) plug.stopTeach(); teachPad = null }
 // ----- moving between screens -----
 const PANELS = ['menu', 'plug', 'keep', 'shelf', 'set', 'end', 'sing', 'sung', 'no3d'];
 function only(id) { for (const p of PANELS) $(p).hidden = p !== id; $('jam').hidden = $('film').hidden = $('quit').hidden = true; try { $('vid').pause() } catch {} }
-function menu() { B.stop(); recFrom = null; mode = 'menu'; only('menu'); cut('home') }
-$('goJam').onclick = jam; $('goVideo').onclick = () => shelf(); $('goPlug').onclick = plugOpen; $('sBack').onclick = menu; $('fBack').onclick = shelf; $('fGo').onclick = action; $('eAgain').onclick = () => setup(song); $('toMenu').onclick = menu; $('quit').onclick = () => { if (mode === 'sing') singEnd(true); else if (mode === 'film') wrap(false); else menu() };
+function menu() { B.stop(); dj.close(); recFrom = null; mode = 'menu'; only('menu'); cut('home') }
+$('goJam').onclick = jam; $('goDj').onclick = djOpen; $('goVideo').onclick = () => shelf(); $('goPlug').onclick = plugOpen; $('sBack').onclick = menu; $('fBack').onclick = shelf; $('fGo').onclick = action; $('eAgain').onclick = () => setup(song); $('toMenu').onclick = menu; $('quit').onclick = () => { if (mode === 'sing') singEnd(true); else if (mode === 'film') wrap(false); else menu() };
 const leave = () => { B.stop(); if (parent !== window) parent.postMessage('leons-world-home', '*'); else location.href = './' }; $('home').onclick = leave; $('nGo').onclick = leave;
-const gone = () => document.hidden || (() => { try { return frameElement && !frameElement.getClientRects().length } catch { return false } })(); setInterval(() => { if (!gone()) return; if (mode === 'jam') { if (recFrom !== null && now() > recFrom + 2) finishSong(recFrom, now()); else menu() } else if (movie && movie.sing) singEnd(false); else if (movie) wrap(false); else if (mode === 'mic') { micClose(); menu() } }, 400);   // leaving the page stops the music
-for (const [id, t] of Object.entries({ mT: NAME[lang], mText: T.text, goJam: T.jam, goVideo: T.video, goPlug: T.plug, home: T.home, quit: T.quit, pT: T.pT, pBack: T.back, pJam: T.jam, kT: T.kT, kFilm: T.film, kSave: T.save, kBin: T.bin, sT: T.sT, sBack: T.back, lPlace: T.place, lOutfit: T.outfit, lDir: T.dir, fGo: T.action, fBack: T.back, eT: T.eT, eSave: T.eSave, eAgain: T.eAgain, toMenu: T.menu, gText: T.singText, gGo: T.singGo, gBack: T.back, gOff: T.voiceOff, uT: T.uT, uText: T.uText, uKeep: T.keepVoice, uListen: T.listen, uAgain: T.again, uNo: T.noVoice, nT: T.no3d, nGo: T.home })) $(id).textContent = t;
+const gone = () => document.hidden || (() => { try { return frameElement && !frameElement.getClientRects().length } catch { return false } })(); setInterval(() => { if (!gone()) return; if (mode === 'jam') { if (recFrom !== null && now() > recFrom + 2) finishSong(recFrom, now()); else menu() } else if (movie && movie.sing) singEnd(false); else if (movie) wrap(false); else if (mode === 'mic') { micClose(); menu() } else if (mode === 'dj') menu() }, 400);   // leaving the page stops the music
+for (const [id, t] of Object.entries({ mT: NAME[lang], mText: T.text, goJam: T.jam, goDj: T.dj, goVideo: T.video, goPlug: T.plug, home: T.home, quit: T.quit, pT: T.pT, pBack: T.back, pJam: T.jam, kT: T.kT, kFilm: T.film, kSave: T.save, kBin: T.bin, sT: T.sT, sBack: T.back, lPlace: T.place, lOutfit: T.outfit, lDir: T.dir, fGo: T.action, fBack: T.back, eT: T.eT, eSave: T.eSave, eAgain: T.eAgain, toMenu: T.menu, gText: T.singText, gGo: T.singGo, gBack: T.back, gOff: T.voiceOff, uT: T.uT, uText: T.uText, uKeep: T.keepVoice, uListen: T.listen, uAgain: T.again, uNo: T.noVoice, nT: T.no3d, nGo: T.home })) $(id).textContent = t;
 $('pSteps').replaceChildren(...T.steps.map(s => { const l = document.createElement('li'); l.textContent = s; return l }));
 try { if (document.fonts) await Promise.race([document.fonts.load('40px "Lilita One"'), new Promise(r => setTimeout(r, 1500))]) } catch {}
 try { world() } catch (e) { console.error(e); only('no3d'); throw e }
 plug.auto(); requestAnimationFrame(frame);
-if (location.hash === '#test') window.__music = { M, B, plug, songs, ST, get mode() { return mode }, get tape() { return tape }, get movie() { return movie }, get draft() { return draft }, get loops() { return loops }, get take() { return take }, get mic() { return mic }, get song() { return song }, voiceGet, keepSongs, loopThat, loopGrab, snd, get last() { return lastMovie }, cut, bar, actors, cast, used };
+if (location.hash === '#test') window.__music = { M, B, plug, songs, ST, get mode() { return mode }, get tape() { return tape }, get movie() { return movie }, get draft() { return draft }, get loops() { return loops }, get take() { return take }, dj, get mic() { return mic }, get song() { return song }, voiceGet, keepSongs, loopThat, loopGrab, snd, get last() { return lastMovie }, cut, bar, actors, cast, used };
 </script>
 <script src="pad.js"></script>
 </body></html>

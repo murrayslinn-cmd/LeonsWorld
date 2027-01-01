@@ -48,7 +48,7 @@ export function wake() {
 }
 /* Each note is built from a handful of pieces. They go in a bag, and the bag is thrown away when the note has finished.
    Without this the pieces pile up, the computer runs out of breath, and after half a minute the sound crackles and stops. */
-let bag = null, bags = [], light = false, slowFor = 0, wasA = 0, wasP = 0;
+let bag = null, bags = [], light = false, slowFor = 0, wasA = 0, wasP = 0, bus = null;   // bus: where the note being built goes. null: straight to the loudspeakers. The DJ decks give each deck its own
 const N = n => { bag.bits.push(n); return n }, until = t => { bag.end = Math.max(bag.end, t) }, bin = b => { for (const n of b.bits) try { n.disconnect() } catch {} b.bits = [] };
 function sweep() {
   if (!ac) return; const t = ac.currentTime, p = performance.now() / 1000; bags = bags.filter(b => b.end + .1 > t || (bin(b), false));
@@ -58,7 +58,7 @@ setInterval(sweep, 250);
 export const load = () => ({ notes: bags.length, light });
 function amp(t, v, a, d, pan = 0, wet = true) {      // a note's loudness: up quickly, then fading away
   const g = N(ac.createGain()); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(.0005, t + a + d);
-  let end = g; bag.gains.push(g); if (pan && ac.createStereoPanner) { const p = N(ac.createStereoPanner()); p.pan.value = pan; g.connect(p); end = p } end.connect(out); if (wet) end.connect(room); return g;
+  let end = g; bag.gains.push(g); if (pan && ac.createStereoPanner) { const p = N(ac.createStereoPanner()); p.pan.value = pan; g.connect(p); end = p } end.connect(bus || out); if (wet && !bus) end.connect(room); return g;
 }
 function osc(type, f, t, d, to, f2) { const o = N(ac.createOscillator()); o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d); o.connect(to); o.start(t); o.stop(t + d + .05); until(t + d + .05); return o }
 function air(t, d, to, type, f, q = .8) { const s = N(ac.createBufferSource()), l = N(ac.createBiquadFilter()); s.buffer = hiss; s.loop = true; l.type = type; l.frequency.value = f; l.Q.value = q; s.connect(l); l.connect(to); s.start(t, Math.random() * .5); s.stop(t + d + .05); until(t + d + .05); return l }
@@ -86,7 +86,13 @@ const DRUMS = {
   bell: (t, v) => { const g = amp(t, .13 * v, .001, .14, .4); osc('square', 562, t, .15, g); osc('square', 845, t, .15, g) },
   shake: (t, v) => { const g = amp(t, .12 * v, .02, .05, -.2, false); air(t, .08, g, 'highpass', 6000) },
   stick: (t, v) => { const g = amp(t, .4 * v, .001, .04, 0); osc('square', 1900, t, .04, g, 1500) },
-  bark: (t, v) => { woof(t, 57, v, .18) }
+  bark: (t, v) => { woof(t, 57, v, .18) },
+  horn: (t, v) => { const g = amp(t, .34 * v, .02, .75, 0), q = low(1700, g, 2); for (const f of [349, 440, 523]) { osc('sawtooth', f, t, .75, q); osc('sawtooth', f * 1.012, t, .75, q) } },
+  laser: (t, v) => { const g = amp(t, .3 * v, .002, .3, .2); osc('sawtooth', 2400, t, .3, low(3200, g, 5), 140) },
+  clap: (t, v) => { for (const w of [0, .012, .026]) { const g = amp(t + w, .5 * v, .001, w === .026 ? .16 : .02, -.1); air(t + w, .18, g, 'bandpass', 1300, 1.4) } },
+  scratch: (t, v) => { const g = amp(t, .5 * v, .004, .11, 0, false), l = air(t, .12, g, 'bandpass', 700, 5); l.frequency.exponentialRampToValueAtTime(2600, t + .1) },
+  scratch2: (t, v) => { const g = amp(t, .5 * v, .004, .11, 0, false), l = air(t, .12, g, 'bandpass', 2400, 5); l.frequency.exponentialRampToValueAtTime(600, t + .1) },
+  siren: (t, v) => { const g = amp(t, .2 * v, .03, 1.1, -.2), o = osc('square', 620, t, 1.1, low(2200, g)); o.frequency.linearRampToValueAtTime(1180, t + .4); o.frequency.linearRampToValueAtTime(620, t + .8); o.frequency.linearRampToValueAtTime(1180, t + 1.1) }
 };
 function woof(t, note, v, d) { const f = hz(note), g = amp(t, .5 * v, .012, Math.min(.3, d + .08), 0), l = N(ac.createBiquadFilter()); l.type = 'bandpass'; l.Q.value = 1.6; l.frequency.setValueAtTime(600, t); l.frequency.linearRampToValueAtTime(1300, t + .06); l.frequency.linearRampToValueAtTime(500, t + .2); l.connect(g); const o = osc('sawtooth', f * .8, t, .28, l); o.frequency.linearRampToValueAtTime(f * 1.06, t + .05); o.frequency.linearRampToValueAtTime(f * .94, t + .25); const n = amp(t, .1 * v, .004, .08); air(t, .1, n, 'bandpass', 1200) }
 const VOICES = {
@@ -104,11 +110,11 @@ const VOICES = {
   strings: (t, n, v, d) => { const g = amp(t, .045 * v, .09, d + .3, .35), f = hz(n), q = low(2400, g); osc('sawtooth', f * 1.004, t, d + .4, q); osc('sawtooth', f * .996, t, d + .4, q) },
   musicbox: (t, n, v) => { const g = amp(t, .11 * v, .001, .8, .35), f = hz(n + 12); osc('sine', f, t, .8, g); const h = amp(t, .035 * v, .001, .3, .35); osc('sine', f * 3.01, t, .3, h) }
 };
-/* One sound. voice: a name from VOICES, or 'drum', where note is the name of the drum */
-export function sound(voice, note, v = .8, d = .3, when = 0) {
-  if (!ac) return null; const t = Math.max(ac.currentTime, when || 0); v = Math.max(.05, Math.min(1, v)); bag = { bits: [], gains: [], end: t };
+/* One sound. voice: a name from VOICES, or 'drum', where note is the name of the drum. to: leave it out, unless the sound goes through a deck of the DJ desk */
+export function sound(voice, note, v = .8, d = .3, when = 0, to = null) {
+  if (!ac) return null; const t = Math.max(ac.currentTime, when || 0); v = Math.max(.05, Math.min(1, v)); bag = { bits: [], gains: [], end: t }; bus = to;
   try { voice === 'drum' ? (DRUMS[note] || DRUMS.snare)(t, v) : (VOICES[voice] || VOICES.piano)(t, note, v, Math.max(.05, d)) } catch {}
-  const mine = bag; bag = null; bags.push(mine); while (bags.length > (light ? BAND_RULES.most / 2 : BAND_RULES.most)) bin(bags.shift());
+  const mine = bag; bag = null; bus = null; bags.push(mine); while (bags.length > (light ? BAND_RULES.most / 2 : BAND_RULES.most)) bin(bags.shift());
   mine.stop = (fade = .12) => { const n = ac.currentTime; for (const g of mine.gains) try { g.gain.cancelScheduledValues(n); g.gain.setTargetAtTime(0, n, fade / 3) } catch {} mine.end = Math.min(mine.end, n + fade * 2) };   // let go of a key
   return mine;
 }

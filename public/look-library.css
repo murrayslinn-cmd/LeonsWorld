@@ -1,0 +1,11 @@
+/* The look of the Library's games: a wooden table under a warm reading lamp.
+   Every board game loads this one file, so changing a colour here changes the table for all of them. */
+html{background:
+  radial-gradient(75% 58% at 50% 36%,#ffdfa85c,transparent 72%),
+  repeating-linear-gradient(90deg,#0000001f 0 2px,transparent 2px 132px),
+  repeating-linear-gradient(0deg,#ffffff09 0 1px,transparent 1px 7px),
+  repeating-linear-gradient(0deg,#00000010 0 3px,transparent 3px 41px),
+  linear-gradient(#80502a,#56321a) !important;background-attachment:fixed !important}
+body{background:transparent !important}
+body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(120% 95% at 50% 40%,transparent 50%,#1a0c04c4)}
+#say{box-shadow:0 4px 0 #0005,inset 0 2px 0 #ffffff1f}

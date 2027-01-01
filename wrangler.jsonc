@@ -10,5 +10,8 @@
 	},
 	"d1_databases": [
 		{ "binding": "DB", "database_name": "leons-world", "database_id": "bd4bebb8-fb82-4434-b452-323c2ff6d766" }
-	]
+	],
+	// A branch on GitHub gets its own preview address, to try things before they are merged into main.
+	// Previews have no database on purpose, so nothing tried there can touch the real players and scores.
+	"previews": { "vars": { "PREVIEW": "1" } }
 }

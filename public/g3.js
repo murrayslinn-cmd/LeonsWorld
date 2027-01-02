@@ -73,7 +73,7 @@ export const STYLE = `
 :root{color-scheme:light;--ink:#12275a;--sun:#ffd21f;--red:#c8102e;--blue:#1769e0;--orange:#ff7a1a;--show:"Lilita One",Impact,sans-serif}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0;overflow:hidden;background:#38a8f0;color:var(--ink);font:700 17px/1.4 Nunito,system-ui,sans-serif;overscroll-behavior:none}
-body{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+body{visibility:visible;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 h1,h2{font-family:var(--show);font-weight:400;line-height:1.05;margin:0}
 button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}

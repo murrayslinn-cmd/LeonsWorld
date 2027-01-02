@@ -2,6 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <title>Basketball</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<style>html{background:#38a8f0}body{visibility:hidden}</style><!-- nothing shows until g3.js has dressed the page, so no half-drawn buttons flash up -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;900&display=swap">
 <style>
 #meter{position:fixed;left:0;top:0;width:30px;height:170px;margin:-150px 0 0 56px;border:4px solid #12275a;border-radius:16px;background:#12275ae6;overflow:hidden;z-index:3;pointer-events:none;box-shadow:0 4px 0 #0004}
@@ -90,6 +91,8 @@ const RULES = {
   run: 5,             // how fast Léon runs, in metres a second
   winAt: 11,          // 1-on-1: first to this many points wins
   shotClock: 12,      // 1-on-1: seconds to shoot before the ball goes to the other player
+  fumble: 0.35,       // 1-on-1: seconds Léon is stuck after he grabs at the ball at the wrong moment
+  stickDead: 0.15,    // the touch stick: how far it must be pushed before Léon moves (0.15 = 15% of the way)
   leon: 'LilPeteyCat', // Léon's nickname in the crew. Against a friend, whoever has this nickname is drawn as Léon, and the other player as another child
   word: 'NOX',        // Copy my shot: miss a copy and you get a letter. All the letters and you are out
   robot: 15,          // Robo-Baller's Shootout score to beat
@@ -104,7 +107,7 @@ const RULES = {
    open: seconds the ball glows yellow when he swaps hands. That is when you can grab it. shy: how much a hand in his face puts him off his shot.
    dizzy: seconds he wobbles after he grabs and misses. */
 const ROBO = [
-  { speed: 3.2, react: 3, tell: .62, every: [3.6, 5.6], block: .2, wind: .75, aim: [.85, .5, .3], open: .45, shy: .6, dizzy: 1.1 },
+  { speed: 3, react: 2.8, tell: .72, every: [4, 6.2], block: .14, wind: .85, aim: [.84, .5, .3], open: .55, shy: .6, dizzy: 1.2 },
   { speed: 3.9, react: 5, tell: .5, every: [2.8, 4.6], block: .4, wind: .64, aim: [.92, .62, .4], open: .36, shy: .45, dizzy: .85 },
   { speed: 4.5, react: 7, tell: .4, every: [2.2, 3.6], block: .55, wind: .56, aim: [.96, .74, .5], open: .29, shy: .3, dizzy: .6 }
 ];
@@ -227,7 +230,7 @@ const swat = p => { const d = Math.hypot(p.x, p.z) || 1; return [Math.round(p.x 
 
 // ================= THE GAME (no drawing here, so a robot can play it) =================
 let S = null, me = null, ro = null, pal = null, cheer = 0, netT = 0, fire = 0; const balls = [];
-const key = { l: 0, r: 0, u: 0, d: 0 }, joy = { x: 0, y: 0, id: -1, ox: 0, oy: 0 };
+const key = { l: 0, r: 0, u: 0, d: 0 }, joy = { x: 0, y: 0, id: -1, ox: 0, oy: 0, tap: -2 };
 const mkP = (x, z) => ({ x, z, face: 0, want: 0, air: 0, jt: 0, h: 0, relH: 0, fall: 0, run: 0, stun: 0 });   // air: 0 on the ground, 1 jumping with the ball, 2 coming down
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), dHoop = p => Math.hypot(p.x, p.z);
 const faceTo = (p, x, z) => { if (Math.hypot(x - p.x, z - p.z) > .05) p.want = Math.atan2(-(x - p.x), -(z - p.z)) };
@@ -394,21 +397,22 @@ const letters = n => RULES.word.split('').map((c, i) => i < n ? c : '·').join('
 // ----- what the buttons do -----
 function letGo() { if (!S || me.air !== 1) return; const e = jumpEnd(me); ({ shoot: shotShoot, streak: shotStreak, tricks: shotTricks, match: shotMatch, vs: shotVs })[S.mode](e) }
 let isDown = false, soon = 0;   // soon: SHOOT was pressed a moment too early (Léon was still landing). If it is still held when he can jump, he jumps
-function press() {
-  if (!S) return; isDown = true; const m = S.mode, later = () => { if (m !== 'match') soon = .5 }; if (me.stun > 0) return; if (me.air) { if (me.air === 2) later(); return }
+function press(again) {   // again: this is a press that was made a moment too early and is being tried once more
+  if (!S) return; isDown = true; const m = S.mode, later = () => { soon = .5 }; if (me.stun > 0) return later(); if (me.air) { if (me.air === 2) later(); return }
   if (m === 'shoot') { if (S.time <= 0 || S.rack >= RULES.racks) return; if (S.moveT > 0) return later(); if (jumpStart(me)) S.on = true }
   else if (m === 'streak') { if (S.wait || S.moveT > 0) return later(); jumpStart(me) }
   else if (m === 'tricks') { if (S.wait || S.nextT > 0) return later(); jumpStart(me) }
   else if (m === 'vs') { if ((S.kind === 'set' || S.kind === 'answer') && !S.flying) jumpStart(me) }
+  else if (S.phase === 'check') { if (S.pt < .3) later() }
   else if (S.phase === 'live' && S.dunkT < 0) {
     if (S.poss === 0) { if (canDunk()) { S.dunkT = 0; S.dx = me.x; S.dz = me.z; S.phase = 'shot' } else jumpStart(me) }
     else if (ro.wind > 0 || dist(me, ro) > 1.25) jumpStart(me);
-    else if (ro.open) { say(T.steal, '#3fdc6a', 46); fx('cheer'); cheer = .8; after(0, 1) } else { me.stun = .6; say(T.fumble, '#ff8a7a', 30); fx('bad') } }
+    else if (ro.open) { say(T.steal, '#3fdc6a', 46); fx('cheer'); cheer = .8; after(0, 1) } else if (!again) { me.stun = RULES.fumble; say(T.fumble, '#ff8a7a', 30); fx('bad') } }
 }
 const release = () => { isDown = false; if (shooting() && me.air === 1 && S.dunkT !== 0 && !(S.mode === 'match' && S.dunkT >= 0)) letGo() };
 function step(dt) {
   if (cheer > 0) cheer -= dt; if (netT > 0) netT -= dt; if (fire > 0) fire -= dt;
-  if (soon > 0 && S) { soon -= dt; if (!isDown) soon = 0; else if (!me.air) { soon = 0; press() } }
+  if (soon > 0 && S) { soon -= dt; if (!isDown) soon = 0; else if (!me.air) { soon = 0; press(true) } }
   if (S) ({ shoot: stepShoot, streak: stepStreak, tricks: stepTricks, match: stepMatch, vs: stepVs })[S.mode](dt);
   for (const p of [me, ro, pal]) if (p) { let d = p.want - p.face; while (d > Math.PI) d -= 6.2832; while (d < -Math.PI) d += 6.2832; p.face += d * Math.min(1, dt * 12) }
   stepBalls(dt);
@@ -611,7 +615,7 @@ function frame(now) { const ms = now - last, dt = Math.min(.05, ms / 1000 || 0);
 const touchy = matchMedia('(pointer:coarse)').matches; let lastGo = null;
 function showOnly(id) { for (const p of ['menu', 'end', 'friends']) $(p).hidden = p !== id; const play = !id; $('hud').hidden = $('quit').hidden = $('pad').hidden = !play; if (!play) $('move').hidden = true; hudWas = '' }
 function menu() { S = null; ENV = null; me = ro = pal = null; balls.length = 0; camReady = false; const a = +get(BEST.shoot) || 0, b = +get(BEST.streak) || 0, c = +get(BEST.match) || 0, d = +get(BEST.tricks) || 0; $('mBest').textContent = a || b || c || d ? T.best(a, b, c ? T.lv[c - 1] : '', d) : T.none; [...$('lv').children].forEach((el, i) => el.classList.toggle('won', c > i)); showOnly('menu') }
-function go(make) { wake(); lastGo = make; isDown = false; soon = 0; $('words').textContent = ''; balls.length = 0; key.l = key.r = key.u = key.d = 0; joy.x = joy.y = 0; joy.id = -1; cheer = netT = fire = 0; make(); camReady = false; showOnly('') }
+function go(make) { wake(); lastGo = make; isDown = false; soon = 0; $('words').textContent = ''; balls.length = 0; key.l = key.r = key.u = key.d = 0; joy.x = joy.y = 0; joy.id = -1; joy.tap = -2; $('stick').hidden = true; $('act').classList.remove('on'); cheer = netT = fire = 0; make(); camReady = false; showOnly('') }
 const two = (id, a, b) => { $(id).textContent = a; const s = document.createElement('small'); s.textContent = b; $(id).append(s) };
 for (const [id, k] of [['top', 'title'], ['mText', 'text'], ['mHow', 'how'], ['mMatch', 'match'], ['home', 'home'], ['quit', 'quit'], ['again', 'again'], ['toMenu', 'menu'], ['fTitle', 'fTitle'], ['fHow', 'fHow'], ['fBack', 'back'], ['move', 'move']]) $(id).textContent = T[k];
 two('goShoot', T.shoot, T.shootS); two('goStreak', T.streak, T.streakS); two('goVs', T.vs, T.vsS); two('goTricks', T.tricks, T.tricksS); $('goTricks').onclick = () => go(newTricks);
@@ -623,9 +627,18 @@ $('home').onclick = () => { location.href = parent !== window ? 'leons-resort.ht
 $('act').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); wake(); $('act').classList.add('on'); try { $('act').setPointerCapture(e.pointerId) } catch {} press() });
 for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) $('act').addEventListener(ev, e => { e.stopPropagation(); if ($('act').classList.contains('on')) { $('act').classList.remove('on'); release() } });
 // anywhere else on the picture: a stick to move with when Léon can run about, and otherwise the same as the SHOOT button
-addEventListener('pointerdown', e => { if (!S || e.target.closest('button,.panel,#vsBar,#vsTray,#vsBubble')) return; if (canMove()) { if (joy.id < 0) { joy.id = e.pointerId; joy.ox = e.clientX; joy.oy = e.clientY; joy.x = joy.y = 0; $('stick').hidden = false; $('stick').style.transform = 'translate(' + e.clientX + 'px,' + e.clientY + 'px)'; $('stick').firstChild.style.transform = ''; hudWas = '' } } else if (S.mode !== 'match') { joy.tap = e.pointerId; press() } });
-addEventListener('pointermove', e => { if (e.pointerId !== joy.id) return; const dx = e.clientX - joy.ox, dy = e.clientY - joy.oy, n = Math.hypot(dx, dy), k = n > 48 ? 48 / n : 1; joy.x = dx * k / 48; joy.y = dy * k / 48; $('stick').firstChild.style.transform = 'translate(' + dx * k + 'px,' + dy * k + 'px)' });
-const lift = e => { if (e.pointerId === joy.id) { joy.id = -1; joy.x = joy.y = 0; $('stick').hidden = true; hudWas = '' } if (e.pointerId === joy.tap) { joy.tap = -2; release() } }; addEventListener('pointerup', lift); addEventListener('pointercancel', lift);
+const canStick = () => S && (S.mode === 'match' || canMove()), REACH = 44;   // in 1-on-1 the stick can be put down at any moment, even while the players walk back to their places
+const stickAt = () => { $('stick').style.transform = 'translate(' + joy.ox + 'px,' + joy.oy + 'px)' };
+const nearAct = e => { if ($('pad').hidden) return false; const b = $('act').getBoundingClientRect(); return e.clientX > b.left - 44 && e.clientY > b.top - 44 };   // a thumb that lands just beside the red button still counts
+addEventListener('pointerdown', e => { if (!S || e.target.closest('button,.panel,#vsBar,#vsTray,#vsBubble')) return;
+  if (canStick() && e.pointerType !== 'mouse' && (joy.id >= 0 || nearAct(e))) { if (joy.tap < 0) { joy.tap = e.pointerId; wake(); $('act').classList.add('on'); press() } }   // a second finger, or one right by the button, is the button
+  else if (canStick()) { if (joy.id < 0) { joy.id = e.pointerId; joy.ox = e.clientX; joy.oy = e.clientY; joy.x = joy.y = 0; $('stick').hidden = false; stickAt(); $('stick').firstChild.style.transform = ''; hudWas = '' } }
+  else if (S.mode !== 'match') { joy.tap = e.pointerId; press() } });
+addEventListener('pointermove', e => { if (e.pointerId !== joy.id) return; let dx = e.clientX - joy.ox, dy = e.clientY - joy.oy, n = Math.hypot(dx, dy);
+  if (n > REACH) { joy.ox += dx * (1 - REACH / n); joy.oy += dy * (1 - REACH / n); stickAt(); dx *= REACH / n; dy *= REACH / n; n = REACH }   // pushed past its edge, the stick follows the finger, so turning back is quick
+  $('stick').firstChild.style.transform = 'translate(' + dx + 'px,' + dy + 'px)'; const far = n / REACH; if (far < RULES.stickDead) { joy.x = joy.y = 0; return } const k = (far - RULES.stickDead) / (1 - RULES.stickDead) / n; joy.x = dx * k; joy.y = dy * k });
+const lift = e => { if (e.pointerId === joy.id) { joy.id = -1; joy.x = joy.y = 0; $('stick').hidden = true; hudWas = '' } if (e.pointerId === joy.tap) { joy.tap = -2; $('act').classList.remove('on'); release() } }; addEventListener('pointerup', lift); addEventListener('pointercancel', lift);
+addEventListener('contextmenu', e => { if (S) e.preventDefault() });   // a long hold on the screen must never open the browser's menu in the middle of a game
 const KEY = { ArrowLeft: 'l', a: 'l', q: 'l', ArrowRight: 'r', d: 'r', ArrowUp: 'u', w: 'u', z: 'u', ArrowDown: 'd', s: 'd' };
 addEventListener('keydown', e => { const k = KEY[e.key] || KEY[e.key.toLowerCase()]; if (k) { key[k] = 1; if (S) e.preventDefault() } if ((e.key === ' ' || e.key === 'Enter') && S && !e.target.closest('button')) { e.preventDefault(); if (!e.repeat) press() } });
 addEventListener('keyup', e => { const k = KEY[e.key] || KEY[e.key.toLowerCase()]; if (k) key[k] = 0; if (e.key === ' ' || e.key === 'Enter') release() }); addEventListener('blur', () => { key.l = key.r = key.u = key.d = 0 });

@@ -75,8 +75,8 @@ function Versus(hooks) {
   V.post = async (move, over) => { if (V.posting) return false; V.posting = true; hooks.redraw(); let ok = true; try { await api('/api/match/move', { id, n: applied, move, over: over || '' }); lostLink = false } catch (e) { ok = false; lostLink = !e.status } V.posting = false; await ask(); return ok };
   V.secret = async secret => { try { await api('/api/match/secret', { id, secret }) } catch {} await ask() };
 
-  // the page tells us about a move the player just made here
-  V.sent = (move, over) => { queue.push({ n: applied, move, over: over || '' }); applied++; if (over) { V.status = 'done'; finishedByMove = true; V.result = over === 'draw' ? 'draw' : V.me ? 'b' : 'a' } push(); hooks.redraw() };
+  // the page tells us about a move the player just made here. An 'over' of 'lose' means the player who just moved lost, so the win goes to the other one
+  V.sent = (move, over) => { queue.push({ n: applied, move, over: over || '' }); applied++; if (over) { V.status = 'done'; finishedByMove = true; V.result = over === 'draw' ? 'draw' : (over === 'lose') !== !!V.me ? 'b' : 'a' } push(); hooks.redraw() };
   async function push() {
     if (sending) return; sending = true;
     while (queue.length) { try { await api('/api/match/move', { id, ...queue[0] }); queue.shift(); lostLink = false } catch (e) { if (e.status === 409 || e.status === 400 || e.status === 404) { queue = []; started = false; applied = 0; break } lostLink = true; hooks.redraw(); await new Promise(r => setTimeout(r, 3000)) } }

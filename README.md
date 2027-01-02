@@ -2,7 +2,8 @@
 
 A little planet of games that Léon and his dad make together.
 
-- `public/index.html`: the front page, the Joke Machine and the Magic Show
+- `public/index.html`: the front page, the Joke Machine and the Magic Show (the Magic Show is opened from the Mind Reader box on the Workbench)
+- `public/jokes.js`: every joke in the Joke Machine, English and French. Add a joke at the end of its list with the next number. The crew's HA HA and GROAN votes are counted by that number, so never change one
 - `public/minigolf.html`: Mini Golf, nine holes, also in its own file
 - `public/flyover.html`: the Summer Resort from the sky, as an eagle or a camera drone, also in its own file
 - `public/mx.html`: Dirt Bikes in 3D, a race down the mountain seen from behind the rider

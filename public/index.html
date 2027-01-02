@@ -197,9 +197,13 @@ html.tv .room,html.tv #line{right:auto;bottom:auto;width:calc(100vw / var(--k));
 #jq{font-size:23px;line-height:1.25;font-weight:900}
 #ja{font-family:var(--show);font-size:29px;line-height:1.1;color:var(--orange)}
 #ja.wait{visibility:hidden}
+#jq{white-space:pre-line}#jq.long{font-size:19px}#ja.long{font-size:23px}
 #ha{background:#12a150;box-shadow:0 5px 0 #0a5c2d}#groan{background:#7a4a1c;box-shadow:0 5px 0 #3f2408}
 #jsay{min-height:1.4em;font-weight:900;color:#fff}
 #jscore{background:#2a1000;color:#ffd9b8;border-radius:14px;padding:9px 12px}
+#jfav{background:#8b4be8;box-shadow:0 5px 0 #4a1d8a;font-size:19px}
+#jsend{background:#fff3e2;border-radius:16px;padding:6px 14px 12px;text-align:left}#jsend summary{font:900 18px var(--talk);cursor:pointer;min-height:44px;display:flex;align-items:center}
+#jsend p{margin:4px 0 8px}#jForm{display:grid;gap:8px}#jForm .field{text-align:left;font-size:17px;min-height:50px}#jForm .pick{background:#12a150;box-shadow:0 5px 0 #0a5c2d;font-size:19px}#jErr{font-weight:900;min-height:1.3em}
 </style>
 <section id="jokes" class="room" hidden>
   <a class="back" href="#library" data-t="backLib">Back to the Library</a>
@@ -210,6 +214,17 @@ html.tv .room,html.tv #line{right:auto;bottom:auto;width:calc(100vw / var(--k));
     <div class="row" id="votes" hidden><button class="pick" id="ha" data-t="ha">HA HA!</button><button class="pick" id="groan" data-t="groan">GROAN...</button></div>
     <p id="jsay" aria-live="polite"></p>
     <p id="jscore" class="small"></p>
+    <button class="pick" id="jfav" type="button" hidden></button>
+    <details id="jsend"><summary data-t="jSendT">Send in your own joke</summary>
+      <p class="small" id="jSendSay"></p>
+      <a class="linky" id="jJoin" href="#me" data-t="writeJoinGo" hidden>Join the crew</a>
+      <form id="jForm" hidden>
+        <input class="field" id="jQ" type="text" maxlength="200" autocomplete="off">
+        <input class="field" id="jA" type="text" maxlength="160" autocomplete="off">
+        <button class="pick" id="jSendGo"></button>
+      </form>
+      <p id="jErr" class="small" aria-live="polite"></p>
+    </details>
   </div>
 </section>
 
@@ -230,7 +245,7 @@ html.tv .room,html.tv #line{right:auto;bottom:auto;width:calc(100vw / var(--k));
 #secret b{color:var(--orange)}
 </style>
 <section id="magic" class="room" hidden>
-  <a class="back" href="#library" data-t="backLib">Back to the Library</a>
+  <a class="back" href="#workbench=mind" data-t="magicBack">Back to the box</a>
   <div class="card">
     <h1 data-t="magic">Magic Show</h1>
     <div aria-live="polite"><div id="mstep"></div><div id="mtext"></div><div id="mbig" hidden></div></div>
@@ -454,9 +469,8 @@ a.go,a.alt{text-decoration:none;text-align:center;display:grid;place-items:cente
     </div>
     <div id="vsBox" class="vsbox"></div></div>
     <div class="shelf"><h2 data-t="shStories">Stories</h2><div class="books" id="storybooks"></div></div>
-    <div class="shelf"><h2 data-t="shFun">Jokes and magic</h2><div class="books">
+    <div class="shelf"><h2 data-t="shFun">Jokes</h2><div class="books">
       <a class="book" href="#jokes" style="--c:#ff7a1a"><b data-t="jokes">Joke Machine</b><small data-t="jokesSub"></small></a>
-      <a class="book" href="#magic" style="--c:#8b4be8"><b data-t="magic">Magic Show</b><small data-t="magicSub"></small></a>
     </div></div>
   </div>
 </section>
@@ -569,12 +583,14 @@ a.go,a.alt{text-decoration:none;text-align:center;display:grid;place-items:cente
 <section id="line" hidden><iframe id="game" title="Winter Resort" allow="fullscreen; microphone; accelerometer; gyroscope; gamepad; screen-wake-lock"></iframe></section>
 
 <script src="bench.js"></script>
+<script src="jokes.js"></script>
 <script>
 /* ===== LÉON'S WORLD RULES: change these to change your world ===== */
 const WORLD = {
   magicAdd: 10,               // the number the magic trick adds. It must be EVEN. The answer is always half of it!
-  secretCode: 'magicears1',   // type this in the Magic Show to see how the trick works
-  robotHeard: 10              // Robo-Yeti has heard this many jokes. Hear more to beat him!
+  secretCode: 'magicears1',   // type this in the Magic Show (the Mind Reader box on the Workbench) to see how the trick works
+  robotHeard: 50,             // Robo-Yeti has heard this many jokes. Hear more to beat him!
+  drumRoll: 650               // the drum roll before the funny answer lasts this long, in thousandths of a second
 };
 // Ideas for extra boxes on the Workbench. The crew parent taps one to add it, or types a new one. English first, then French. The boxes with full instructions are in bench.js.
 const CHALLENGE_IDEAS = [
@@ -584,42 +600,7 @@ const CHALLENGE_IDEAS = [
   ['Best domino run', 'La plus belle chute de dominos'],
   ['Biggest splash', 'Le plus gros plouf']
 ];
-// The jokes. English jokes for English, French jokes for French: they are different jokes, not translations.
-// Add your own like this:  ['The question?', 'The funny answer!'],
-const JOKES = {
-  en: [
-    ['What do you get when you cross a snowman and a crocodile?', 'Frostbite!'],
-    ['Where do yetis keep their money?', 'In a snow bank!'],
-    ['Why did the cookie go to the doctor?', 'It felt crummy!'],
-    ['Why did the chicken cross the piste?', 'To get to the other slide!'],
-    ['What do you call a crocodile in a vest?', 'An investigator!'],
-    ['What do you call a snowman in summer?', 'A puddle!'],
-    ['What did one snowman say to the other snowman?', 'Can you smell carrots?'],
-    ['How does a yeti get to school?', 'By icicle!'],
-    ['Why did the orange stop halfway up the mountain?', 'It ran out of juice!'],
-    ['Why did the snowboarder bring a ladder?', 'To reach the high scores!'],
-    ['Why do mountains never get cold?', 'They wear snow caps!'],
-    ['What is a crocodile\'s favourite card game?', 'Snap!'],
-    ['Why was the maths book sad?', 'It had too many problems!'],
-    ['What do you call a yeti with a six-pack?', 'The abdominal snowman!']
-  ],
-  fr: [
-    ['Que fait une fraise sur un cheval ?', 'Tagada, tagada !'],
-    ['Comment appelle-t-on un yéti qui fait du ski ?', 'L\'abominable homme des pistes !'],
-    ['Que dit un flocon de neige à un autre flocon ?', 'On se laisse tomber ?'],
-    ['Que mange un bonhomme de neige au petit déjeuner ?', 'Des flocons d\'avoine !'],
-    ['Pourquoi le biscuit est-il allé chez le docteur ?', 'Parce qu\'il se sentait en miettes !'],
-    ['Qu\'est-ce qui est jaune et qui attend ?', 'Jonathan !'],
-    ['Quel est le comble pour un électricien ?', 'De ne pas être au courant !'],
-    ['Pourquoi les poissons vivent-ils dans l\'eau salée ?', 'Parce que dans l\'eau poivrée, ils éternueraient !'],
-    ['Pourquoi les vaches ferment-elles les yeux pendant la traite ?', 'Pour faire du lait concentré !'],
-    ['Qu\'est-ce qui fait « nioc nioc » ?', 'Un canard qui parle en verlan !'],
-    ['Pourquoi les plongeurs plongent-ils toujours en arrière ?', 'Parce que sinon, ils tomberaient dans le bateau !'],
-    ['Comment appelle-t-on un chat tombé dans un pot de peinture le jour de Noël ?', 'Un chat-peint de Noël !'],
-    ['Quelle est la ville la plus vieille du monde ?', 'Milan !'],
-    ['Quel est le sport le plus fruité ?', 'La boxe : tu prends des pêches dans la poire et tu tombes dans les pommes !']
-  ]
-};
+// The jokes are in jokes.js: add your own there.
 // The stories on the Library shelf. Each page has the English words, the French words, and the choices at the bottom: ['English', 'French', 'page it goes to'].
 // A page with no choices is an ending. A story with only a "start" page is just a story to read.
 // A real voice: record each page, save the files as stories/<story>-<page>-<en or fr>.mp3 (for example stories/moon-start-fr.mp3),
@@ -864,7 +845,7 @@ const WORDS = {
     line: 'Winter Resort', lineAria: "Play Léon's Winter Resort", summer: 'Summer Resort', summerAria: "Play Léon's Summer Resort",
     jokes: 'Joke Machine', magic: 'Magic Show',
     library: 'Library', libAria: "Open Léon's Library", trophies: 'Trophies', starsAria: 'See who holds gold, silver and bronze', backLib: 'Back to the Library',
-    libTitle: "Léon's Library", shGames: 'Board games', shFun: 'Jokes and magic', shStories: 'Stories', chess: 'Chess', four: 'Four in a Row', draughts: 'Draughts', times: 'Times-Table Four', target: 'Number Target', sudoku: 'Sudoku', cards: 'Yeti Cards', ships: 'Battleships', pool: 'Pool', darts: 'Darts', golf: 'Mini Golf', hockey: 'Air Hockey', foot: 'Table Football', maze: 'Cookie Maze', arTitle: "Léon's Arcade", arcade: 'Arcade', arAria: 'Open the Arcade', arPool: 'Play Robo-Yeti or a friend', arDarts: 'Throw, then do the sums', arSame: 'Two on one tablet, or Robo-Yeti', arMaze: 'Eat the cookies, dodge the yetis', knLater: 'Later', knYes: (n, g) => n + ' said yes! ' + g + ' is ready.', knTurn: (n, g) => g + ' against ' + n + ': it is your turn!', vsOld: n => 'Finished games (' + n + ')', vsClear: 'Clear them all', vsForget: 'Remove', subMaths: 'Maths game', subPuzzle: 'Number puzzle', sizes: ['', '4 by 4', '6 by 6', '9 by 9'], vsRobot: 'Play Robo-Yeti or a friend', jokesSub: 'A new joke every day', magicSub: 'A number trick',
+    libTitle: "Léon's Library", shGames: 'Board games', shFun: 'Jokes', shStories: 'Stories', chess: 'Chess', four: 'Four in a Row', draughts: 'Draughts', times: 'Times-Table Four', target: 'Number Target', sudoku: 'Sudoku', cards: 'Yeti Cards', ships: 'Battleships', pool: 'Pool', darts: 'Darts', golf: 'Mini Golf', hockey: 'Air Hockey', foot: 'Table Football', maze: 'Cookie Maze', arTitle: "Léon's Arcade", arcade: 'Arcade', arAria: 'Open the Arcade', arPool: 'Play Robo-Yeti or a friend', arDarts: 'Throw, then do the sums', arSame: 'Two on one tablet, or Robo-Yeti', arMaze: 'Eat the cookies, dodge the yetis', knLater: 'Later', knYes: (n, g) => n + ' said yes! ' + g + ' is ready.', knTurn: (n, g) => g + ' against ' + n + ': it is your turn!', vsOld: n => 'Finished games (' + n + ')', vsClear: 'Clear them all', vsForget: 'Remove', subMaths: 'Maths game', subPuzzle: 'Number puzzle', sizes: ['', '4 by 4', '6 by 6', '9 by 9'], vsRobot: 'Play Robo-Yeti or a friend', jokesSub: 'Hundreds of jokes', magicSub: 'A number trick',
     writeBook: 'Make your own book', byWho: n => 'by ' + n, waitingTag: 'waiting for a grown-up', onShelf: 'on the shelf',
     readMe: 'Read it to me', readBy: n => 'Read by ' + n, readStop: 'Stop reading', theEnd: 'The end', readAgain: 'Start the story again', inFrench: 'This story is in French.', inEnglish: 'This story is in English.', noStory: 'That story is not on the shelf.',
     writeTitle: 'Make a book', writeSay: 'Write your story page by page. Each page can have a photo or a drawing, and you can record yourself reading it. A grown-up looks at every story before it goes on the shelf, so it will say "waiting" for a while.', writeRules: 'No real names, addresses or phone numbers, and no photos of faces, please.',
@@ -925,9 +906,9 @@ const WORDS = {
       '<h2>What this is</h2><p>Léon\'s World is a small family project: games, puzzles, stories and things to build, made by a boy and his dad for children from about 7. It is free. There are no adverts, no purchases and no chat: children cannot send each other messages. It runs in the browser on a phone, tablet, computer or television, with nothing to install.</p>' +
       '<h2>How it works</h2><p>Every game can be played straight away, with no account and no name. A <b>crew</b> is a private group of children who know each other, run by one parent. That parent gives out a secret code. Joining with the code adds a podium for each game, playing a friend from another tablet, and sharing stories and builds once the parent has checked them. There is no public list of players and no way to look for a child.</p>' +
       '<h2>What is never asked for</h2><p>No real names, email addresses, photos of people, birthdays or locations. Please help your child choose a nickname that is not their real name.</p>' +
-      '<h2>What is kept</h2><p>Nothing, unless your child joins a crew scoreboard. Then we keep a made-up nickname, the secret code, their best scores, any stories they send (with their pictures and voice recordings), any photo or clip of something they built, any letters they send and a scrambled copy of their player key. The tablet or phone itself remembers the language, the jokes heard and the best scores.</p>' +
+      '<h2>What is kept</h2><p>Nothing, unless your child joins a crew scoreboard. Then we keep a made-up nickname, the secret code, their best scores, any stories they send (with their pictures and voice recordings), any photo or clip of something they built, any letters they send, any jokes they send, their HA HA and GROAN votes on jokes, and a scrambled copy of their player key. The tablet or phone itself remembers the language, the jokes heard and the best scores.</p>' +
       '<h2>Who can see it</h2><p>Only people who have the same secret code can see that crew\'s nicknames and scores.</p>' +
-      '<h2 id="owncrew">A crew of your own</h2><p>The games are free for anyone to play. A crew adds the other children: a podium on every game, playing a friend from another device, and sharing builds, books and mini golf holes.</p><p>If you run the crew, you decide who is in it. You give the secret code only to children you know. You approve every story, photo and clip before anyone else sees it. You can remove a player at any time. There is no chat, and nobody gets in without your code.</p><p>A crew can be a family, a class, a club or a group of friends. To ask for one, write to <a href="mailto:hello@leonsworld.app">hello@leonsworld.app</a>. If your child is already in a crew, you can also post us a letter in the Letterbox. A crew of your own has a small monthly cost, to pay for the hosting. Nothing is ever sold to children.</p>' +
+      '<h2 id="owncrew">A crew of your own</h2><p>The games are free for anyone to play. A crew adds the other children: a podium on every game, playing a friend from another device, and sharing builds, books and mini golf holes.</p><p>If you run the crew, you decide who is in it. You give the secret code only to children you know. You approve every story, joke, photo and clip before anyone else sees it. You can remove a player at any time. There is no chat, and nobody gets in without your code.</p><p>A crew can be a family, a class, a club or a group of friends. To ask for one, write to <a href="mailto:hello@leonsworld.app">hello@leonsworld.app</a>. If your child is already in a crew, you can also post us a letter in the Letterbox. A crew of your own has a small monthly cost, to pay for the hosting. Nothing is ever sold to children.</p>' +
       '<h2>Playing a friend</h2><p>Two children in the same crew can play the board games against each other, each on their own device. One invites, the other says yes or no. They cannot type to each other: there are six fixed stickers such as "Nice move!" and "Good game!", and nothing else.</p>' +
       '<h2>Stories</h2><p>A child who has joined the crew can make a book for the Library: words, photos or drawings, and a recording of their own voice reading it. Nobody else can see or hear it until the parent who runs the crew has checked every page and put it on the shelf. Then only that crew can open it, signed with the nickname. We ask children not to photograph faces, and photos are stripped of the place and time the camera adds. The crew parent can delete any story, with its pictures and recordings, at any time.</p>' +
       '<h2>The Workbench and the Slow-Mo Studio</h2><p>The Workbench is a shelf of things to build, each with instructions. There is no deadline. Most need only things from home; a box that needs a kit says so. Some need scissors or a grown-up\'s help. A child who has joined the crew can send one photo or one short clip of each thing they build. The rule is no people and no faces. Photos are stripped of the place and time the camera adds. Clips are made in the Slow-Mo Studio: 10 seconds at most, with the original sound left out, and the video your child opens there never leaves the tablet. Nobody else sees a photo or clip until the parent who runs the crew has looked at it. Then only that crew can see it and give it stars. There are no comments. The crew parent can delete it at any time. Please tell your child the rule first. Two boxes use the tablet\'s sensors: the Chain Reaction Cannon and the Shout-o-Meter listen through the microphone, and the Handlebars read which way a phone is turned. The sound is only measured for loudness, on the tablet. Nothing is recorded and nothing is sent.</p>' +
@@ -937,7 +918,7 @@ const WORDS = {
       '<h2>Game controllers</h2><p>A game controller works across the whole site: Xbox, PlayStation, Switch Pro and most plain USB pads. Plug it in or pair it by Bluetooth, then press any button. The left stick moves, A chooses or jumps, B goes back, Start leaves a game, and the right stick moves a pointing hand for board games. It runs through the browser, so nothing is installed. Typing a name or a code still needs a keyboard or the screen.</p><p>On a television, open <a href="#tv">leonsworld.app/#tv</a> once: the globe is replaced by big tiles made for a controller and a sofa, and everything is drawn larger. "Leave TV mode" at the bottom of that screen switches it back.</p>' +
       '<h2>Where it lives</h2><p>The site and its database are hosted by Cloudflare. The database was set up in Western Europe.</p>' +
       '<p><a href="#approve">I run the crew: stories, builds and players</a></p>',
-    jokeDay: 'Joke of the day', jokeN: (n, all) => 'Joke ' + n + ' of ' + all, tell: 'Tell me!', next: 'Next joke', ha: 'HA HA!', groan: 'GROAN...',
+    jokeDay: 'Joke of the day', jokeN: n => 'Joke number ' + n, tell: 'Tell me!', next: 'Next joke', ha: 'HA HA!', groan: 'GROAN...',
     giggle: 'The machine giggles so much a bolt falls off.', sorry: 'The machine goes bright red and hides.',
     heard: (n, all) => 'You have heard ' + n + ' of ' + all + ' jokes.', beat: 'You beat Robo-Yeti!',
     robot: (r, more) => 'Robo-Yeti has heard ' + r + '. Hear ' + more + ' more to beat him!', tally: (h, g) => 'Ha has: ' + h + '   Groans: ' + g,
@@ -956,7 +937,7 @@ const WORDS = {
     line: 'Station d\'Hiver', lineAria: 'Jouer à la Station d\'Hiver de Léon', summer: 'Station d\'Été', summerAria: 'Jouer à la Station d\'Été de Léon',
     jokes: 'Machine à Blagues', magic: 'Spectacle de Magie',
     library: 'Bibliothèque', libAria: 'Ouvrir la Bibliothèque de Léon', trophies: 'Trophées', starsAria: 'Voir qui a l\'or, l\'argent et le bronze', backLib: 'Retour à la Bibliothèque',
-    libTitle: 'La Bibliothèque de Léon', shGames: 'Jeux de société', shFun: 'Blagues et magie', shStories: 'Histoires', chess: 'Échecs', four: 'Puissance Quatre', draughts: 'Dames', times: 'Puissance Tables', target: 'Le Compte est Bon', sudoku: 'Sudoku', cards: 'Cartes Yéti', ships: 'Bataille Navale', pool: 'Billard', darts: 'Fléchettes', golf: 'Mini-golf', hockey: 'Air Hockey', foot: 'Baby-foot', maze: 'Labyrinthe aux Cookies', arTitle: 'La Salle de jeux de Léon', arcade: 'Salle de jeux', arAria: 'Ouvrir la Salle de jeux', arPool: 'Contre Robo-Yéti ou un copain', arDarts: 'Lance, puis fais les calculs', arSame: 'À deux sur une tablette, ou Robo-Yéti', arMaze: 'Mange les cookies, évite les yétis', knLater: 'Plus tard', knYes: (n, g) => n + ' a dit oui ! ' + g + ' : c\'est prêt.', knTurn: (n, g) => g + ' contre ' + n + ' : à toi de jouer !', vsOld: n => 'Parties terminées (' + n + ')', vsClear: 'Tout effacer', vsForget: 'Enlever', subMaths: 'Jeu de maths', subPuzzle: 'Casse-tête', sizes: ['', '4 sur 4', '6 sur 6', '9 sur 9'], vsRobot: 'Contre Robo-Yéti ou un copain', jokesSub: 'Une blague par jour', magicSub: 'Un tour avec des nombres',
+    libTitle: 'La Bibliothèque de Léon', shGames: 'Jeux de société', shFun: 'Blagues', shStories: 'Histoires', chess: 'Échecs', four: 'Puissance Quatre', draughts: 'Dames', times: 'Puissance Tables', target: 'Le Compte est Bon', sudoku: 'Sudoku', cards: 'Cartes Yéti', ships: 'Bataille Navale', pool: 'Billard', darts: 'Fléchettes', golf: 'Mini-golf', hockey: 'Air Hockey', foot: 'Baby-foot', maze: 'Labyrinthe aux Cookies', arTitle: 'La Salle de jeux de Léon', arcade: 'Salle de jeux', arAria: 'Ouvrir la Salle de jeux', arPool: 'Contre Robo-Yéti ou un copain', arDarts: 'Lance, puis fais les calculs', arSame: 'À deux sur une tablette, ou Robo-Yéti', arMaze: 'Mange les cookies, évite les yétis', knLater: 'Plus tard', knYes: (n, g) => n + ' a dit oui ! ' + g + ' : c\'est prêt.', knTurn: (n, g) => g + ' contre ' + n + ' : à toi de jouer !', vsOld: n => 'Parties terminées (' + n + ')', vsClear: 'Tout effacer', vsForget: 'Enlever', subMaths: 'Jeu de maths', subPuzzle: 'Casse-tête', sizes: ['', '4 sur 4', '6 sur 6', '9 sur 9'], vsRobot: 'Contre Robo-Yéti ou un copain', jokesSub: 'Des centaines de blagues', magicSub: 'Un tour avec des nombres',
     writeBook: 'Fabrique ton livre', byWho: n => 'par ' + n, waitingTag: 'en attente d\'un adulte', onShelf: 'sur l\'étagère',
     readMe: 'Lis-la-moi', readBy: n => 'Lu par ' + n, readStop: 'Arrêter la lecture', theEnd: 'Fin', readAgain: 'Recommencer l\'histoire', inFrench: 'Cette histoire est en français.', inEnglish: 'Cette histoire est en anglais.', noStory: 'Cette histoire n\'est pas sur l\'étagère.',
     writeTitle: 'Fabriquer un livre', writeSay: 'Écris ton histoire page par page. Chaque page peut avoir une photo ou un dessin, et tu peux t\'enregistrer en train de la lire. Un adulte regarde chaque histoire avant de la mettre sur l\'étagère : elle restera « en attente » un petit moment.', writeRules: 'Pas de vrais noms, d\'adresses ni de numéros de téléphone, et pas de photos de visages, s\'il te plaît.',
@@ -1017,9 +998,9 @@ const WORDS = {
       '<h2>C\'est quoi ?</h2><p>Le Monde de Léon est un petit projet de famille : des jeux, des casse-têtes, des histoires et des choses à construire, créés par un garçon et son papa pour les enfants à partir de 7 ans environ. C\'est gratuit. Il n\'y a ni publicité, ni achat, ni messagerie : les enfants ne peuvent pas s\'écrire. Tout fonctionne dans le navigateur, sur téléphone, tablette, ordinateur ou télévision, sans rien installer.</p>' +
       '<h2>Comment ça marche</h2><p>On peut jouer à tous les jeux tout de suite, sans compte et sans nom. Une <b>bande</b> est un groupe privé d\'enfants qui se connaissent, géré par un parent. Ce parent donne un code secret. Avec le code, on a en plus un podium pour chaque jeu, les parties contre un copain depuis une autre tablette, et le partage d\'histoires et de constructions une fois que le parent les a vérifiées. Il n\'existe aucune liste publique de joueurs et aucun moyen de chercher un enfant.</p>' +
       '<h2>Ce qui n\'est jamais demandé</h2><p>Ni vrai nom, ni adresse e-mail, ni photo de personnes, ni date de naissance, ni position. Aidez votre enfant à choisir un surnom qui n\'est pas son vrai nom.</p>' +
-      '<h2>Ce qui est conservé</h2><p>Rien, sauf si votre enfant rejoint le classement de la bande. Dans ce cas, nous gardons un surnom inventé, le code secret, ses meilleurs scores, les histoires envoyées (avec leurs images et leurs enregistrements), les photos ou clips de leurs créations, les lettres postées et une copie brouillée de sa clé de joueur. La tablette ou le téléphone retient la langue, les blagues écoutées et les meilleurs scores.</p>' +
+      '<h2>Ce qui est conservé</h2><p>Rien, sauf si votre enfant rejoint le classement de la bande. Dans ce cas, nous gardons un surnom inventé, le code secret, ses meilleurs scores, les histoires envoyées (avec leurs images et leurs enregistrements), les photos ou clips de leurs créations, les lettres postées, les blagues envoyées, ses votes HA HA et BOUH sur les blagues, et une copie brouillée de sa clé de joueur. La tablette ou le téléphone retient la langue, les blagues écoutées et les meilleurs scores.</p>' +
       '<h2>Qui peut voir</h2><p>Seules les personnes qui ont le même code secret voient les surnoms et les scores de cette bande.</p>' +
-      '<h2 id="owncrew">Une bande rien qu\'à vous</h2><p>Les jeux sont gratuits pour tout le monde. Une bande ajoute les autres enfants : un podium sur chaque jeu, des parties contre un copain depuis un autre appareil, et le partage des créations, des livres et des trous de mini-golf.</p><p>Si vous gérez la bande, vous décidez qui en fait partie. Vous ne donnez le code secret qu\'aux enfants que vous connaissez. Vous approuvez chaque histoire, photo et vidéo avant que les autres la voient. Vous pouvez retirer un joueur à tout moment. Il n\'y a pas de messagerie, et personne n\'entre sans votre code.</p><p>Une bande peut être une famille, une classe, un club ou un groupe d\'amis. Pour en demander une, écrivez à <a href="mailto:hello@leonsworld.app">hello@leonsworld.app</a>. Si votre enfant est déjà dans une bande, vous pouvez aussi nous poster une lettre dans la Boîte aux lettres. Une bande rien qu\'à vous a un petit coût mensuel, pour payer l\'hébergement. Rien n\'est jamais vendu aux enfants.</p>' +
+      '<h2 id="owncrew">Une bande rien qu\'à vous</h2><p>Les jeux sont gratuits pour tout le monde. Une bande ajoute les autres enfants : un podium sur chaque jeu, des parties contre un copain depuis un autre appareil, et le partage des créations, des livres et des trous de mini-golf.</p><p>Si vous gérez la bande, vous décidez qui en fait partie. Vous ne donnez le code secret qu\'aux enfants que vous connaissez. Vous approuvez chaque histoire, blague, photo et vidéo avant que les autres la voient. Vous pouvez retirer un joueur à tout moment. Il n\'y a pas de messagerie, et personne n\'entre sans votre code.</p><p>Une bande peut être une famille, une classe, un club ou un groupe d\'amis. Pour en demander une, écrivez à <a href="mailto:hello@leonsworld.app">hello@leonsworld.app</a>. Si votre enfant est déjà dans une bande, vous pouvez aussi nous poster une lettre dans la Boîte aux lettres. Une bande rien qu\'à vous a un petit coût mensuel, pour payer l\'hébergement. Rien n\'est jamais vendu aux enfants.</p>' +
       '<h2>Jouer contre un copain</h2><p>Deux enfants de la même bande peuvent jouer aux jeux de société l\'un contre l\'autre, chacun sur son appareil. L\'un invite, l\'autre dit oui ou non. Ils ne peuvent rien s\'écrire : il y a six autocollants tout prêts, comme « Joli coup ! » et « Bien joué ! », et rien d\'autre.</p>' +
       '<h2>Les histoires</h2><p>Un enfant qui a rejoint la bande peut fabriquer un livre pour la Bibliothèque : du texte, des photos ou des dessins, et un enregistrement de sa propre voix qui le lit. Personne d\'autre ne peut le voir ni l\'écouter tant que le parent qui gère la bande n\'a pas vérifié chaque page et mis le livre sur l\'étagère. Ensuite, seule cette bande peut l\'ouvrir, signé du surnom. Nous demandons aux enfants de ne pas photographier de visages, et les photos sont débarrassées du lieu et de l\'heure ajoutés par l\'appareil. Le parent de la bande peut supprimer une histoire, avec ses images et ses enregistrements, à tout moment.</p>' +
       '<h2>L\'établi et le Studio Ralenti</h2><p>L\'établi est une étagère de choses à construire, avec le mode d\'emploi. Il n\'y a pas de date limite. La plupart se font avec ce qu\'on a à la maison ; une boîte qui demande un kit le dit. Certaines demandent des ciseaux ou l\'aide d\'un adulte. Un enfant qui a rejoint la bande peut envoyer une photo ou un petit clip de chaque création. La règle : pas de personnes, pas de visages. Le lieu et l\'heure ajoutés par l\'appareil sont retirés des photos. Les clips se font dans le Studio Ralenti : 10 secondes maximum, sans le son d\'origine, et la vidéo ouverte dans le Studio ne quitte jamais la tablette. Personne d\'autre ne voit une photo ou un clip tant que le parent qui gère la bande ne l\'a pas regardé. Ensuite, seule cette bande peut le voir et lui donner des étoiles. Il n\'y a pas de commentaires. Le parent de la bande peut tout supprimer à tout moment. Merci d\'expliquer la règle à votre enfant avant. Deux boîtes utilisent les capteurs de la tablette : la réaction en chaîne et le cri-o-mètre écoutent par le micro, et le guidon lit dans quel sens un téléphone est tourné. Le son sert seulement à mesurer le volume, sur la tablette. Rien n\'est enregistré et rien n\'est envoyé.</p>' +
@@ -1029,7 +1010,7 @@ const WORDS = {
       '<h2>Les manettes</h2><p>Une manette de jeu marche sur tout le site : Xbox, PlayStation, Switch Pro et la plupart des manettes USB simples. Branchez-la ou connectez-la en Bluetooth, puis appuyez sur un bouton. Le stick gauche déplace, A choisit ou saute, B revient en arrière, Start quitte un jeu, et le stick droit déplace une main pour les jeux de plateau. Tout passe par le navigateur, rien à installer. Pour taper un nom ou un code, il faut encore un clavier ou l\'écran.</p><p>Sur une télévision, ouvrez une fois <a href="#tv">leonsworld.app/#tv</a> : le globe est remplacé par de grandes tuiles faites pour une manette et un canapé, et tout est affiché en plus grand. « Quitter le mode télé », en bas de cet écran, revient à l\'affichage normal.</p>' +
       '<h2>Hébergement</h2><p>Le site et sa base de données sont hébergés par Cloudflare. La base de données a été créée en Europe de l\'Ouest.</p>' +
       '<p><a href="#approve">Je gère la bande : histoires, créations et joueurs</a></p>',
-    jokeDay: 'Blague du jour', jokeN: (n, all) => 'Blague ' + n + ' sur ' + all, tell: 'Raconte !', next: 'Blague suivante', ha: 'HA HA !', groan: 'BOUH...',
+    jokeDay: 'Blague du jour', jokeN: n => 'Blague numéro ' + n, tell: 'Raconte !', next: 'Blague suivante', ha: 'HA HA !', groan: 'BOUH...',
     giggle: 'La machine rigole tellement qu\'elle perd un boulon.', sorry: 'La machine devient toute rouge et se cache.',
     heard: (n, all) => 'Tu as écouté ' + n + ' blague' + (n > 1 ? 's' : '') + ' sur ' + all + '.', beat: 'Tu as battu Robo-Yéti !',
     robot: (r, more) => 'Robo-Yéti en a écouté ' + r + '. Encore ' + more + ' pour le battre !', tally: (h, g) => 'Ha ha : ' + h + '   Bouh : ' + g,
@@ -1045,6 +1026,19 @@ const WORDS = {
   }
 };
 /* ================================================================== */
+// Words for the Joke Machine's newer buttons, and for the Magic Show now that it belongs to a Workbench box.
+Object.assign(WORDS.en, { jokeTwist: 'Tongue twister', twist: 'Say it three times, as fast as you can!', tryIt: 'I tried it!', roll: 'Drum roll...', jokeBy: n => 'A joke from ' + n, jokeFav: 'Crew favourite',
+  jokeAgain: 'You have heard every single joke! The machine starts again.', crewHa: n => n + ' in your crew laughed at this one.', favOn: n => 'The crew\'s ' + (n > 1 ? n + ' favourite jokes' : 'favourite joke'), favOff: 'Back to all the jokes',
+  jSendT: 'Send in your own joke', jLive: 'Sending a joke only works at leonsworld.app.', jJoinSay: 'Join the crew to send in a joke of your own.', jRules: 'Know a good one? Type it here. A grown-up reads it first, then it goes into the machine for your crew. No names of real people.',
+  jWaiting: n => n + (n > 1 ? ' of your jokes are' : ' of your jokes is') + ' waiting for a grown-up.', jQ: 'The question', jA: 'The funny answer', jSendGo: 'Send my joke', jSending: 'Sending...', jSent: 'Sent! A grown-up will read it first.',
+  magicBack: 'Back to the box', apJokes: 'Jokes for the Joke Machine', apNoJokes: 'No jokes yet.', apJokeOk: 'Put in the machine' });
+Object.assign(WORDS.en.err, { 'joke-short': 'A joke needs a question and an answer.', 'joke-long': 'That joke is too long for the machine.', 'joke-rude': 'Not that one! Keep it friendly.', 'joke-wait': 'You already have 3 jokes waiting for a grown-up.', 'joke-full': 'The machine is full of crew jokes. Tell a grown-up.' });
+Object.assign(WORDS.fr, { jokeTwist: 'Virelangue', twist: 'Dis-le trois fois, le plus vite possible !', tryIt: 'J\'ai essayé !', roll: 'Roulement de tambour...', jokeBy: n => 'Une blague de ' + n, jokeFav: 'Préférée de la bande',
+  jokeAgain: 'Tu as écouté toutes les blagues ! La machine recommence.', crewHa: n => n + ' de la bande ' + (n > 1 ? 'ont' : 'a') + ' ri à celle-ci.', favOn: n => n > 1 ? 'Les ' + n + ' blagues préférées de la bande' : 'La blague préférée de la bande', favOff: 'Retour à toutes les blagues',
+  jSendT: 'Envoie ta propre blague', jLive: 'On peut envoyer une blague seulement sur leonsworld.app.', jJoinSay: 'Rejoins la bande pour envoyer ta propre blague.', jRules: 'Tu en connais une bonne ? Écris-la ici. Un adulte la lit d\'abord, puis elle entre dans la machine pour ta bande. Pas de noms de vraies personnes.',
+  jWaiting: n => n > 1 ? n + ' de tes blagues attendent un adulte.' : 'Une de tes blagues attend un adulte.', jQ: 'La question', jA: 'La réponse rigolote', jSendGo: 'Envoyer ma blague', jSending: 'Envoi...', jSent: 'Envoyée ! Un adulte va d\'abord la lire.',
+  magicBack: 'Retour à la boîte', apJokes: 'Blagues pour la Machine à Blagues', apNoJokes: 'Aucune blague pour l\'instant.', apJokeOk: 'Mettre dans la machine' });
+Object.assign(WORDS.fr.err, { 'joke-short': 'Une blague a besoin d\'une question et d\'une réponse.', 'joke-long': 'Cette blague est trop longue pour la machine.', 'joke-rude': 'Pas celle-là ! Reste gentil.', 'joke-wait': 'Tu as déjà 3 blagues qui attendent un adulte.', 'joke-full': 'La machine est pleine de blagues de la bande. Préviens un adulte.' });
 
 const $ = i => document.getElementById(i);
 const get = k => { try { return localStorage.getItem('leons-world-' + k) } catch {} };
@@ -1069,6 +1063,7 @@ const sound = {
   laugh: () => { for (let i = 0; i < 5; i++) tone('square', 520 + i * 60, 700 + i * 60, .09, .12, i * .11) },
   oops: () => tone('triangle', 330, 150, .5, .22),
   pop: () => tone('triangle', 500, 900, .12, .2),
+  roll: () => { for (let i = 0; i < 9; i++) tone('square', 170, 150, .05, .09, i * .065) },
   magic: () => [660, 880, 1100, 1320, 1760].forEach((f, i) => tone('triangle', f, f * 1.02, .22, .16, i * .09))
 };
 addEventListener('pointerdown', wake, true); addEventListener('keydown', wake, true);
@@ -1108,7 +1103,7 @@ const TV_ROWS = [
   ['tvSport', [['#resort', '⛷️', '#3f7fd8', 'line'], ['#summer', '☀️', '#2fa04a', 'summer'], ['#mx', '🏍️', '#b5651d', 'tvMx'], ['#ring', '🥊', '#c8102e', 'tvRing'], ['#bow', '🏹', '#0c7a43', 'tvBow'], ['#jump', '🪂', '#1769e0', 'tvJump'], ['#sail', '⛵', '#0f6c8c', 'tvSail'], ['#hoops', '🏀', '#e0601a', 'hoops']]],
   ['tvArcade', [['#hero', '🦸', '#e0601a', 'hero'], ['#pool', '🎱', '#0c7a43', 'pool'], ['#darts', '🎯', '#c8102e', 'darts'], ['#hockey', '🏒', '#1769e0', 'hockey'], ['#foot', '⚽', '#12a150', 'foot'], ['#cafe', '☕', '#e0601a', 'tvCafe'], ['#maze', '🍪', '#c98a00', 'maze'], ['#golf', '⛳', '#2f8f5b', 'tvGolf']]],
   ['tvBoard', [['#chess', '♟️', '#6b3f1d', 'chess'], ['#draughts', '⚫', '#8a2be2', 'draughts'], ['#four', '🔴', '#1757c2', 'four'], ['#ships', '🚢', '#0f6c8c', 'ships'], ['#cards', '🃏', '#a3195b', 'cards'], ['#sudoku', '🔢', '#455a9c', 'sudoku'], ['#times', '✖️', '#d2691e', 'times'], ['#target', '🧮', '#7a4ad8', 'target']]],
-  ['tvMore', [['#stars', '🏆', '#8b4be8', 'trophies'], ['#workbench', '🔨', '#e0601a', 'tvBench'], ['#library', '📚', '#a23b2a', 'library']]]
+  ['tvMore', [['#stars', '🏆', '#8b4be8', 'trophies'], ['#workbench', '🔨', '#e0601a', 'tvBench'], ['#library', '📚', '#a23b2a', 'library'], ['#jokes', '😂', '#ff7a1a', 'jokes']]]
 ];
 Object.assign(WORDS.en, { sail: 'Lake Sailing', hoops: 'Basketball', hoopLv: ['', 'Rookie', 'Pro', 'All-Star'], tvSail: 'Lake Sailing', tvCafe: 'Lakeside Café', hero: 'Ricochet Rescue', arHero: 'Free your friends from the yetis', tvMx: 'Dirt Bikes', tvRing: 'Boxing', tvBow: 'Archery', tvJump: 'Skydiving', tvGolf: 'Mini Golf', tvBench: 'Workbench', tvSport: 'Resorts and sport', tvArcade: 'Arcade', tvBoard: 'Board games and puzzles', tvMore: 'More',
   tvOff: 'Leave TV mode', tvHelp: 'Stick: move.  A: play.  Start: stop a game.  B: back.', tvHi: n => 'Hi ' + n + '!', tvOther: 'Français' });
@@ -1143,7 +1138,7 @@ function show() {
   const [name, what] = location.hash.slice(1).split('='), room = rooms[name];
   if (name === 'tv') { put('tv', what === 'off' ? '0' : '1'); tvSet(); return location.replace('#world') }   // leonsworld.app/#tv switches TV mode on, #tv=off switches it off
   $('world').hidden = !!room || tvOn(); $('tv').hidden = !!room || !tvOn();
-  if (room && tvOn() && GAMES[name] || /^(stars|workbench|library)$/.test(name)) tvLast = '#' + name;
+  if (room && tvOn() && GAMES[name] || /^(stars|workbench|library|jokes)$/.test(name)) tvLast = '#' + name;
   if (!$('tv').hidden) { const aim = () => { const t = document.querySelector('.tvt[href="' + tvLast + '"]') || document.querySelector('.tvt'); if (t && !$('tv').hidden && !$('tv').contains(document.activeElement)) t.focus() }; aim(); setTimeout(aim, 80) }   // twice: the browser drops the focus just after it changes the address
   for (const k in rooms) rooms[k].hidden = rooms[k] !== room;
   if (GAMES[name]) {
@@ -1155,6 +1150,7 @@ function show() {
   }
   hush();
   if (name === 'magic') magicStart();
+  if (name === 'jokes') jokeLoad();
   if (name === 'library') storiesLoad();
   if (name === 'library' || name === 'arcade' || !room) vsLoad();
   if (name === 'read') readOpen(what);
@@ -1173,28 +1169,72 @@ addEventListener('message', e => { if (tvOn() && /^leons-world-(home|library|arc
 $('game').addEventListener('load', () => $('game').focus());
 
 // ----- Joke Machine -----
+// The jokes are in jokes.js. Each joke has a key: its language and number (en12), or k and a number for one a crew friend sent in.
+// The first joke of a visit is the joke of the day, the same for everybody. After that comes one you have not heard yet, in no order, so you never get the same joke twice until you have heard them all.
 const day = Math.floor(Date.now() / 864e5);
-let jn = 0, told = false, voted = '', heard = [], votes = { ha: 0, groan: 0 };
-try { heard = JSON.parse(get('heard')) || []; votes = JSON.parse(get('votes')) || votes } catch {}
-const jokeNow = () => { const list = JOKES[lang]; return list[(day + jn) % list.length] };
-function jokeStart() { jn = 0; told = false; voted = ''; jokeDraw() }
+let jk = null, jFirst = true, told = false, rolling = false, voted = '', jSaid = '', heard = {}, votes = { ha: 0, groan: 0 }, jData = null, jFav = -1, jNote = '', jBusy = false;
+try { const h = JSON.parse(get('jheard')); if (h && !Array.isArray(h)) heard = h; votes = JSON.parse(get('votes')) || votes } catch {}
+const jokeHeard = () => Array.isArray(heard[lang]) ? heard[lang] : (heard[lang] = []);
+const jokeAll = () => JOKES[lang].map(j => ({ key: lang + j[0], q: j[1], a: j[2] })).concat(((jData && jData.jokes) || []).filter(j => j.lang === lang && !j.waiting).map(j => ({ key: 'k' + j.id, q: j.q, a: j.a, by: j.by })));
+function jokeFavs() {   // the ten jokes the crew laughed at most
+  const v = (jData && jData.votes) || {}, net = j => (v[j.key] || [0, 0])[0] - (v[j.key] || [0, 0])[1];
+  return jokeAll().filter(j => net(j) > 0).sort((a, b) => net(b) - net(a)).slice(0, 10);
+}
+function jokePick() {
+  const all = jokeAll();
+  if (jFav >= 0) { const f = jokeFavs(); if (f.length) return f[jFav++ % f.length]; jFav = -1 }
+  if (jFirst) { jFirst = false; const easy = JOKES[lang].filter(j => j[2] && j[1].length < 90 && !j[1].includes('\n')), j = easy[day * 7 % easy.length]; if (!jokeHeard().includes(lang + j[0])) return { ...all.find(x => x.key === lang + j[0]), day: true } }   // once you have heard today's, a visit starts with a fresh one
+  let fresh = all.filter(j => !jokeHeard().includes(j.key));
+  if (!fresh.length) { heard[lang] = []; put('jheard', JSON.stringify(heard)); jSaid = T.jokeAgain; fresh = all.filter(j => !jk || j.key !== jk.key) }
+  const friends = fresh.filter(j => j.by); if (friends.length && Math.random() < .5) fresh = friends;   // a friend's new joke gets a good chance of coming up soon
+  return fresh[Math.floor(Math.random() * fresh.length)];
+}
+function jokeStart() { jFirst = true; jFav = -1; told = rolling = false; voted = jSaid = jNote = ''; jk = jokePick(); jokeDraw() }
 function jokeDraw() {
-  const list = JOKES[lang], j = jokeNow(), k = jn % list.length;
-  $('jlabel').textContent = k ? T.jokeN(k + 1, list.length) : T.jokeDay;
-  $('jq').textContent = j[0]; $('ja').textContent = j[1]; $('ja').classList.toggle('wait', !told);
-  $('jgo').textContent = told ? T.next : T.tell; $('votes').hidden = !told;
+  const all = jokeAll(), n = all.filter(j => jokeHeard().includes(j.key)).length, r = Math.min(WORLD.robotHeard, all.length - 1), tw = !jk.a, crew = jData && jData.votes[jk.key], favs = jokeFavs();
+  $('jlabel').textContent = jk.by ? T.jokeBy(jk.by) : jFav >= 0 ? T.jokeFav : tw ? T.jokeTwist : jk.day ? T.jokeDay : T.jokeN(n + (jokeHeard().includes(jk.key) ? 0 : 1));
+  $('jq').textContent = jk.q; $('jq').classList.toggle('long', jk.q.length > 100); $('ja').textContent = tw ? T.twist : jk.a; $('ja').classList.toggle('long', tw || jk.a.length > 40); $('ja').classList.toggle('wait', !told);
+  $('jgo').textContent = rolling ? T.roll : told ? T.next : tw ? T.tryIt : T.tell; $('jgo').disabled = rolling; $('votes').hidden = !told;
   $('ha').disabled = $('groan').disabled = !!voted;
-  $('jsay').textContent = voted === 'ha' ? T.giggle : voted === 'groan' ? T.sorry : '';
-  const n = list.filter(q => heard.includes(q[0])).length, r = Math.min(WORLD.robotHeard, list.length - 1);
-  $('jscore').textContent = T.heard(n, list.length) + ' ' + (n > r ? T.beat : T.robot(r, r + 1 - n)) + '   ' + T.tally(votes.ha, votes.groan);
+  $('jsay').textContent = voted === 'ha' ? T.giggle : voted === 'groan' ? T.sorry : told && crew && crew[0] ? T.crewHa(crew[0]) : jSaid;
+  $('jscore').textContent = T.heard(n, all.length) + ' ' + (n > r ? T.beat : T.robot(r, r + 1 - n)) + '   ' + T.tally(votes.ha, votes.groan);
+  $('jfav').hidden = !favs.length; $('jfav').textContent = jFav >= 0 ? T.favOff : T.favOn(favs.length);
+  // sending in a joke of your own
+  const ok = online && !!player, waiting = ((jData && jData.jokes) || []).filter(j => j.mine && j.waiting).length;
+  $('jSendSay').textContent = !online ? T.jLive : !ok ? T.jJoinSay : T.jRules + (waiting ? ' ' + T.jWaiting(waiting) : '');
+  $('jJoin').hidden = !online || ok; $('jForm').hidden = !ok; $('jQ').placeholder = T.jQ; $('jA').placeholder = T.jA; $('jQ').setAttribute('aria-label', T.jQ); $('jA').setAttribute('aria-label', T.jA);
+  $('jSendGo').textContent = jBusy ? T.jSending : T.jSendGo; $('jSendGo').disabled = jBusy; $('jErr').textContent = jNote; $('jErr').style.color = jNote === T.jSent ? '#0d7d3e' : '';
+}
+async function jokeLoad() {   // the crew's votes and the crew's own jokes. Without a crew the machine works just the same, with the jokes in jokes.js
+  if (!online || !player) { if (jData) { jData = null; jokeDraw() } return }
+  try { const d = await call('/api/jokes'); jData = { votes: d.votes || {}, mine: d.mine || {}, jokes: d.jokes || [] } } catch {}
+  jokeDraw();
 }
 $('jgo').onclick = () => {
-  if (told) { jn++; told = false; voted = '' }
-  else { told = true; const q = jokeNow()[0]; if (!heard.includes(q)) { heard.push(q); put('heard', JSON.stringify(heard)) } }
-  sound.pop(); jokeDraw();
+  if (rolling) return;
+  if (told) { told = false; voted = jSaid = ''; jk = jokePick(); sound.pop(); return jokeDraw() }
+  const mine = jk; rolling = true; sound.roll(); jokeDraw();   // a drum roll, then the funny answer
+  setTimeout(() => { if (jk !== mine || !rolling) return; rolling = false; told = true; if (!jokeHeard().includes(jk.key)) { jokeHeard().push(jk.key); put('jheard', JSON.stringify(heard)) } sound.pop(); jokeDraw() }, WORLD.drumRoll);
 };
-function vote(kind) { votes[kind]++; put('votes', JSON.stringify(votes)); voted = kind; kind === 'ha' ? sound.laugh() : sound.oops(); jokeDraw() }
+function vote(kind) {
+  votes[kind]++; put('votes', JSON.stringify(votes)); voted = kind; kind === 'ha' ? sound.laugh() : sound.oops();
+  if (online && player) {   // the crew's count: one vote each for every joke, and a new vote replaces the old one
+    const key = jk.key, v = kind === 'ha' ? 1 : -1;
+    if (jData) { const was = jData.mine[key], t = jData.votes[key] || (jData.votes[key] = [0, 0]); if (was) t[was > 0 ? 0 : 1]--; t[v > 0 ? 0 : 1]++; jData.mine[key] = v }
+    call('/api/jokes/vote', { joke: key, vote: v }).catch(() => {});
+  }
+  jokeDraw();
+}
 $('ha').onclick = () => vote('ha'); $('groan').onclick = () => vote('groan');
+$('jfav').onclick = () => { jFav = jFav >= 0 ? -1 : 0; told = rolling = false; voted = jSaid = ''; jk = jokePick(); sound.pop(); jokeDraw() };
+$('jForm').onsubmit = async e => {
+  e.preventDefault(); if (jBusy) return; const q = $('jQ').value.trim(), a = $('jA').value.trim();
+  if (q.length < 3 || !a) { jNote = T.err['joke-short']; sound.oops(); return jokeDraw() }
+  jBusy = true; jNote = ''; jokeDraw();
+  try { await call('/api/jokes', { q, a, lang }); $('jQ').value = $('jA').value = ''; jNote = T.jSent; sound.magic(); jBusy = false; return jokeLoad() }
+  catch (err) { jNote = T.err[err.message] || T.err.server; sound.oops() }
+  jBusy = false; jokeDraw();
+};
 
 // ----- Magic Show -----
 const add = WORLD.magicAdd + WORLD.magicAdd % 2, answer = add / 2;   // an odd number gets 1 added so the trick still works
@@ -1843,6 +1883,9 @@ function approveDraw() {
   el.append(mk('h2', '', T.apHoles)); if (!(apData.holes || []).length) el.append(mk('p', '', T.apNoHoles));
   for (const h of apData.holes || []) { const it = mk('div', 'apitem'), row = mk('div'); it.append(mk('b', '', T.apHole(h.name[0], h.by, h.par) + (h.waiting ? ' · ' + T.waitingTag : '')), holePic(h));
     if (h.waiting) row.append(act(T.approve, 'yes', '', () => pcall('hole', { id: h.id, action: 'approve' }))); row.append(act(T.del, 'no', 'h' + h.id, () => pcall('hole', { id: h.id, action: 'delete' }))); it.append(row); el.append(it) }
+  el.append(mk('h2', '', T.apJokes)); if (!(apData.jokes || []).length) el.append(mk('p', '', T.apNoJokes));
+  for (const k of apData.jokes || []) { const it = mk('div', 'apitem'), row = mk('div'); it.append(mk('b', '', k.nickname + ', ' + k.lang.toUpperCase() + (k.waiting ? ' · ' + T.waitingTag : '')), mk('pre', '', k.q), mk('pre', '', k.a));
+    if (k.waiting) row.append(act(T.apJokeOk, 'yes', '', () => pcall('joke', { id: k.id, action: 'approve' }))); row.append(act(T.del, 'no', 'k' + k.id, () => pcall('joke', { id: k.id, action: 'delete' }))); it.append(row); el.append(it) }
   el.append(mk('h2', '', T.apWaiting)); apData.waiting.length ? apData.waiting.forEach(s => el.append(story(s))) : el.append(mk('p', '', T.apNone));
   el.append(mk('h2', '', T.apShelf)); apData.shelf.length ? apData.shelf.forEach(s => el.append(story(s, true))) : el.append(mk('p', '', T.apNoShelf));
   el.append(mk('h2', '', T.apPlayers + ' (' + apData.classCode + ')'));
@@ -1859,7 +1902,7 @@ $('apForm').onsubmit = async e => {
   approveDraw();
 };
 
-fetch('/api/ping').then(r => r.ok ? r.json() : 0).then(d => { if (d && d.ok) { online = true; bellCheck(); meDraw(); writeDraw(); approveDraw(); storiesLoad(); if (location.hash.startsWith('#workbench')) chLoad(); ltLoad(); vsLoad(); if (location.hash === '#stars') starsLoad(); location.hash === '#me' ? meOpen() : sync() } }).catch(() => {});
+fetch('/api/ping').then(r => r.ok ? r.json() : 0).then(d => { if (d && d.ok) { online = true; location.hash === '#jokes' ? jokeLoad() : jokeDraw(); bellCheck(); meDraw(); writeDraw(); approveDraw(); storiesLoad(); if (location.hash.startsWith('#workbench')) chLoad(); ltLoad(); vsLoad(); if (location.hash === '#stars') starsLoad(); location.hash === '#me' ? meOpen() : sync() } }).catch(() => {});
 
 tvSet(); speak(); show();
 // ----- the welcome card: once per device, only for someone who has not joined yet, and only on the globe -----

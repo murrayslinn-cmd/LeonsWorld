@@ -13,7 +13,7 @@ const MEDIA = { pic: { max: 500000, types: ['image/jpeg', 'image/png', 'image/we
 const CHALLENGE = { titleMax: 60, entryTitleMax: 40, starsEach: 3, keep: 12 };   // each player has 3 stars to give in each box, never to their own build. The class parent can add up to 12 boxes of their own
 const BOXES = {   // the boxes on Léon's Workbench that take photos and clips. The ids are the ones in public/bench.js
   speed: ['Speed Trap', 'Le radar'], tower: ['Avalanche Tower', 'La tour anti-avalanche'], catapult: ['Snowball Catapult', 'La catapulte à boules de neige'], controller: ['Invent a Controller', 'Invente une manette'],
-  chain: ['Chain Reaction Cannon', 'La réaction en chaîne'], bars: ['Handlebars', 'Le guidon'], shout: ['Shout-o-Meter', 'Le cri-o-mètre']
+  chain: ['Chain Reaction Cannon', 'La réaction en chaîne'], bars: ['Handlebars', 'Le guidon'], shout: ['Shout-o-Meter', 'Le cri-o-mètre'], mind: ['The Mind Reader', 'Le lecteur de pensées']
 };
 const LETTER = { min: 3, max: 600, perDay: 3, perClass: 300, kinds: ['idea', 'question', 'problem', 'hello'] };   // letters to the people who run the class. Nobody but the class parent sees one unless the parent passes it on
 const MATCH = { games: ['chess', 'four', 'draughts', 'times', 'target', 'sudoku', 'cards', 'ships', 'pool', 'darts', 'golf', 'hoops', 'sail'], openEach: 8, movesMax: 600, stickers: 16, keepDays: 30 };   // board games against a classmate on another tablet. Stickers are numbers from a fixed list: no typed words
@@ -62,6 +62,18 @@ const holeOut = r => ({ ...JSON.parse(r.data), name: [r.name, r.name], par: r.pa
 const PARENT = { passwordMin: 8, tries: 8, lockSeconds: 900 };   // 8 wrong parent passwords locks the parents' page for 15 minutes
 const RUDE = ['fuck', 'shit', 'bitch', 'cunt', 'dick', 'cock', 'pussy', 'nigg', 'fag', 'whore', 'slut', 'bastard', 'wank', 'penis', 'vagin', 'sex', 'porn', 'nazi', 'hitler', 'rape', 'kill',
   'merde', 'putain', 'pute', 'salope', 'salaud', 'connard', 'connasse', 'encul', 'nique', 'couille', 'batard', 'bordel', 'zizi', 'viol', 'tuer'];
+const JOKE = { qMax: 200, aMax: 160, waitingEach: 3, perClass: 300, key: /^((en|fr)\d{1,4}|k\d{1,9})$/ };   // jokes the crew sends in to the Joke Machine, and the crew's HA HA and GROAN votes
+const JOKE_TABLES = [
+  "CREATE TABLE IF NOT EXISTS jokes ( id INTEGER PRIMARY KEY AUTOINCREMENT, class_id INTEGER NOT NULL REFERENCES classes(id), player_id INTEGER NOT NULL REFERENCES players(id), lang TEXT NOT NULL DEFAULT 'en', q TEXT NOT NULL, a TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'waiting', created_at TEXT NOT NULL DEFAULT (datetime('now')) )",
+  'CREATE INDEX IF NOT EXISTS jokes_class ON jokes(class_id, status)',
+  "CREATE TABLE IF NOT EXISTS joke_votes ( class_id INTEGER NOT NULL REFERENCES classes(id), player_id INTEGER NOT NULL REFERENCES players(id), joke TEXT NOT NULL, vote INTEGER NOT NULL, updated_at TEXT NOT NULL DEFAULT (datetime('now')), PRIMARY KEY (player_id, joke) )",
+  'CREATE INDEX IF NOT EXISTS joke_votes_class ON joke_votes(class_id, joke)'
+];
+let jokesReady = false;
+async function jokeTables(db) {   // the same tables as db/migrate-14-jokes.sql, made the first time they are needed
+  if (jokesReady) return; await db.batch(JOKE_TABLES.map(q => db.prepare(q))); jokesReady = true;
+}
+const rudeWords = text => plain(text).split(/[^a-z0-9]+/).some(w => RUDE.some(r => w.startsWith(r)));   // looks at the start of each word, so 'computer' and 'grapes' are fine
 const PUSH = { perPlayer: 6, ttl: 86400, contact: 'https://leonsworld.app',   // notifications when the site is closed. A player can switch them on for up to 6 devices
   hosts: /^(fcm\.googleapis\.com|android\.googleapis\.com|[a-z0-9.-]+\.push\.services\.mozilla\.com|[a-z0-9.-]+\.notify\.windows\.com|[a-z0-9.-]+\.push\.apple\.com)$/,   // the only places the server will ever send one to
   arcade: ['pool', 'darts', 'golf', 'hoops', 'sail'],
@@ -200,6 +212,7 @@ async function parentApi(db, path, body) {
   const gate = await parentGate(db, body);
   if (gate.stop) return gate.stop;
   const cls = gate.cls, id = Number(body.id) || 0;
+  await jokeTables(db);
   if (path === '/api/parent/list') {
     const stories = await db.prepare('SELECT s.id, s.title, s.body, s.pages, s.lang, s.status, s.created_at AS at, p.nickname FROM stories s JOIN players p ON p.id = s.player_id WHERE s.class_id = ? ORDER BY s.id DESC').bind(cls.id).all();
     const players = await db.prepare('SELECT p.id, p.nickname, p.key_fails, p.created_at AS at, (SELECT count(*) FROM scores s WHERE s.player_id = p.id) AS scores FROM players p WHERE p.class_id = ? ORDER BY p.nick_key').bind(cls.id).all();
@@ -210,7 +223,8 @@ async function parentApi(db, path, body) {
     const lt = await db.prepare('SELECT l.id, l.kind, l.body, l.status, l.opened, l.reply, l.created_at AS at, p.nickname FROM letters l JOIN players p ON p.id = l.player_id WHERE l.class_id = ? ORDER BY l.id DESC').bind(cls.id).all();
     const own = await db.prepare('SELECT owner_player_id AS id FROM classes WHERE id = ?').bind(cls.id).first();
     const hl = await db.prepare('SELECT h.id, h.name, h.par, h.data, h.status, p.nickname FROM holes h JOIN players p ON p.id = h.player_id WHERE h.class_id = ? ORDER BY h.id DESC').bind(cls.id).all();
-    return json({ classCode: cls.code, challenges, holes: hl.results.map(r => ({ ...holeOut(r), waiting: r.status !== 'ok' })), ownerId: own.id || 0, letters: lt.results.map(l => ({ id: l.id, kind: l.kind, body: l.body, nickname: l.nickname, passed: l.status === 'passed', opened: !!l.opened, reply: l.reply, at: l.at })), waiting: stories.results.filter(s => s.status !== 'ok').map(tidy), shelf: stories.results.filter(s => s.status === 'ok').map(tidy),
+    const jk = await db.prepare('SELECT j.id, j.lang, j.q, j.a, j.status, p.nickname FROM jokes j JOIN players p ON p.id = j.player_id WHERE j.class_id = ? ORDER BY (j.status = \'ok\'), j.id DESC').bind(cls.id).all();
+    return json({ classCode: cls.code, challenges, jokes: jk.results.map(j => ({ id: j.id, lang: j.lang, q: j.q, a: j.a, nickname: j.nickname, waiting: j.status !== 'ok' })), holes: hl.results.map(r => ({ ...holeOut(r), waiting: r.status !== 'ok' })), ownerId: own.id || 0, letters: lt.results.map(l => ({ id: l.id, kind: l.kind, body: l.body, nickname: l.nickname, passed: l.status === 'passed', opened: !!l.opened, reply: l.reply, at: l.at })), waiting: stories.results.filter(s => s.status !== 'ok').map(tidy), shelf: stories.results.filter(s => s.status === 'ok').map(tidy),
       players: players.results.map(p => ({ id: p.id, nickname: p.nickname, scores: p.scores, locked: p.key_fails >= MAX_KEY_FAILS, at: p.at })) });
   }
   if (path === '/api/parent/media') {   // the parent looks at a picture or listens to a recording before approving
@@ -226,6 +240,12 @@ async function parentApi(db, path, body) {
   if (path === '/api/parent/hole') {   // a mini golf hole a child built: let the class play it, or delete it
     if (body.action === 'approve') await db.prepare("UPDATE holes SET status = 'ok' WHERE id = ? AND class_id = ?").bind(id, cls.id).run();
     else if (body.action === 'delete') await db.prepare('DELETE FROM holes WHERE id = ? AND class_id = ?').bind(id, cls.id).run();
+    else return fail('bad-action');
+    return json({ ok: true });
+  }
+  if (path === '/api/parent/joke') {   // a joke a child sent in: put it in the crew's Joke Machine, or delete it (with the votes it had)
+    if (body.action === 'approve') await db.prepare("UPDATE jokes SET status = 'ok' WHERE id = ? AND class_id = ?").bind(id, cls.id).run();
+    else if (body.action === 'delete') await db.batch([db.prepare('DELETE FROM joke_votes WHERE class_id = ? AND joke = ?').bind(cls.id, 'k' + id), db.prepare('DELETE FROM jokes WHERE id = ? AND class_id = ?').bind(id, cls.id)]);
     else return fail('bad-action');
     return json({ ok: true });
   }
@@ -267,7 +287,7 @@ async function parentApi(db, path, body) {
     if (body.action === 'unlock') await db.prepare('UPDATE players SET key_fails = 0 WHERE id = ?').bind(id).run();
     else if (body.action === 'owner') await db.prepare('UPDATE classes SET owner_player_id = ? WHERE id = ?').bind(id, cls.id).run();   // this player's mailbox gets the letters
     else if (body.action === 'remove') await db.batch([db.prepare('DELETE FROM entry_stars WHERE player_id = ? OR entry_id IN (SELECT id FROM entries WHERE player_id = ?)').bind(id, id)]
-      .concat([db.prepare('UPDATE classes SET owner_player_id = NULL WHERE owner_player_id = ?').bind(id)], [db.prepare('DELETE FROM matches WHERE a_id = ? OR b_id = ?').bind(id, id)], ['scores', 'devices', 'media', 'stories', 'entries', 'letters', 'ghosts', 'push_subs', 'holes'].map(t => db.prepare(`DELETE FROM ${t} WHERE player_id = ?`).bind(id)), db.prepare('DELETE FROM players WHERE id = ?').bind(id)));
+      .concat([db.prepare('UPDATE classes SET owner_player_id = NULL WHERE owner_player_id = ?').bind(id)], [db.prepare('DELETE FROM matches WHERE a_id = ? OR b_id = ?').bind(id, id)], ['scores', 'devices', 'media', 'stories', 'entries', 'letters', 'ghosts', 'push_subs', 'holes', 'jokes', 'joke_votes'].map(t => db.prepare(`DELETE FROM ${t} WHERE player_id = ?`).bind(id)), db.prepare('DELETE FROM players WHERE id = ?').bind(id)));
     else return fail('bad-action');
     return json({ ok: true });
   }
@@ -514,6 +534,34 @@ async function api(request, env, path, ctx) {
       return json({ ok: true });
     }
     return fail('not-found', 404);
+  }
+
+  if (path === '/api/jokes' && method === 'GET') {   // the crew's votes on every joke, my own votes, and the crew's own jokes that a parent has approved (plus mine that are still waiting)
+    await jokeTables(db);
+    const all = await db.prepare('SELECT joke, sum(vote > 0) AS ha, sum(vote < 0) AS groan FROM joke_votes WHERE class_id = ? GROUP BY joke').bind(me.class_id).all();
+    const mine = await db.prepare('SELECT joke, vote FROM joke_votes WHERE player_id = ?').bind(me.id).all();
+    const rows = await db.prepare("SELECT j.id, j.lang, j.q, j.a, j.status, j.player_id, p.nickname FROM jokes j JOIN players p ON p.id = j.player_id WHERE j.class_id = ? AND (j.status = 'ok' OR j.player_id = ?) ORDER BY j.id").bind(me.class_id, me.id).all();
+    return json({ votes: Object.fromEntries(all.results.map(r => [r.joke, [r.ha, r.groan]])), mine: Object.fromEntries(mine.results.map(r => [r.joke, r.vote])),
+      jokes: rows.results.map(r => ({ id: r.id, lang: r.lang, q: r.q, a: r.a, by: r.nickname, mine: r.player_id === me.id, waiting: r.status !== 'ok' })) });
+  }
+  if (path === '/api/jokes' && method === 'POST') {   // a new joke always starts as waiting
+    await jokeTables(db);
+    const q = tidyLine(body.q), a = tidyLine(body.a), lang = body.lang === 'fr' ? 'fr' : 'en';
+    if (q.length < 3 || a.length < 1) return fail('joke-short');
+    if (q.length > JOKE.qMax || a.length > JOKE.aMax) return fail('joke-long');
+    if (rudeWords(q + ' ' + a)) return fail('joke-rude');
+    const n = await db.prepare("SELECT (SELECT count(*) FROM jokes WHERE player_id = ? AND status != 'ok') AS mine, (SELECT count(*) FROM jokes WHERE class_id = ?) AS everyone").bind(me.id, me.class_id).first();
+    if (n.mine >= JOKE.waitingEach) return fail('joke-wait', 429);
+    if (n.everyone >= JOKE.perClass) return fail('joke-full', 429);
+    await db.prepare('INSERT INTO jokes (class_id, player_id, lang, q, a) VALUES (?, ?, ?, ?, ?)').bind(me.class_id, me.id, lang, q, a).run();
+    return json({ ok: true });
+  }
+  if (path === '/api/jokes/vote' && method === 'POST') {   // HA HA or GROAN. Voting again on the same joke changes the vote
+    await jokeTables(db);
+    const joke = String(body.joke || ''), vote = Number(body.vote) > 0 ? 1 : -1;
+    if (!JOKE.key.test(joke)) return fail('bad-joke');
+    await db.prepare("INSERT INTO joke_votes (class_id, player_id, joke, vote) VALUES (?, ?, ?, ?) ON CONFLICT (player_id, joke) DO UPDATE SET vote = excluded.vote, updated_at = datetime('now')").bind(me.class_id, me.id, joke, vote).run();
+    return json({ ok: true });
   }
 
   if (path === '/api/letters' && method === 'GET') {   // the letters you sent (with any answer), and, for the mailbox owner, the letters passed on to you

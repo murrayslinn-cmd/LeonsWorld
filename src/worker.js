@@ -70,6 +70,13 @@ const JOKE_TABLES = [
   'CREATE INDEX IF NOT EXISTS joke_votes_class ON joke_votes(class_id, joke)'
 ];
 let jokesReady = false;
+// A player's character: nine letters or digits, one for each part (see public/me.js). The numbers are how many choices each part has: keep them in step with ME there.
+const LOOK_SIZES = [6, 8, 10, 6, 12, 12, 8, 5, 3], LOOK_LEON = 'leon';   // 'leon' is Léon's own figure. It is only ever set by hand in the database, and a player who has it keeps it
+const lookOk = c => typeof c === 'string' && c.length === LOOK_SIZES.length && [...c].every((ch, i) => { const n = '0123456789abcdefghijklmnopqrstuvwxyz'.indexOf(ch); return n >= 0 && n < LOOK_SIZES[i] });
+let looksReady = false;
+async function lookTable(db) {   // the same table as db/migrate-15-looks.sql, made the first time it is needed
+  if (looksReady) return; await db.prepare("CREATE TABLE IF NOT EXISTS looks (player_id INTEGER PRIMARY KEY REFERENCES players(id), look TEXT NOT NULL, updated_at TEXT NOT NULL DEFAULT (datetime('now')))").run(); looksReady = true;
+}
 async function jokeTables(db) {   // the same tables as db/migrate-14-jokes.sql, made the first time they are needed
   if (jokesReady) return; await db.batch(JOKE_TABLES.map(q => db.prepare(q))); jokesReady = true;
 }
@@ -212,7 +219,7 @@ async function parentApi(db, path, body) {
   const gate = await parentGate(db, body);
   if (gate.stop) return gate.stop;
   const cls = gate.cls, id = Number(body.id) || 0;
-  await jokeTables(db);
+  await jokeTables(db); await lookTable(db);
   if (path === '/api/parent/list') {
     const stories = await db.prepare('SELECT s.id, s.title, s.body, s.pages, s.lang, s.status, s.created_at AS at, p.nickname FROM stories s JOIN players p ON p.id = s.player_id WHERE s.class_id = ? ORDER BY s.id DESC').bind(cls.id).all();
     const players = await db.prepare('SELECT p.id, p.nickname, p.key_fails, p.created_at AS at, (SELECT count(*) FROM scores s WHERE s.player_id = p.id) AS scores FROM players p WHERE p.class_id = ? ORDER BY p.nick_key').bind(cls.id).all();
@@ -287,7 +294,7 @@ async function parentApi(db, path, body) {
     if (body.action === 'unlock') await db.prepare('UPDATE players SET key_fails = 0 WHERE id = ?').bind(id).run();
     else if (body.action === 'owner') await db.prepare('UPDATE classes SET owner_player_id = ? WHERE id = ?').bind(id, cls.id).run();   // this player's mailbox gets the letters
     else if (body.action === 'remove') await db.batch([db.prepare('DELETE FROM entry_stars WHERE player_id = ? OR entry_id IN (SELECT id FROM entries WHERE player_id = ?)').bind(id, id)]
-      .concat([db.prepare('UPDATE classes SET owner_player_id = NULL WHERE owner_player_id = ?').bind(id)], [db.prepare('DELETE FROM matches WHERE a_id = ? OR b_id = ?').bind(id, id)], ['scores', 'devices', 'media', 'stories', 'entries', 'letters', 'ghosts', 'push_subs', 'holes', 'jokes', 'joke_votes'].map(t => db.prepare(`DELETE FROM ${t} WHERE player_id = ?`).bind(id)), db.prepare('DELETE FROM players WHERE id = ?').bind(id)));
+      .concat([db.prepare('UPDATE classes SET owner_player_id = NULL WHERE owner_player_id = ?').bind(id)], [db.prepare('DELETE FROM matches WHERE a_id = ? OR b_id = ?').bind(id, id)], ['scores', 'devices', 'media', 'stories', 'entries', 'letters', 'ghosts', 'push_subs', 'holes', 'jokes', 'joke_votes', 'looks'].map(t => db.prepare(`DELETE FROM ${t} WHERE player_id = ?`).bind(id)), db.prepare('DELETE FROM players WHERE id = ?').bind(id)));
     else return fail('bad-action');
     return json({ ok: true });
   }
@@ -625,6 +632,20 @@ async function api(request, env, path, ctx) {
       if (given.n >= CHALLENGE.starsEach) return fail('no-stars', 429);
       await db.prepare('INSERT OR IGNORE INTO entry_stars (entry_id, player_id, challenge_id) VALUES (?, ?, ?)').bind(e.id, me.id, e.challenge_id).run();
     }
+    return json({ ok: true });
+  }
+
+  if (path === '/api/looks' && method === 'GET') {   // what everyone in my crew looks like, me included
+    await lookTable(db);
+    const rows = await db.prepare('SELECT p.nickname, l.look FROM looks l JOIN players p ON p.id = l.player_id WHERE p.class_id = ? AND (p.hidden = 0 OR p.id = ?)').bind(me.class_id, me.id).all();
+    return json({ looks: rows.results });
+  }
+  if (path === '/api/look' && method === 'POST') {   // I chose my character. Only choices from the lists can be stored: nothing is drawn or typed
+    if (!lookOk(body.look)) return fail('bad-look');
+    await lookTable(db);
+    const now = await db.prepare('SELECT look FROM looks WHERE player_id = ?').bind(me.id).first();
+    if (now && now.look === LOOK_LEON) return fail('look-kept', 409);
+    await db.prepare("INSERT INTO looks (player_id, look) VALUES (?, ?) ON CONFLICT (player_id) DO UPDATE SET look = excluded.look, updated_at = datetime('now')").bind(me.id, body.look).run();
     return json({ ok: true });
   }
 

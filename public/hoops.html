@@ -68,6 +68,7 @@ body #pad{justify-content:flex-end}body #pad button.act{width:clamp(120px,32vw,1
   <button class="go" id="again"></button><button class="alt" id="toMenu"></button>
 </div></div>
 <div class="panel mid" id="no3d" hidden><div class="card"><h1 id="nT"></h1><button class="go" id="nGo"></button></div></div>
+<script src="me.js"></script>
 <script src="versus.js"></script>
 <script src="friends.js"></script>
 <script type="module">
@@ -425,7 +426,7 @@ function finish() {
 const sh = m => { m.castShadow = true; return m };
 function paint(w, h, draw) { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; draw(cv.getContext('2d'), w, h); const t = new X.CanvasTexture(cv); t.colorSpace = X.SRGBColorSpace; return t }
 function person(o = {}) {
-  const { top = '#3aa0e8', legs = '#1c2c55', hair = '#e3c06a', s = 1, leon = false, hat = '#e6304b' } = o, skin = '#ffd4b0';
+  const { top = '#3aa0e8', legs = '#1c2c55', hair = '#e3c06a', s = 1, leon = false, hat = '#e6304b', skin = '#ffd4b0', kind = 'bobble', style = 'short', ears = 'none', face = 'none' } = o;   // kind is the hat, style the hair: the words from me.js
   const g = new X.Group(), b = new X.Group(); g.add(b); g.body = b; b.scale.setScalar(s); const P = (geo, col, pos, rot, sc) => sh(add(b, geo, col, pos, rot, sc));
   g.legL = new X.Group(); g.legR = new X.Group(); g.armL = new X.Group(); g.armR = new X.Group();
   for (const [L, x] of [[g.legL, -.16], [g.legR, .16]]) { L.position.set(x, .62, 0); b.add(L); sh(add(L, G.cap(.13, .3), legs, [0, -.28, 0])); sh(add(L, G.box(.24, .16, .36), '#f4f4f8', [0, -.54, -.05])) }
@@ -435,13 +436,19 @@ function person(o = {}) {
   const h = new X.Group(); h.position.set(0, 1.58, 0); b.add(h); g.head = h; const H = (geo, col, pos, rot, sc) => sh(add(h, geo, col, pos, rot, sc));
   H(G.ball(.28, 20), skin); H(G.ball(.045, 8), '#12183a', [-.1, .04, -.25]); H(G.ball(.045, 8), '#12183a', [.1, .04, -.25]); H(G.ball(.05, 8), '#ff9e8a', [-.17, -.06, -.2], null, [1, .7, .6]); H(G.ball(.05, 8), '#ff9e8a', [.17, -.06, -.2], null, [1, .7, .6]);
   H(G.box(.12, .03, .03), '#8c3a1a', [0, -.1, -.26]); H(G.ball(.04, 8), '#f2b890', [0, -.02, -.28]); H(G.ball(.06, 8), skin, [-.28, 0, 0], null, [.5, 1, .8]); H(G.ball(.06, 8), skin, [.28, 0, 0], null, [.5, 1, .8]);
-  H(G.ball(.29, 16), hair, [0, .05, .04], null, [1, .92, 1]);
+  if (style !== 'none') H(G.ball(.29, 16), hair, [0, .05, .04], null, [1, .92, 1]); if (/^(long|bob|pony|bunches|curly)$/.test(style)) H(G.ball(.25, 12), hair, [0, -.12, .15], null, [1.08, 1, .7]);
   if (leon) {
     H(G.ball(.3, 18), '#1f4fa8', [0, .1, .03], null, [1, .78, 1]); H(G.ball(.3, 18), '#ffffff', [0, .11, -.04], null, [.9, .76, .9]);            // the cap: blue at the back, white at the front
     H(G.tube(.24, .24, .035, 18), '#e8a020', [0, .09, -.27], [.12, 0, 0], [.82, 1, .95]); H(G.tube(.09, .09, .03, 14), '#17a398', [0, .2, -.285], [1.35, 0, 0]); H(G.tube(.06, .06, .035, 12), '#ff7a1a', [0, .2, -.29], [1.35, 0, 0]);
-    for (const x of [-1, 1]) { H(G.tube(.075, .075, .035, 14), '#ead9bd', [x * .255, .12, .15], [0, 0, 1.5708]); H(G.tube(.03, .03, .04, 8), '#8c7a60', [x * .262, .12, .15], [0, 0, 1.5708]);   // his cochlear implants: the coil
-      H(G.cap(.035, .1), '#ead9bd', [x * .285, -.02, .09], [.25, 0, 0]); H(G.tube(.012, .012, .14, 6), '#cbb894', [x * .275, .06, .13], [.5, 0, 0]) }   // the processor behind the ear, and its lead
-  } else { H(G.ball(.3, 16), hat, [0, .1, .02], null, [1, .8, 1]); H(G.tube(.3, .3, .1, 16), '#ffffff', [0, .02, .01]); H(G.ball(.09, 8), '#ffffff', [0, .38, .02]) }
+  } else if (kind === 'beanie' || kind === 'bobble') { H(G.ball(.3, 16), hat, [0, .1, .02], null, [1, .8, 1]); H(G.tube(.3, .3, .1, 16), kind === 'bobble' ? '#ffffff' : hat, [0, .02, .01]); if (kind === 'bobble') H(G.ball(.09, 8), '#ffffff', [0, .38, .02]) }
+  else if (kind === 'cap') { H(G.ball(.3, 18), hat, [0, .1, .03], null, [1, .78, 1]); H(G.tube(.24, .24, .035, 18), hat, [0, .09, -.27], [.12, 0, 0], [.82, 1, .95]) }
+  else if (kind === 'helmet') { H(G.ball(.335, 18), hat, [0, .09, .02], null, [1, .84, 1.02]); H(G.box(.09, .03, .56), '#ffffff', [0, .37, .02]) }
+  else if (kind === 'chef') { H(G.tube(.23, .23, .2, 16), '#ffffff', [0, .3, .02]); H(G.ball(.27, 14), '#ffffff', [0, .47, .02], null, [1, .62, 1]) }
+  if (leon || ears === 'implants') for (const x of [-1, 1]) { H(G.tube(.075, .075, .035, 14), '#ead9bd', [x * .255, .12, .15], [0, 0, 1.5708]); H(G.tube(.03, .03, .04, 8), '#8c7a60', [x * .262, .12, .15], [0, 0, 1.5708]);   // cochlear implants: the coil
+    H(G.cap(.035, .1), '#ead9bd', [x * .285, -.02, .09], [.25, 0, 0]); H(G.tube(.012, .012, .14, 6), '#cbb894', [x * .275, .06, .13], [.5, 0, 0]) }   // the processor behind the ear, and its lead
+  if (ears === 'aids') for (const x of [-1, 1]) H(G.cap(.04, .1), '#1769e0', [x * .29, -.01, .07], [.25, 0, 0]);   // hearing aids behind the ears
+  if (face === 'glasses' || face === 'shades') { for (const x of [-1, 1]) H(G.tube(.085, .085, .02, 14), face === 'shades' ? '#12183a' : '#cfe8ff', [x * .1, .04, -.275], [1.5708, 0, 0]); H(G.box(.06, .02, .02), '#12275a', [0, .05, -.285]) }
+  if (face === 'goggles') { H(G.box(.44, .13, .06), '#ff7a1a', [0, .05, -.26]); H(G.box(.36, .08, .06), '#7fd4ff', [0, .05, -.275]) }
   return g;
 }
 function dogMesh() {   // Nox, the black Staffie with the orange collar
@@ -530,6 +537,10 @@ function pose(m, p, t, ball) {   // stand a player in the picture: running legs,
   if (m.legL) { m.legL.rotation.x = s * .9; m.legR.rotation.x = -s * .9 } m.body.rotation.x = p.stun > 0 ? .35 : -.12 * p.run; m.body.rotation.z = p.stun > 0 ? Math.sin(t * 20) * .12 : 0;
   m.armL.rotation.x = up || -s * .7; m.armR.rotation.x = up || (ball ? .55 + Math.abs(Math.sin(t * 9)) * .3 : s * .7);
 }
+const kid = code => { const p = Me.parts(code); return person({ leon: !!p.leon, top: p.top, legs: p.legs, hair: p.hairCol, style: p.hair, hat: p.hatCol, kind: p.hat, skin: p.skin, ears: p.ears, face: p.face, s: LEON }) };   // a figure dressed as a player's own character
+let vsLook = '';
+function dressVs() { if (!window.Me || !V.opponent) return; const a = Me.mine(), b = Me.of(V.opponent); if (a + b === vsLook) return; vsLook = a + b;   // against a friend, both players are their own characters
+  ST.scene.remove(kid2M); ST.scene.remove(palM); kid2M = kid(a); palM = kid(b); kid2M.visible = palM.visible = false; ST.scene.add(kid2M); ST.scene.add(palM) }
 const isLeon = n => String(n || '').toLowerCase() === RULES.leon.toLowerCase(); let myNick = ''; try { myNick = JSON.parse(localStorage.getItem('leons-world-player')).nickname || '' } catch {}
 const fwd = p => [-Math.sin(p.face), -Math.cos(p.face)], right = p => [Math.cos(p.face), -Math.sin(p.face)];
 const camP = new X.Vector3(), camL = new X.Vector3(), lookNow = new X.Vector3(0, 2, 0), v3 = new X.Vector3(); let camReady = false;
@@ -550,7 +561,7 @@ function draw(dt) {
   if (idle) { holder = L; drib = true } else if (S.mode === 'shoot') { if (S.rack < RULES.racks && S.time > 0 && me.air !== 2) holder = me } else if (S.mode === 'streak' || S.mode === 'tricks') { if (!S.wait && me.air !== 2) holder = me; drib = !me.air && !(S.tr && S.tr.skate) }
   else if (S.mode === 'match') { if (S.phase === 'live' || S.phase === 'check' || S.dunkT >= 0) { holder = S.poss ? ro : me; drib = !holder.air } }
   else if (S.kind === 'set' || S.kind === 'answer') { if (!S.flying) { holder = me; drib = !me.air } } else if (S.kind === 'watch' && !S.wRel) { holder = pal; drib = !pal.air }
-  const vsOn = S && S.mode === 'vs', meM = !vsOn || isLeon(myNick) ? leonM : kid2M, opM = vsOn && isLeon(V.opponent) && meM !== leonM ? leonM : palM; leonM.visible = palM.visible = kid2M.visible = false;
+  const vsOn = S && S.mode === 'vs'; if (vsOn) dressVs(); const meM = !vsOn || isLeon(myNick) ? leonM : kid2M, opM = vsOn && isLeon(V.opponent) && meM !== leonM ? leonM : palM; leonM.visible = palM.visible = kid2M.visible = false;
   pose(meM, L, t, holder === L && drib); if (tk && tk.skate) meM.position.y += .16; if (vsOn && S.kind === 'watch') meM.visible = false;
   if (ro) { pose(roboM, ro, t, holder === ro && drib); roboM.wheel.rotation.x += dt * ro.run * 14; roboM.body.position.y = Math.sin(t * 5) * .02; const red = ro.lunge > 0 || ro.red > 0; roboM.faceM.color.set(red ? '#ff3b30' : ro.stun > 0 ? '#8a93a8' : '#19d3c5'); roboM.head.rotation.z = ro.stun > 0 ? Math.sin(t * 9) * .3 : 0; if (ro.lunge > 0) roboM.armL.rotation.x = roboM.armR.rotation.x = 1.5 } else roboM.visible = false;
   if (pal && !pal.off) pose(opM, pal, t, holder === pal && drib);

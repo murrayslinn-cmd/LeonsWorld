@@ -18,6 +18,7 @@ const SHOWN = [0, 11, 1, 13, 12, 2, 14, 3, 10, 8, 9, 15, 4, 5, 6, 7];   // the o
 const ASKS = { 5: [6, 7] };   // a question comes with its answers: when "Play again?" arrives, "Yes!" and "No thanks" are offered right under it
 /* ================= */
 
+window.needMe = window.needMe || (done => { if (window.Me) return done(); let s = document.getElementById('meJs'); if (!s) { s = document.createElement('script'); s.id = 'meJs'; s.src = 'me.js'; document.head.append(s) } s.addEventListener('load', () => done()); s.addEventListener('error', () => done()) });   // me.js draws the players' characters. A page that has not loaded it gets it here
 function Versus(hooks) {
   const id = +new URLSearchParams(location.search).get('m');
   const V = { on: !!id, me: 0, opponent: '', status: 'loading', result: '', mine: () => false, sent() {}, say: () => '' };
@@ -41,7 +42,7 @@ function Versus(hooks) {
   const css = document.createElement('style');
   css.textContent = '#vsBar{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;width:min(100%,560px);margin:0 auto}#vsBar button{min-height:44px;padding:4px 12px;border-radius:22px;border:0;background:#fff;color:#12275a;font:900 15px Nunito,system-ui,sans-serif;box-shadow:0 3px 0 #0004;cursor:pointer}' +
     '#vsBar button:disabled{opacity:.5}#vsBar .stop{background:#c2182b;color:#fff}#vsBubble{position:fixed;left:50%;top:18%;transform:translateX(-50%);z-index:50;background:#ffd21f;color:#12275a;border-radius:22px;padding:12px 20px;font:400 26px "Lilita One",Impact,sans-serif;box-shadow:0 6px 0 #0005;text-align:center;max-width:90vw}#vsBubble small{display:block;font:900 14px Nunito,system-ui,sans-serif}' +
-    '#vsBar .talk{background:#ffd21f}#vsTray{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;width:min(100%,560px);margin:8px auto 0;padding:10px;border-radius:18px;background:#ffffff26}#vsTray button,#vsBubble button{white-space:nowrap;min-height:44px;padding:4px 12px;border-radius:22px;border:0;background:#fff;color:#12275a;font:900 15px Nunito,system-ui,sans-serif;box-shadow:0 3px 0 #0004;cursor:pointer}#vsTray button:disabled{opacity:.5}#vsBubble div{display:flex;gap:8px;justify-content:center;margin-top:8px}';
+    '#vsBar .talk{background:#ffd21f}#vsFaces{display:inline-flex;align-items:center}#vsFaces .meFace+.meFace{margin-left:-8px}#vsBubble small .meFace{margin-right:6px}#vsTray{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;width:min(100%,560px);margin:8px auto 0;padding:10px;border-radius:18px;background:#ffffff26}#vsTray button,#vsBubble button{white-space:nowrap;min-height:44px;padding:4px 12px;border-radius:22px;border:0;background:#fff;color:#12275a;font:900 15px Nunito,system-ui,sans-serif;box-shadow:0 3px 0 #0004;cursor:pointer}#vsTray button:disabled{opacity:.5}#vsBubble div{display:flex;gap:8px;justify-content:center;margin-top:8px}';
   document.head.append(css);
   const bar = document.createElement('div'); bar.id = 'vsBar'; bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', W.sticker);
   const bubble = document.createElement('div'); bubble.id = 'vsBubble'; bubble.hidden = true; bubble.setAttribute('aria-live', 'polite');
@@ -52,14 +53,15 @@ function Versus(hooks) {
   talk.onclick = () => fold(tray.hidden);
   const send = k => { fold(false); talk.disabled = true; talk.textContent = '💬 ' + W.sentIt; setTimeout(() => { talk.disabled = false; talk.textContent = '💬 ' + W.talk }, 2500); api('/api/match/sticker', { id, sticker: k }).catch(() => {}) };
   for (const k of SHOWN) { const b = document.createElement('button'); b.type = 'button'; b.textContent = STICKERS[lang][k]; b.onclick = () => send(k); tray.append(b) }
-  bar.append(talk);
+  const faces = document.createElement('span'); faces.id = 'vsFaces'; bar.append(faces, talk);
+  const showFaces = () => { if (!window.Me || !V.opponent) return; let mine = ''; try { mine = JSON.parse(localStorage.getItem('leons-world-player')).nickname } catch {} faces.replaceChildren(Me.face(mine, 40), Me.face(V.opponent, 40)); faces.title = mine + ' · ' + V.opponent }; V.faces = showFaces;
   const stop = document.createElement('button'); stop.type = 'button'; stop.className = 'stop'; stop.textContent = W.stop;
   stop.onclick = async () => { if (!sure) { sure = true; stop.textContent = W.sure; setTimeout(() => { sure = false; stop.textContent = W.stop }, 3000); return } try { await api('/api/match/resign', { id }); await ask() } catch {} };
   bar.append(stop);
   addEventListener('DOMContentLoaded', () => { (document.getElementById('bar') || document.body).after(bar); bar.after(tray); document.body.append(bubble) });
   let hideBubble = 0, noNext = false, going = false;
   function goTo(next) { if (going || !next) return; going = true; const game = V.match && V.match.game; try { if (parent !== window && game) { parent.location.hash = game + '=m' + next; return } } catch {} location.search = '?m=' + next }
-  function showSticker(k) { bubble.textContent = ''; const who = document.createElement('small'); who.textContent = W.says(V.opponent); bubble.append(who, STICKERS[lang][k] || '');
+  function showSticker(k) { bubble.textContent = ''; const who = document.createElement('small'); who.textContent = W.says(V.opponent); if (window.Me) who.prepend(Me.face(V.opponent, 30)); bubble.append(who, STICKERS[lang][k] || '');
     if (ASKS[k]) { const row = document.createElement('div'); for (const a of ASKS[k]) { const b = document.createElement('button'), restart = k === 5 && a === 6 && V.status === 'done'; b.type = 'button';   // once the game is over, "Yes" to "Play again?" starts the next game by itself, and the button says so
         b.textContent = restart ? W.yesAgain : STICKERS[lang][a]; b.onclick = async () => { bubble.hidden = true; if (!restart) return send(a); try { goTo((await api('/api/match/rematch', { id })).id) } catch { send(a) } }; row.append(b) } bubble.append(row) }
     bubble.hidden = false; clearTimeout(hideBubble); hideBubble = setTimeout(() => { bubble.hidden = true }, ASKS[k] ? 20000 : VERSUS.stickerShows) }
@@ -85,7 +87,7 @@ function Versus(hooks) {
     let m; try { m = (await api('/api/match?id=' + id)).match; lostLink = false } catch (e) { if (e.status === 404 || e.status === 401) { V.status = 'gone'; stop.hidden = true } else lostLink = true; return hooks.redraw() }
     if (queue.length) return;
     V.me = m.me; V.opponent = m.opponent; V.match = m;
-    if (!started) { started = true; applied = 0; hooks.start(m.me); seenSticker = m.stickerN }
+    if (!started) { started = true; applied = 0; hooks.start(m.me); seenSticker = m.stickerN; needMe(() => { showFaces(); if (window.Me) Me.load().then(() => { showFaces(); hooks.redraw() }) }) }
     while (applied < m.moves.length) { const last = applied === m.moves.length - 1; if (hooks.apply(m.moves[applied], !last || m.status !== 'playing', applied) === false) break; applied++ }
     const was = V.status; V.status = m.status; V.result = m.result;
     if (m.status === 'done' && was !== 'done') { finishedByMove = m.moves.length > 0 && hooks.finished(); hooks.ended(V.endText()) }
